@@ -1,4 +1,4 @@
-import { Loader2, Mic2, Pause, Play, Search as SearchIcon, X } from "lucide-react";
+import { Disc3, LayoutGrid, ListMusic, Loader2, Mic2, MoreVertical, Music2, Pause, Play, Search as SearchIcon, User, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { Heading, MediaCard, Shelf, TrackTile } from "../components/Shelf";
@@ -7,8 +7,11 @@ import { sources, sourcesAvailable, toTrack, useQuery } from "../lib/sources";
 import { openRef, playRef, refOf, warmRef } from "../lib/collections";
 import { Cover } from "../components/Cover";
 import { Snippet } from "../components/SearchBox";
-import { playSong, toggle, usePlayer } from "../lib/player";
-import { useRememberSearch } from "../lib/searches";
+import { playSong, playTracks, toggle, usePlayer } from "../lib/player";
+import { clearPicks, forgetPick, recentPicks, rememberPick, useRememberSearch } from "../lib/searches";
+import { openMenu } from "../components/ContextMenu";
+import { trackMenu } from "../lib/menus";
+import { fmtTime } from "../lib/types";
 import { isSpotifyLink, openSpotifyImport } from "../components/SpotifyImport";
 
 export function Search() {
@@ -36,11 +39,19 @@ export function Search() {
   const tracks = useMemo(() => (res.data?.tracks ?? []).map(toTrack), [res.data]);
   const r = res.data;
   const nothing = r && !tracks.length && !r.artists.length && !r.albums.length && !r.playlists.length;
+  const [tab, setTab] = useState<Tab>("all");
+  useEffect(() => setTab("all"), [query]);
+  const curId = usePlayer((st) => st.current()?.id);
+  useEffect(() => {
+    const t = curId ? tracks.find((x) => x.id === curId) : undefined;
+    if (t) rememberPick(t);
+  }, [curId, tracks]);
+  const show = (t: Tab) => tab === "all" || tab === t;
 
   return (
     <div className="h-full overflow-y-auto px-6 pb-10 pt-6">
       <div className="mb-8 flex flex-wrap items-center gap-3">
-        <label className="flex h-12 w-full max-w-xl items-center gap-3 rounded-xl bg-white/[0.06] px-4 ring-1 ring-inset ring-white/10 focus-within:ring-accent/60">
+        <label className="flex h-12 w-full max-w-xl items-center gap-3 rounded-xl bg-white/[0.06] px-4 ring-1 ring-inset ring-white/10 focus-within:ring-white/25">
           {res.loading ? <Loader2 className="size-5 animate-spin text-faint" /> : <SearchIcon className="size-5 text-faint" />}
           <input autoFocus value={input} onChange={(e) => (isSpotifyLink(e.target.value) ? (openSpotifyImport(e.target.value), setInput("")) : setInput(e.target.value))} placeholder="Songs, artists, a link, or a line of lyrics you heard" className="w-full bg-transparent text-[15px] outline-none placeholder:text-faint" />
           {input && (
@@ -54,11 +65,7 @@ export function Search() {
       {!sourcesAvailable() ? (
         <p className="py-20 text-center text-sm text-muted">YouTube Music and SoundCloud need the Glint desktop app (npm run dev), not the browser preview.</p>
       ) : !query ? (
-        <div className="py-20 text-center">
-          <Mic2 className="mx-auto size-8 text-white/30" />
-          <p className="mt-4 text-[15px] font-semibold">Heard a song but don't know its name?</p>
-          <p className="mt-1 text-sm text-muted">Type a line of the lyrics — Glint finds the song and plays it. Titles, artists and YouTube / SoundCloud links work too.</p>
-        </div>
+        <RecentSearches />
       ) : res.error ? (
         <p className="py-20 text-center text-sm text-muted">Search failed: {res.error}</p>
       ) : nothing ? (
@@ -66,37 +73,38 @@ export function Search() {
       ) : (
         r && (
           <>
-            {r.lyrics && r.lyrics.length > 0 && <LyricsHero matches={r.lyrics} query={query} />}
-            {tracks.length > 0 && (
+            <Tabs tab={tab} onChange={setTab} counts={{ songs: tracks.length, artists: r.artists.length, albums: r.albums.length, playlists: r.playlists.length }} />
+            {tab === "all" && r.lyrics && r.lyrics.length > 0 && <LyricsHero matches={r.lyrics} query={query} />}
+            {show("songs") && tracks.length > 0 && (
               <section className="mb-10">
                 <Heading
                   accent="songs"
-                  action={tracks.length > 8 && <button onClick={() => setMore((m) => !m)} className="text-[13px] font-semibold text-muted hover:text-white">{more ? "Show less" : "Show all"}</button>}
+                  action={tab === "all" && tracks.length > 8 && <button onClick={() => setMore((m) => !m)} className="text-[13px] font-semibold text-muted hover:text-white">{more ? "Show less" : "Show all"}</button>}
                 >
                   Top
                 </Heading>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-1">
-                  {tracks.slice(0, more ? 40 : 8).map((t, i) => (
+                  {tracks.slice(0, more || tab === "songs" ? 40 : 8).map((t, i) => (
                     <TrackTile key={t.id} t={t} list={[t]} i={0} />
                   ))}
                 </div>
               </section>
             )}
-            {r.artists.length > 0 && (
+            {show("artists") && r.artists.length > 0 && (
               <Shelf title="Artists">
                 {r.artists.map((a) => (
                   <MediaCard key={a.id} cover={a.cover} seed={a.title} title={a.title} sub="Artist" round onOpen={() => openRef(refOf(a))} onHover={() => warmRef(a)} />
                 ))}
               </Shelf>
             )}
-            {r.albums.length > 0 && (
+            {show("albums") && r.albums.length > 0 && (
               <Shelf title="Albums">
                 {r.albums.map((a) => (
                   <MediaCard key={a.id} cover={a.cover} seed={a.title} title={a.title} sub={a.sub} onOpen={() => openRef(refOf(a))} onHover={() => warmRef(a)} onPlay={() => playRef(refOf(a))} />
                 ))}
               </Shelf>
             )}
-            {r.playlists.length > 0 && (
+            {show("playlists") && r.playlists.length > 0 && (
               <Shelf title="Playlists">
                 {r.playlists.map((a) => (
                   <MediaCard key={a.id} cover={a.cover} seed={a.title} title={a.title} sub={a.sub} onOpen={() => openRef(refOf(a))} onHover={() => warmRef(a)} onPlay={() => playRef(refOf(a))} />
@@ -136,6 +144,89 @@ function LyricsHero({ matches, query }: { matches: LyricMatch[]; query: string }
           {isCur && playing ? <Pause className="size-6 fill-black" /> : <Play className="ml-1 size-6 fill-black" />}
         </button>
       </div>
+    </section>
+  );
+}
+
+type Tab = "all" | "songs" | "artists" | "albums" | "playlists";
+
+const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
+  { id: "all", label: "All", icon: <LayoutGrid className="size-4" /> },
+  { id: "songs", label: "Songs", icon: <Music2 className="size-4" /> },
+  { id: "artists", label: "Artists", icon: <User className="size-4" /> },
+  { id: "albums", label: "Albums", icon: <Disc3 className="size-4" /> },
+  { id: "playlists", label: "Playlists", icon: <ListMusic className="size-4" /> },
+];
+
+function Tabs({ tab, onChange, counts }: { tab: Tab; onChange(t: Tab): void; counts: Record<Exclude<Tab, "all">, number> }) {
+  return (
+    <div className="mb-8 flex flex-wrap gap-2">
+      {TABS.filter((t) => t.id === "all" || counts[t.id as Exclude<Tab, "all">] > 0).map((t) => (
+        <button
+          key={t.id}
+          onClick={() => onChange(t.id)}
+          className={clsx("inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition", tab === t.id ? "bg-white/[0.12] text-white ring-1 ring-inset ring-white/10" : "text-white/60 hover:bg-white/[0.06] hover:text-white")}
+        >
+          {t.icon}
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function RecentSearches() {
+  const [picks, setPicks] = useState(recentPicks);
+  const curId = usePlayer((st) => st.current()?.id);
+  const playing = usePlayer((st) => st.playing);
+  useEffect(() => {
+    const on = () => setPicks(recentPicks());
+    window.addEventListener("glint-searches", on);
+    return () => window.removeEventListener("glint-searches", on);
+  }, []);
+  if (!picks.length)
+    return (
+      <div className="py-20 text-center">
+        <Mic2 className="mx-auto size-8 text-white/30" />
+        <p className="mt-4 text-[15px] font-semibold">Heard a song but don't know its name?</p>
+        <p className="mt-1 text-sm text-muted">Type a line of the lyrics and Glint finds the song. Titles, artists and links work too.</p>
+      </div>
+    );
+  return (
+    <section className="max-w-3xl">
+      <div className="mb-2 flex items-center justify-between px-2">
+        <p className="text-[13px] font-semibold text-white/70">Recent searches</p>
+        <button onClick={clearPicks} className="text-[13px] font-semibold text-white/45 hover:text-white">
+          Clear
+        </button>
+      </div>
+      {picks.map((t, i) => {
+        const isCur = curId === t.id;
+        return (
+          <div key={t.id} onDoubleClick={() => playTracks(picks, i)} onContextMenu={(e) => openMenu(e, trackMenu(t))} className={clsx("group flex h-16 items-center gap-3.5 rounded-xl px-2 transition", isCur ? "bg-white/[0.07]" : "hover:bg-white/[0.05]")}>
+            <button onClick={() => (isCur ? toggle() : playTracks(picks, i))} className="relative shrink-0" aria-label={`Play ${t.title}`}>
+              <Cover src={t.cover} seed={t.album || t.title} className="size-12" rounded="rounded-md" mark={false} />
+              <span className={clsx("absolute inset-0 grid place-items-center rounded-md bg-black/55 transition", isCur ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
+                {isCur && playing ? <Pause className="size-4 fill-white" /> : <Play className="size-4 fill-white" />}
+              </span>
+            </button>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[15px] font-semibold">{t.title}</p>
+              <p className="flex items-center truncate text-[13px] text-muted">
+                {t.explicit && <span className="mr-1.5 grid size-3.5 shrink-0 place-items-center rounded-[3px] bg-white/25 text-[9px] font-bold text-black">E</span>}
+                <span className="truncate">{t.artist}</span>
+              </p>
+            </div>
+            {t.duration > 0 && <span className="shrink-0 text-[13px] tabular-nums text-muted">{fmtTime(t.duration)}</span>}
+            <button onClick={(e) => openMenu(e, trackMenu(t))} aria-label="More" className="grid size-8 shrink-0 place-items-center rounded-md text-white/60 hover:bg-white/[0.08] hover:text-white">
+              <MoreVertical className="size-4" />
+            </button>
+            <button onClick={() => forgetPick(t.id)} aria-label="Remove from recent searches" className="grid size-8 shrink-0 place-items-center rounded-md text-white/45 hover:bg-white/[0.08] hover:text-white">
+              <X className="size-4" />
+            </button>
+          </div>
+        );
+      })}
     </section>
   );
 }

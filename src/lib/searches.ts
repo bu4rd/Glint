@@ -25,3 +25,26 @@ export function useRememberSearch(query: string) {
     return () => clearTimeout(t);
   }, [query]);
 }
+
+const PICKS = "glint-search-picks";
+
+export const recentPicks = (): import("./types").Track[] => {
+  try {
+    return JSON.parse(localStorage.getItem(PICKS) ?? "[]");
+  } catch {
+    return [];
+  }
+};
+
+function savePicks(list: import("./types").Track[]) {
+  localStorage.setItem(PICKS, JSON.stringify(list.slice(0, 20)));
+  window.dispatchEvent(new Event("glint-searches"));
+}
+
+export function rememberPick(t: import("./types").Track) {
+  if (t.kind === "radio") return;
+  savePicks([t, ...recentPicks().filter((p) => p.id !== t.id)]);
+}
+
+export const forgetPick = (id: string) => savePicks(recentPicks().filter((p) => p.id !== id));
+export const clearPicks = () => savePicks([]);

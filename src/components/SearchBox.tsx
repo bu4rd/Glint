@@ -8,7 +8,7 @@ import { useSettings } from "../lib/settings";
 import { sources, sourcesAvailable, toTrack, useQuery } from "../lib/sources";
 import { openRef, refOf } from "../lib/collections";
 import { playSong } from "../lib/player";
-import { useRememberSearch } from "../lib/searches";
+import { rememberPick, useRememberSearch } from "../lib/searches";
 import { isSpotifyLink, openSpotifyImport } from "./SpotifyImport";
 
 export function openSearch(q: string) {
@@ -80,11 +80,11 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
     const tracks = r.tracks.map(toTrack);
     const lyricIds = new Set((r.lyrics ?? []).map((m) => m.track.id));
     return [
-      ...(r.lyrics ?? []).slice(0, 2).map((m) => ({ key: `l:${m.track.id}`, run: () => playSong(toTrack(m.track)) })),
+      ...(r.lyrics ?? []).slice(0, 2).map((m) => ({ key: `l:${m.track.id}`, run: () => { const t = toTrack(m.track); rememberPick(t); playSong(t); } })),
       ...tracks
         .filter((t) => !lyricIds.has(t.id))
         .slice(0, 5)
-        .map((t) => ({ key: `t:${t.id}`, run: () => playSong(t) })),
+        .map((t) => ({ key: `t:${t.id}`, run: () => (rememberPick(t), playSong(t)) })),
       ...r.artists.slice(0, 3).map((a) => ({ key: `a:${a.id}`, run: () => openRef(refOf(a)) })),
       ...r.albums.slice(0, 2).map((a) => ({ key: `b:${a.id}`, run: () => openRef(refOf(a)) })),
     ];

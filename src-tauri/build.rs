@@ -1,0 +1,50 @@
+/// Every command the UI may call. Each one becomes a permission (`allow-<name>`) that a window
+/// must be granted in capabilities/: the Glint window gets all of them, the hidden helper pages
+/// only the three they need to answer.
+const COMMANDS: &[&str] = &[
+    "app_autostart",
+    "app_info",
+    "app_open_data",
+    "app_ready",
+    "cache_clear",
+    "cache_liked",
+    "cache_open",
+    "cache_set",
+    "cache_stats",
+    "discord_set_enabled",
+    "discord_set_song",
+    "discord_status",
+    "export_save_png",
+    "fetch_data_url",
+    "images_save",
+    "library_import",
+    "library_import_paths",
+    "library_lyrics",
+    "library_remove",
+    "lyrics_genius",
+    "share_create",
+    "sources_page",
+    "sources_prefetch",
+    "sources_radio",
+    "sources_search",
+    "sources_song_version",
+    "sources_track",
+    "sources_warm",
+    "sources_why",
+    "store_load",
+    "store_remove",
+    "store_set",
+    "thumbar_icons",
+    "thumbar_state",
+    "web_reply",
+    "web_reply_bytes",
+    "youtube_cancel",
+    "youtube_sign_in",
+    "youtube_sign_out",
+    "youtube_status",
+    "yt_interpreter",
+];
+
+fn main() {
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS))).expect("failed to run tauri-build");
+}

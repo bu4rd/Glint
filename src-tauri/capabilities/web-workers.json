@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "web-workers",
+  "description": "Hidden helper pages that must run inside a real browser page on their own site (YouTube's TV sign-in checks, Genius lyrics). They may only talk back to Glint.",
+  "windows": [
+    "ytworker",
+    "genius"
+  ],
+  "remote": {
+    "urls": [
+      "https://www.youtube.com/*",
+      "https://genius.com/*"
+    ]
+  },
+  "permissions": [
+    "core:event:default",
+    "helper-pages"
+  ]
+}

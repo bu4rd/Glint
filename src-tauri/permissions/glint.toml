@@ -1,0 +1,50 @@
+# Permission sets for Glint's own commands (see build.rs).
+
+[[set]]
+identifier = "app"
+description = "Everything the Glint window does: library, catalogs, playback, cache, Discord, sharing, taskbar."
+permissions = [
+  "allow-app-autostart",
+  "allow-app-info",
+  "allow-app-open-data",
+  "allow-app-ready",
+  "allow-cache-clear",
+  "allow-cache-liked",
+  "allow-cache-open",
+  "allow-cache-set",
+  "allow-cache-stats",
+  "allow-discord-set-enabled",
+  "allow-discord-set-song",
+  "allow-discord-status",
+  "allow-export-save-png",
+  "allow-fetch-data-url",
+  "allow-images-save",
+  "allow-library-import",
+  "allow-library-import-paths",
+  "allow-library-lyrics",
+  "allow-library-remove",
+  "allow-lyrics-genius",
+  "allow-share-create",
+  "allow-sources-page",
+  "allow-sources-prefetch",
+  "allow-sources-radio",
+  "allow-sources-search",
+  "allow-sources-song-version",
+  "allow-sources-track",
+  "allow-sources-warm",
+  "allow-sources-why",
+  "allow-store-load",
+  "allow-store-remove",
+  "allow-store-set",
+  "allow-thumbar-icons",
+  "allow-thumbar-state",
+  "allow-youtube-cancel",
+  "allow-youtube-sign-in",
+  "allow-youtube-sign-out",
+  "allow-youtube-status",
+]
+
+[[set]]
+identifier = "helper-pages"
+description = "The hidden helper pages (YouTube TV checks, Genius) may only hand their answer back."
+permissions = ["allow-web-reply", "allow-web-reply-bytes", "allow-yt-interpreter"]

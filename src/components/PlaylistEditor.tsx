@@ -9,7 +9,6 @@ import { pickImage } from "../lib/images";
 import { fontFamily, PLAYLIST_FONTS, type Playlist } from "../lib/types";
 import { media } from "../lib/media";
 
-/** Open the customize popup for one of your playlists. */
 export const useEditor = create<{ id: string | null }>(() => ({ id: null }));
 export const editPlaylist = (id: string) => useEditor.setState({ id });
 
@@ -22,7 +21,7 @@ export function PlaylistEditor() {
   const id = useEditor((s) => s.id);
   const playlist = useLibrary((s) => s.playlists.find((p) => p.id === id));
   const update = useLibrary((s) => s.updatePlaylist);
-  // without a picked cover: the first song's, like the playlist page
+
   const fallbackCover = useLibrary((s) => {
     const first = playlist?.trackIds.map((t) => s.remote[t] ?? s.tracks.find((x) => x.id === t)).find((t) => t?.cover);
     return first?.cover ?? null;
@@ -35,7 +34,7 @@ export function PlaylistEditor() {
       const { id: _i, trackIds: _t, createdAt: _c, ...rest } = playlist;
       setD({ ...rest });
     } else setD(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [id]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && close();
@@ -65,7 +64,7 @@ export function PlaylistEditor() {
             transition={{ type: "spring", bounce: 0.25, duration: 0.5 }}
             className="flex max-h-[92vh] w-[760px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#121214] shadow-2xl shadow-black/70"
           >
-            {/* live preview */}
+            {}
             <div className="relative h-56 shrink-0 overflow-hidden" style={{ background: d.color ? `linear-gradient(160deg, ${d.color}, #121214 85%)` : undefined }}>
               {d.banner && <img src={media(d.banner)} alt="" className="absolute inset-0 size-full object-cover" />}
               <div className="absolute inset-0 bg-gradient-to-t from-[#121214] via-[#121214]/40 to-transparent" />

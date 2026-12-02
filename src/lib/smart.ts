@@ -3,13 +3,6 @@ import { audius } from "./audius";
 import { sources } from "./sources";
 import { useLibrary } from "./library";
 
-/**
- * Smart shuffle: a shuffle that knows what you're listening to.
- * - Orders the queue so each song flows from the one before it (shared genre/artist/era),
- *   while avoiding the same artist twice in a row and songs you heard recently.
- * - Mixes in recommended songs similar to what's playing, and keeps the queue topped up.
- */
-
 const HISTORY_KEY = "glint-history";
 const recent: string[] = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]");
 
@@ -21,12 +14,10 @@ export function rememberPlayed(id: string) {
   localStorage.setItem(HISTORY_KEY, JSON.stringify(recent));
 }
 
-/** Broad genre family: "Electronic - Techno" → "electronic", "Hip-Hop/Rap" → "hip-hop/rap". */
 export const genreFamily = (g: string | null | undefined) => (g ?? "").split(" - ")[0].split(",")[0].trim().toLowerCase();
 
 const artistKey = (t: Track) => (t.artistId ?? t.artist).toLowerCase();
 
-/** How well `b` follows `a` (higher = better flow). */
 export function similarity(a: Track, b: Track) {
   let s = 0;
   const ga = genreFamily(a.genre), gb = genreFamily(b.genre);
@@ -44,7 +35,6 @@ function freshness(t: Track) {
   return i < 0 ? 0 : i < 10 ? -4 : i < 40 ? -2 : -0.5;
 }
 
-/** Greedy "next best song" ordering with randomness, starting after `first`. */
 export function smartOrder(first: Track, rest: Track[]): Track[] {
   const pool = rest.filter((t) => t.id !== first.id);
   const out = [first];
@@ -82,31 +72,27 @@ function audiusGenre(g: string | null) {
   return AUDIUS_GENRES.find((x) => x.toLowerCase() === fam) ?? AUDIUS_GENRES.find((x) => fam && x.toLowerCase().includes(fam));
 }
 
-/** Songs similar to `seed` that aren't in `exclude`. Mixes your library and Audius. */
 export async function recommend(seed: Track, exclude: Set<string>, n = 4): Promise<Track[]> {
   const ok = (t: Track) => !exclude.has(t.id) && freshness(t) > -4;
   const candidates: Track[] = [];
 
-  // From your own library: same genre / artist first.
   const local = useLibrary.getState().tracks.filter(ok);
   candidates.push(...local.filter((t) => similarity(seed, t) >= 1.5));
 
-  // From Audius: the same artist's popular songs and what's trending in the same genre.
   const jobs: Promise<Track[]>[] = [];
-  // YouTube Music / SoundCloud: the song's own radio
+
   if (seed.kind === "youtube" || seed.kind === "soundcloud") jobs.push(sources.radio(seed.id).then((t) => t.slice(0, 12)));
   if (seed.kind === "audius" && seed.artistId)
     jobs.push(audius.artistTracks({ id: seed.artistId, name: seed.artist } as Parameters<typeof audius.artistTracks>[0]).then((t) => t.slice(0, 10)));
   const g = audiusGenre(seed.genre);
   if (g) jobs.push(audius.trending("month", g));
   else if (seed.kind === "audius") jobs.push(audius.trending("week"));
-  // songs you've played from the same sources count as candidates too
+
   const lib = useLibrary.getState();
   candidates.push(...lib.history.slice(0, 60).map((h) => lib.remote[h.id]).filter((t): t is Track => !!t && ok(t) && artistKey(t) === artistKey(seed)));
   const remote = (await Promise.all(jobs.map((j) => j.catch(() => [])))).flat().filter(ok);
   candidates.push(...remote);
 
-  // Score, keep a varied top slice, then pick randomly from it.
   const seen = new Set<string>();
   const ranked = candidates
     .filter((t) => !seen.has(t.id) && seen.add(t.id))
@@ -115,7 +101,6 @@ export async function recommend(seed: Track, exclude: Set<string>, n = 4): Promi
     .slice(0, n * 4)
     .map((x) => x.t);
 
-  // At most two songs per artist.
   const perArtist = new Map<string, number>();
   const varied = ranked.filter((t) => {
     const k = artistKey(t);

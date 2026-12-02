@@ -1,9 +1,5 @@
 import { useLibrary } from "./library";
 
-/**
- * Settings → Cache & Storage → "Liked songs": when on, every liked YouTube / SoundCloud song is
- * downloaded for offline use (the main process skips the ones it already has).
- */
 let last = "";
 export function syncLikedDownloads(force = false) {
   const lib = useLibrary.getState();

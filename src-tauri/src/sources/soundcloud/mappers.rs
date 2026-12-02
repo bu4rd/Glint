@@ -1,6 +1,3 @@
-//! SoundCloud records → catalog shapes. Ids: `sc:<n>` songs, `sc_user_<n>` artists,
-//! `sc_playlist_<n>` sets.
-
 use crate::json::{arr, trimmed};
 use crate::sources::model::{Cover, Credit, Release, Track};
 use regex::Regex;
@@ -19,7 +16,6 @@ pub fn playlist_id(id: impl std::fmt::Display) -> String {
     format!("sc_playlist_{id}")
 }
 
-/// Artwork at 500×500.
 pub fn cover(raw: &Value) -> Option<Cover> {
     let url = trimmed(raw)?;
     Some(Cover { url: VARIANT.replace(&url, "-t500x500$1").into_owned(), width: Some(500), height: Some(500) })
@@ -64,7 +60,6 @@ pub fn release(record: &Value) -> Option<Release> {
     Some(Release { id: playlist_id(record["id"].as_u64()?), title: trimmed(&record["title"])?, year: year(record), cover: set_cover(record), kind: None })
 }
 
-/// "Single" / "EP" for those, `None` for albums.
 pub fn release_kind(record: &Value) -> Option<&'static str> {
     match record["set_type"].as_str().map(str::to_lowercase).as_deref() {
         Some("single") => Some("Single"),

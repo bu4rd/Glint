@@ -1,5 +1,3 @@
-//! Artist pages: header, top songs, albums, singles, and the discography pages behind them.
-
 use super::collection::{browse_tracks, microformat_cover};
 use super::counts::{is_verified, parse_listeners};
 use super::text::{page_type, runs, text, year_of};
@@ -81,7 +79,6 @@ fn carousels(body: &Value) -> Vec<(Shelf, &Value)> {
     found
 }
 
-/// The widest picture of the header: the banner behind the artist's name.
 fn banner(header: &Value) -> Option<String> {
     let mut all: Vec<(String, f64, f64)> = Vec::new();
     fn collect(v: &Value, depth: u8, out: &mut Vec<(String, f64, f64)>) {
@@ -144,7 +141,6 @@ pub fn map_artist(id: &str, body: &Value) -> Option<ArtistPage> {
     Some(page)
 }
 
-/// A browse id (+ params) to open.
 #[derive(Debug, Clone)]
 pub struct BrowseRef {
     pub browse_id: String,
@@ -155,7 +151,6 @@ fn browse_ref(endpoint: &Value) -> Option<BrowseRef> {
     Some(BrowseRef { browse_id: endpoint["browseId"].as_str()?.to_owned(), params: endpoint["params"].as_str().map(str::to_owned) })
 }
 
-/// The page with every song of the artist (behind the songs shelf's title).
 pub fn top_songs_ref(body: &Value) -> Option<BrowseRef> {
     let mut found = None;
     walk(body, &mut |record| {
@@ -172,7 +167,6 @@ pub fn top_songs_ref(body: &Value) -> Option<BrowseRef> {
     found
 }
 
-/// The discography pages behind the album and single carousels' "more" links.
 pub fn discography_refs(body: &Value) -> (Option<BrowseRef>, Option<BrowseRef>) {
     let (mut albums, mut singles) = (None, None);
     for (shelf, carousel) in carousels(body) {
@@ -191,7 +185,6 @@ pub fn discography_refs(body: &Value) -> (Option<BrowseRef>, Option<BrowseRef>) 
     (albums, singles)
 }
 
-/// Every release on a discography page.
 pub fn map_discography(body: &Value, singles: bool) -> Vec<Release> {
     let mut items: Vec<&Value> = Vec::new();
     walk(body, &mut |record| {
@@ -223,7 +216,6 @@ pub fn channel_id(artist_id: &str, body: &Value) -> Option<String> {
     CHANNEL_ID.is_match(artist_id).then(|| artist_id.to_owned())
 }
 
-/// A channel's uploads (youtube.com), for artists without a songs shelf.
 pub fn map_channel_uploads(body: &Value, artist: &Credit) -> Vec<crate::sources::model::Track> {
     use super::thumbnail::video_cover;
     use super::track::parse_duration_ms;

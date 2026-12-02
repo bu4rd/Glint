@@ -5,7 +5,6 @@ import { coverColorOf } from "./color";
 import { useSettings } from "./settings";
 import type { Track } from "./types";
 
-/** The share popup: what's being shared and its links. */
 export const useShareDialog = create<{ open: { title: string; url: string; embed: string } | null; busy: boolean }>(() => ({ open: null, busy: false }));
 
 const snapTrack = (t: Track) => ({ id: t.id, kind: t.kind, title: t.title, artist: t.artist, album: t.album, duration: t.duration, cover: t.cover, explicit: t.explicit });
@@ -24,7 +23,6 @@ async function makeShare(snapshot: Record<string, unknown>, title: string) {
   }
 }
 
-/** Share one of your playlists: its cover, title, owner and colour. */
 export async function sharePlaylist(pid: string) {
   const lib = useLibrary.getState();
   const p = lib.playlists.find((x) => x.id === pid);
@@ -34,19 +32,17 @@ export async function sharePlaylist(pid: string) {
   const cover = p.cover ?? tracks.find((t) => t.cover)?.cover ?? null;
   const color = p.color ?? (await coverColorOf(cover?.startsWith("https://") ? cover : null, p.name));
   await makeShare(
-    // only what a link preview can carry: cover, title, owner, colour (no custom fonts / banner)
+
     { kind: "playlist", title: p.name, description: p.description, owner: p.owner || useSettings.getState().profileName || undefined, cover: p.cover ?? null, color, tracks: tracks.map(snapTrack) },
     p.name,
   );
 }
 
-/** Share a song (a card with its cover and a preview). */
 export async function shareTrack(t: Track) {
   const color = await coverColorOf(t.cover?.startsWith("https://") ? t.cover : null, t.title);
   await makeShare({ kind: "track", title: t.title, owner: t.artist, cover: t.cover ?? null, color, tracks: [snapTrack(t)] }, t.title);
 }
 
-/** A song from a share page, as a playable track. */
 function fromShare(t: SharedThing["tracks"][number]): Track | null {
   const known = useLibrary.getState().remote[t.id] ?? useLibrary.getState().tracks.find((x) => x.id === t.id);
   if (known) return known;
@@ -69,7 +65,6 @@ function fromShare(t: SharedThing["tracks"][number]): Track | null {
   };
 }
 
-/** "Save on Glint" / "Play on Glint" clicked on a share page. */
 export function initShares() {
   window.glint?.share?.onOpen(({ share, play }) => {
     const tracks = share.tracks.map(fromShare).filter((t): t is Track => !!t);

@@ -23,9 +23,9 @@ interface Feature {
   cover: string | null;
   seed: string;
   live?: boolean;
-  /** the songs, fetched on first play when not known yet */
+
   tracks: () => Promise<Track[]>;
-  /** is the playing song part of this? */
+
   has(t: Track | null): boolean;
   open?(): void;
 }
@@ -33,7 +33,7 @@ interface Feature {
 const typeName = (r: Ref) => (r.type === "artist" ? "Artist" : r.type === "album" ? "Album" : "Playlist");
 
 export function Home() {
-  // minimized: keep showing what was there, don't follow every song change
+
   const history = useFrozenWhileHidden(useLibrary((s) => s.history));
   const recent = useFrozenWhileHidden(useLibrary((s) => s.recent));
   const tracks = useLibrary((s) => s.tracks);
@@ -43,8 +43,6 @@ export function Home() {
   const cur = usePlayer((s) => s.current());
   const playing = usePlayer((s) => s.playing);
 
-  // What you played last, then the albums / playlists / artists you came back to, then your own
-  // albums, then trending on Audius and live radio, so the row is always full.
   const items: Feature[] = useMemo(() => {
     const out: Feature[] = [];
     const played = history.map((h) => byId.get(h.id)).filter((t): t is Track => !!t);
@@ -55,7 +53,7 @@ export function Home() {
         cover: last.cover, seed: last.album || last.title, tracks: async () => played.slice(0, 50), has: (t) => t?.id === last.id,
         open: last.albumId ? () => go({ page: "item", id: last.albumId! }) : undefined,
       });
-    // the album of the song you played last is already the first card
+
     for (const r of recent.filter((r) => r.id !== last?.albumId).slice(0, 4)) {
       let cached: Track[] | null = null;
       out.push({
@@ -94,14 +92,13 @@ export function Home() {
 
   const scroller = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
-  // while the wheel moves the page, cards under the pointer don't react (no hover restyles, no
-  // look-ups for the song you pass over): that kept interrupting smooth scrolling
+
   const settle = useRef(0);
   const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
     const past = el.scrollTop > 40;
     if (past !== scrolled) setScrolled(past);
-    // only the content goes still: the scroller itself must keep taking the wheel
+
     el.classList.add("scrolling");
     clearTimeout(settle.current);
     settle.current = window.setTimeout(() => el.classList.remove("scrolling"), 150);
@@ -109,16 +106,15 @@ export function Home() {
 
   return (
     <div className="absolute inset-0 overflow-hidden">
-      {/* the page scrolls: the hero fills the window, more rows to explore below it */}
+      {}
       <div ref={scroller} onScroll={onScroll} className="relative h-full overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable]">
       <div className="relative isolate flex h-full min-h-[600px] flex-col px-12 pb-6 pt-20">
-        {/* backdrop: the selected artwork, large and soft. It is part of the hero and scrolls away
-            with it, drawn once on its own layer (a fixed blur behind scrolling rows made scrolling lag). */}
+        {}
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden [transform:translateZ(0)]">
           <AnimatePresence mode="sync">
             {sel && (
               <motion.div key={sel.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.7 }} className="absolute inset-0">
-                {/* a small picture blurred a little and stretched: looks the same as a big blur, far cheaper */}
+                {}
                 <div className="absolute left-0 top-0 h-[10%] w-[10%] origin-top-left scale-[11] opacity-40 blur-[6px] saturate-150">
                   <Cover src={sel.cover} seed={sel.seed} className="size-full" rounded="" mark={false} />
                 </div>
@@ -168,7 +164,7 @@ export function Home() {
           <div className="flex-1" />
         )}
 
-        {/* the row: artwork with just the name, like a launcher's tiles */}
+        {}
         <div className="flex gap-4">
           {items.map((i) => {
             const on = i.id === sel?.id;
@@ -214,7 +210,7 @@ export function Home() {
         <HomeMore />
       </div>
       </div>
-      {/* the title bar floats over the page: keep it readable once you scroll */}
+      {}
       <div className={clsx("pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-bg to-transparent transition-opacity", scrolled ? "opacity-100" : "opacity-0")} />
     </div>
   );

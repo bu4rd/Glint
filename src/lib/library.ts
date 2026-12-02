@@ -3,7 +3,6 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Album, Playlist, Track } from "./types";
 
-/** An album, playlist or artist from a streaming source (or a local album), as cards show it. */
 export interface CollectionRef {
   id: string;
   source: string;
@@ -23,15 +22,15 @@ interface LibraryState {
   tracks: Track[];
   playlists: Playlist[];
   liked: string[];
-  /** Streamed tracks you liked, played or put in a playlist, keyed by id. */
+
   remote: Record<string, Track>;
-  /** What you played, newest first. */
+
   history: { id: string; at: number }[];
-  /** How often each song was played. */
+
   counts: Record<string, number>;
-  /** Albums, playlists and artists you opened or played from, newest first ("Jump back in"). */
+
   recent: CollectionRef[];
-  /** Albums, playlists and artists saved to your library. */
+
   saved: CollectionRef[];
   importing: ImportJob | null;
   recordPlay(t: Track): void;
@@ -121,7 +120,6 @@ const remember = (map: Record<string, Track>, ts: Track[], refresh = false) => {
   return extra.length ? { ...map, ...Object.fromEntries(extra.map((t) => [t.id, t])) } : map;
 };
 
-/** Look up any track the library knows about: imported files plus remembered streamed tracks. */
 export function useTrackIndex() {
   const tracks = useLibrary((s) => s.tracks);
   const remote = useLibrary((s) => s.remote);
@@ -147,7 +145,6 @@ export function groupAlbums(tracks: Track[]): Album[] {
   return [...map.values()].sort((a, b) => b.addedAt - a.addedAt || a.title.localeCompare(b.title));
 }
 
-/** Import music: native dialog in Electron, file picker in the browser preview. */
 export async function importMusic(mode: "files" | "folder") {
   const lib = useLibrary.getState();
   if (window.glint) {
@@ -175,7 +172,6 @@ function importInBrowser(mode: "files" | "folder") {
   });
 }
 
-/** Browser preview: parse File objects in the renderer. Tracks live for this session only. */
 export async function importFiles(all: File[]) {
   const files = all.filter((f) => f.type.startsWith("audio/") || /\.(mp3|flac|m4a|ogg|opus|wav)$/i.test(f.name));
   const { parseBlob } = await import("music-metadata");
@@ -203,7 +199,7 @@ export async function importFiles(all: File[]) {
         genre: c.genres?.[0] ?? null, cover, src: URL.createObjectURL(f), addedAt: Date.now(), ephemeral: true,
       });
     } catch {
-      /* unreadable file: skip */
+
     }
   }
   lib.setImporting(null);
@@ -211,7 +207,6 @@ export async function importFiles(all: File[]) {
   return out.length;
 }
 
-// Files opened with Glint (command line / second instance), plus progress for them.
 window.glint?.onImported((res) => useLibrary.getState().addTracks(res.map((r) => ({ ...r, kind: "local" as const }))));
 window.glint?.onImportProgress((p) => useLibrary.getState().setImporting(p.done >= p.total ? null : p));
 

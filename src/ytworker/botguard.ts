@@ -57,7 +57,7 @@ export function readChallenge(
 async function loadInterpreter(challenge: BotguardChallenge): Promise<string> {
   if (challenge.interpreterScript) return challenge.interpreterScript;
   const url = challenge.interpreterUrl ?? "";
-  // google.com / gstatic.com: fetched by Glint itself (this page may not read other sites)
+
   return invoke<string>("yt_interpreter", { url: url.startsWith("//") ? `https:${url}` : url });
 }
 

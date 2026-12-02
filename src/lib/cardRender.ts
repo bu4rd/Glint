@@ -1,10 +1,3 @@
-/**
- * "Memory" pictures, drawn by the UI and saved as PNG:
- *  - page cards (artist / album / playlist): banner or artwork, name, badge, followers. 1200×630.
- *  - lyric cards: the lines you picked, the cover, title and artist, in the song's colours. 900×1125.
- * Rounded cards on a transparent picture with the Glint mark and the date, rendered at 2×.
- * Pictures are fetched by the Rust core and inlined, so the canvas may read them back.
- */
 import { invoke } from "@tauri-apps/api/core";
 import { toBlob } from "html-to-image";
 
@@ -12,7 +5,6 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "
 const pic = (u?: string | null) => (u && /^(https:\/\/|glint-media:\/\/)/.test(u) ? u : null);
 const color = (c?: string) => (c && /^(#[0-9a-f]{3,8}|hsl\([\d\s.%]+\)|rgb\([\d\s,.%]+\))$/i.test(c) ? c : "#3a3a44");
 
-/** The app's bundled fonts (see index.css). */
 const FONTS: Record<string, string> = {
   jakarta: "'Plus Jakarta Sans Variable'",
   serif: "'Playfair Display Variable', serif",
@@ -27,7 +19,6 @@ const LOGO = `<svg viewBox="384 384 470 420"><path fill="currentColor" d="M632 3
 const BADGE = `<svg viewBox="0 0 24 24" class="badge"><path fill="#3d91f4" d="M12 1.5l2.6 1.9 3.2-.1 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.1z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.8 12.3l2.8 2.8 5.6-5.8"/></svg>`;
 const GRAIN = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>')}`;
 
-/** Styles every card shares; scoped under `.gcard` so nothing leaks into the app. */
 const BASE = `
 .gcard,.gcard *{box-sizing:border-box;margin:0}
 .gcard{position:relative;overflow:hidden;border-radius:36px;isolation:isolate;color:#fff;font-family:'Plus Jakarta Sans Variable',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -40,7 +31,7 @@ const BASE = `
 .gcard .badge{width:.55em;height:.55em;flex:none}`;
 
 const brand = (what: string, date: string) => `<div class="brand"><div class="logo">${LOGO}glint</div><small>${esc(what)} · ${esc(date)}</small></div>`;
-/** An image whose picture is filled in before rendering. */
+
 const img = (cls: string, src: string) => `<img class="${cls}" data-src="${esc(src)}" alt="">`;
 
 function page(c: Extract<MemoryCard, { kind: "page" }>, date: string) {
@@ -91,7 +82,6 @@ function lyrics(c: Extract<MemoryCard, { kind: "lyrics" }>, date: string) {
   return { css, body, width: 900, height: 1125 };
 }
 
-/** Draws a card and answers its PNG. */
 export async function renderCard(card: MemoryCard): Promise<Uint8Array> {
   const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   const { css, body, width, height } = card.kind === "lyrics" ? lyrics(card, date) : page(card, date);

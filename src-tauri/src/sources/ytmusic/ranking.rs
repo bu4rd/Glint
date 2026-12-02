@@ -1,5 +1,3 @@
-//! How well a search hit matches the query, and which videos are noise (reactions, covers…).
-
 const STOP_WORDS: &[&str] = &[
     "the",
     "a",
@@ -107,7 +105,6 @@ pub fn tokens(query: &str) -> Vec<String> {
     normalize(query).split(' ').filter(|w| !w.is_empty() && !STOP_WORDS.contains(w)).map(str::to_owned).collect()
 }
 
-/// A video that isn't the song itself (a reaction, a lesson, a slowed edit nobody asked for).
 pub fn is_junk_video(title: &str, query: &str) -> bool {
     let (t, q) = (normalize(title), normalize(query));
     if JUNK.iter().any(|p| t.contains(p) && !q.contains(p)) {
@@ -117,7 +114,6 @@ pub fn is_junk_video(title: &str, query: &str) -> bool {
     !wants_mod && MODS.iter().any(|m| t.contains(m))
 }
 
-/// Most words of the query are in the title or artists.
 pub fn matches_well(query: &str, title: &str, artists: &[String]) -> bool {
     let words = tokens(query);
     if words.is_empty() {

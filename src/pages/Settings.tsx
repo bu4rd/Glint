@@ -116,8 +116,6 @@ export function Settings() {
   );
 }
 
-// ---------------------------------------------------------------- building blocks
-
 function Card({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section className="mb-6">
@@ -178,8 +176,6 @@ function fmtBytes(n: number) {
   const i = Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
   return `${(n / 1024 ** i).toFixed(i >= 2 ? 1 : 0)} ${u[i]}`;
 }
-
-// ---------------------------------------------------------------- sections
 
 function ProfileChip({ onClick }: { onClick(): void }) {
   const name = useSettings((s) => s.profileName) || "You";

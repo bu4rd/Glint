@@ -13,18 +13,18 @@ export interface Track {
   src: string;
   path?: string;
   addedAt: number;
-  /** Audius / YouTube / SoundCloud artist id, used to open the artist and find more by them. */
+
   artistId?: string;
-  /** YouTube / SoundCloud album or set the song belongs to. */
+
   albumId?: string;
-  /** YouTube / SoundCloud: every credited artist, with an id when they have a page */
+
   artists?: { id: string | null; name: string }[];
   explicit?: boolean;
-  /** Added by smart shuffle rather than by you. */
+
   recommended?: boolean;
-  /** Audius: link to the track page, for attribution. */
+
   permalink?: string;
-  /** Browser-preview imports live only for this session. */
+
   ephemeral?: boolean;
 }
 
@@ -44,25 +44,24 @@ export interface Playlist {
   name: string;
   trackIds: string[];
   createdAt: number;
-  /** how it looks: all optional, set in "Customize" */
+
   description?: string;
-  /** square cover (glint-media://image/… or https) */
+
   cover?: string | null;
-  /** wide banner behind the title */
+
   banner?: string | null;
-  /** the owner shown under the title, and their picture */
+
   owner?: string;
   avatar?: string | null;
-  /** accent colour (#rrggbb) for the header and its share card */
+
   color?: string | null;
-  /** title font, one of PLAYLIST_FONTS */
+
   font?: string;
-  /** title alignment and size */
+
   align?: "left" | "center";
   titleSize?: "m" | "l" | "xl";
 }
 
-/** Fonts a playlist title can use (CSS family, label). */
 export const PLAYLIST_FONTS: { id: string; label: string; family: string }[] = [
   { id: "jakarta", label: "Glint", family: "'Plus Jakarta Sans Variable', sans-serif" },
   { id: "serif", label: "Serif", family: "'Playfair Display Variable', serif" },

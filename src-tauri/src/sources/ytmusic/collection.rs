@@ -1,5 +1,3 @@
-//! Album and playlist pages, and the song lists of any browse page.
-
 use super::text::{only_artists, run_page_type, runs, text, year_of};
 use super::thumbnail::cover;
 use super::track::map_track;
@@ -20,7 +18,6 @@ fn renderer_of(raw: &Value) -> &Value {
     }
 }
 
-/// A greyed out row YouTube Music itself can't play (a track of an album that isn't out yet).
 fn is_unplayable(raw: &Value) -> bool {
     let r = renderer_of(raw);
     r["musicItemRendererDisplayPolicy"] == GREYED_OUT && r["menu"].is_null() && !r.to_string().contains("\"watchEndpoint\"")
@@ -34,7 +31,6 @@ fn audio_variant(raw: &Value) -> Option<AudioVariant> {
     r.to_string().contains("\"MUSIC_VIDEO_TYPE_OMV\"").then_some(AudioVariant::MusicVideo)
 }
 
-/// Every song row of a browse page. With `mark`, rows are tagged music video / premium / unavailable.
 pub fn browse_tracks(body: &Value, fallback: &[Credit], mark: bool) -> Vec<Track> {
     let mut tracks = Vec::new();
     let mut seen = HashSet::new();

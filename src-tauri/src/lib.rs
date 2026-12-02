@@ -1,9 +1,3 @@
-//! Glint — a fast, clean desktop music player for YouTube Music, SoundCloud and your own files.
-//!
-//! The Rust side does everything that isn't drawing: catalogs, streaming, the disk cache, local
-//! files, lyrics, Discord, the taskbar and share links. The React UI talks to it through the
-//! commands in [`commands`] and the `glint-media://` protocol in [`media`].
-
 mod cache;
 mod commands;
 mod discord;
@@ -26,7 +20,6 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_deep_link::DeepLinkExt;
 
-/// `glint://play/<id>?t=&at=` (from "Play on Glint" on Discord) and `glint://share/<id>`.
 fn open_link(app: &AppHandle, link: &str) {
     let Ok(url) = url::Url::parse(link) else { return };
     let id = percent_encoding::percent_decode_str(url.path().trim_start_matches('/')).decode_utf8_lossy().into_owned();
@@ -44,7 +37,6 @@ fn open_link(app: &AppHandle, link: &str) {
     }
 }
 
-/// "Open with Glint": files and folders on the command line are imported.
 fn open_args(app: &AppHandle, args: &[String]) {
     for link in args.iter().filter(|a| a.starts_with("glint://")) {
         open_link(app, link);
@@ -71,7 +63,6 @@ pub fn run() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("glint_lib=info")).init();
 
     tauri::Builder::default()
-        // a second launch (a link, "Open with Glint") goes to the running Glint
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.unminimize();
@@ -102,7 +93,7 @@ pub fn run() {
             share::start();
             youtube::tv::init(handle.clone());
             tauri::async_runtime::spawn(youtube::auth::restore(handle.clone()));
-            // links and files Glint was started with, once the UI listens
+
             let args: Vec<String> = std::env::args().collect();
             let h = handle.clone();
             tauri::async_runtime::spawn(async move {

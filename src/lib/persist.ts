@@ -1,8 +1,3 @@
-/**
- * Every save Glint makes to localStorage ("glint…" keys: library, history, settings, queue…) is
- * also sent to the shared state file, so all ways of starting Glint keep the same library.
- * Imported first in main.tsx, before any store reads or writes.
- */
 const bridge = window.glint?.store;
 if (bridge) {
   const proto = Storage.prototype;

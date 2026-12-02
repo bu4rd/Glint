@@ -1,10 +1,3 @@
-//! Songs kept on disk (data folder → cache\audio):
-//! - the cache: every streamed song once it played or was fetched ahead, so replays and the next
-//!   song start at once. The oldest go past the size limit.
-//! - downloads: liked songs kept for offline use, never removed by the cache limit.
-//!
-//! `index.json` remembers what's there.
-
 use crate::error::Result;
 use crate::paths;
 use parking_lot::Mutex;
@@ -27,7 +20,6 @@ struct Entry {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
-    /// bytes; 0 = no limit
     pub max_cache: u64,
     pub max_downloads: u64,
     pub download_liked: bool,
@@ -89,7 +81,6 @@ fn file_name(id: &str, mime: &str) -> String {
     format!("{safe}.{ext}")
 }
 
-/// A cached song: its file, type and size.
 pub struct Cached {
     pub path: PathBuf,
     pub mime: String,
@@ -118,7 +109,6 @@ fn total(s: &State, pinned: bool) -> u64 {
     s.index.values().filter(|e| e.pinned == pinned).map(|e| e.size).sum()
 }
 
-/// Keep a song (`pinned` = a download). Past the cache limit, the oldest cached songs go.
 pub fn put(id: &str, bytes: &[u8], mime: &str, pinned: bool) -> Result<()> {
     if bytes.len() < 10_000 {
         return Ok(());
@@ -155,7 +145,6 @@ fn evict(s: &mut State) {
     }
 }
 
-/// Liked songs as downloads: pin those, unpin the rest. Answers the ones not on disk yet.
 pub fn set_pinned(ids: &[String]) -> Vec<String> {
     let mut s = STATE.lock();
     let want: std::collections::HashSet<&String> = if s.settings.download_liked { ids.iter().collect() } else { Default::default() };
@@ -232,7 +221,6 @@ fn disk_space() -> (u64, u64) {
     (0, 0)
 }
 
-/// Empty the cache (downloads stay unless `downloads_too`).
 pub fn clear(downloads_too: bool) {
     let mut s = STATE.lock();
     let gone: Vec<(String, String)> = s.index.iter().filter(|(_, e)| downloads_too || !e.pinned).map(|(id, e)| (id.clone(), e.file.clone())).collect();

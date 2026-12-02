@@ -1,6 +1,5 @@
 import { usePlayer } from "./player";
 
-/** Make a memory card picture and save it (asks where) or copy it. */
 export async function exportCard(card: MemoryCard, name: string, mode: "save" | "copy") {
   const bridge = window.glint;
   if (!bridge?.exportCard) return;

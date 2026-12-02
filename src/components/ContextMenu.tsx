@@ -8,18 +8,17 @@ import { create } from "zustand";
 export interface MenuItem {
   label?: string;
   icon?: ReactNode;
-  /** keyboard hint on the right, like Spotify's */
+
   hint?: string;
   danger?: boolean;
   run?(): void;
   sub?: MenuItem[];
-  /** a line between groups */
+
   divider?: boolean;
 }
 
 const useMenu = create<{ at: { x: number; y: number } | null; items: MenuItem[] }>(() => ({ at: null, items: [] }));
 
-/** Open the menu at the mouse: `onContextMenu={(e) => openMenu(e, items)}`. */
 export function openMenu(e: React.MouseEvent | MouseEvent, items: MenuItem[]) {
   e.preventDefault();
   e.stopPropagation();
@@ -33,14 +32,13 @@ function List({ items, x, y, nested }: { items: MenuItem[]; x: number; y: number
   const [open, setOpen] = useState<number | null>(null);
   const [subAt, setSubAt] = useState<{ x: number; y: number } | null>(null);
 
-  // keep it on screen; a submenu that doesn't fit on the right opens on the left
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
     let nx = x;
     let ny = y;
-    // a submenu that doesn't fit on the right goes left of its parent (240 px wide + gaps)
+
     if (nx + r.width > window.innerWidth - 8) nx = nested ? x - r.width - 248 : window.innerWidth - r.width - 8;
     if (ny + r.height > window.innerHeight - 8) ny = Math.max(8, window.innerHeight - r.height - 8);
     setPos({ x: Math.max(8, nx), y: ny });
@@ -87,7 +85,7 @@ function List({ items, x, y, nested }: { items: MenuItem[]; x: number; y: number
           </button>
         ),
       )}
-      {/* outside this (animated, transformed) box, or its fixed position would be relative to it */}
+      {}
       {open !== null && subAt && items[open]?.sub && createPortal(<List items={items[open].sub!} x={subAt.x} y={subAt.y} nested />, document.body)}
     </motion.div>
   );
@@ -101,7 +99,7 @@ export function ContextMenu() {
     const close = (e: Event) => {
       if (e.type === "keydown") {
         const key = (e as KeyboardEvent).key;
-        // the letter next to an item runs it (L = like, Q = queue…)
+
         const hit = items.find((it) => it.hint && it.hint.toLowerCase() === key.toLowerCase() && it.run);
         if (hit) {
           e.preventDefault();

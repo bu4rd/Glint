@@ -25,7 +25,7 @@ function capture(source: string, pattern: RegExp, label: string): string {
 }
 
 async function fetchText(path: string): Promise<string> {
-  // this page runs with the TV user agent, so plain same-origin requests look like the TV app
+
   const response = await fetch(path);
   if (!response.ok) throw new Error(`${path} returned ${response.status}`);
   return response.text();
@@ -109,7 +109,6 @@ export async function getTvSession(): Promise<CachedSession> {
   return pending;
 }
 
-/** YouTube refused the session: the next song starts a new one. */
 export function resetTvSession() {
   cached = null;
 }

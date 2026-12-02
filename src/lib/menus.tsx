@@ -10,7 +10,6 @@ import { askConfirm } from "../components/ConfirmDialog";
 
 const streamed = (t: Track) => t.kind === "youtube" || t.kind === "soundcloud";
 
-/** Right-click on a song (rows, tiles, the player bar). In a playlist: also "Remove from this playlist". */
 export function trackMenu(t: Track, ctx: { playlistId?: string } = {}): MenuItem[] {
   const lib = useLibrary.getState();
   const liked = lib.liked.includes(t.id);
@@ -55,7 +54,6 @@ export function trackMenu(t: Track, ctx: { playlistId?: string } = {}): MenuItem
   return items;
 }
 
-/** "Copy link to song": makes the share and copies its link, no popup. */
 async function copyLink(t: Track) {
   await shareTrack(t);
   const open = useShareDialog.getState().open;
@@ -67,7 +65,6 @@ async function copyLink(t: Track) {
   setTimeout(() => usePlayer.getState().notice === "Link copied." && usePlayer.setState({ notice: null }), 2500);
 }
 
-/** Right-click on one of your playlists. */
 export function playlistMenu(pid: string, tracks: Track[]): MenuItem[] {
   const lib = useLibrary.getState();
   return [

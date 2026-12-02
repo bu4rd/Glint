@@ -1,7 +1,3 @@
-//! Sign in to YouTube the way a TV does: Glint shows a short code, you enter it at
-//! youtube.com/activate on any device, and YouTube hands Glint a token. Nothing is typed into
-//! Glint. The refresh token is kept encrypted for your Windows account (DPAPI).
-
 use crate::error::{Error, Result};
 use crate::http::client;
 use crate::paths;
@@ -83,7 +79,6 @@ pub fn is_signed_in() -> bool {
 static BASE_SCRIPT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"/s/_/kabuki/_/js/[^'"\\]+?m=base"#).unwrap());
 static CLIENT_KEYS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"clientId:"([^"]+)",[^"]*?:"([^"]+)""#).unwrap());
 
-/// The TV app's OAuth client, read from youtube.com/tv's base script (it rotates).
 async fn oauth_client() -> Result<OAuthClient> {
     let mut cached = CLIENT.lock().await;
     if let Some(c) = cached.as_ref() {
@@ -138,7 +133,6 @@ fn save() {
     }
 }
 
-/// Sign back in on start with the saved refresh token.
 pub async fn restore(app: AppHandle) {
     let _ = APP.set(app);
     let Some(plain) = std::fs::read(file()).ok().and_then(|b| unprotect(&b)) else { return };
@@ -149,7 +143,6 @@ pub async fn restore(app: AppHandle) {
     load_profile().await;
 }
 
-/// Starts signing in: answers the code to enter at youtube.com/activate, then waits for it.
 pub async fn start() -> Result<Code> {
     let flow = FLOW.fetch_add(1, Ordering::SeqCst) + 1;
     let c = oauth_client().await?;
@@ -218,7 +211,6 @@ pub fn sign_out() {
     set_status(Status::SignedOut);
 }
 
-/// "Bearer …" for a signed-in request, refreshed when needed; `None` when signed out.
 pub async fn authorization() -> Result<Option<String>> {
     let refresh = {
         let t = TOKENS.lock();
@@ -237,7 +229,6 @@ pub async fn authorization() -> Result<Option<String>> {
             Ok(Some(header))
         }
         Err(e) => {
-            // revoked at myaccount.google.com
             if e == "invalid_grant" {
                 sign_out();
             }
@@ -249,7 +240,6 @@ pub async fn authorization() -> Result<Option<String>> {
 static ACCOUNT_NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#""accountName":\{"(?:simpleText|runs)":(?:"([^"]+)"|\[\{"text":"([^"]+)")"#).unwrap());
 static ACCOUNT_PHOTO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#""accountPhoto":\{"thumbnails":\[\{"url":"([^"]+)""#).unwrap());
 
-/// The account's name and picture, for Settings.
 async fn load_profile() {
     let Ok(Some(auth)) = authorization().await else { return };
     let res = client()
@@ -273,8 +263,6 @@ async fn load_profile() {
         set_status(Status::SignedIn { name, photo });
     }
 }
-
-// ---- Windows DPAPI: data only this Windows account can read back
 
 #[cfg(windows)]
 fn protect(data: &[u8]) -> Option<Vec<u8>> {

@@ -34,7 +34,6 @@ interface TopArtist {
   plays: number;
 }
 
-/** The artists you play most, from your history (streamed songs only, they have artist pages). */
 function useTopArtists(n: number): TopArtist[] {
   const counts = useLibrary((s) => s.counts);
   const remote = useLibrary((s) => s.remote);
@@ -122,7 +121,6 @@ export function Discover() {
   );
 }
 
-/** A big mix card: the artist's artwork, soft, with "Mix" and their name. Plays their radio. */
 function MixCard({ a, big }: { a: TopArtist; big?: boolean }) {
   const [loading, setLoading] = useState(false);
   const start = async () => {
@@ -148,7 +146,6 @@ function MixCard({ a, big }: { a: TopArtist; big?: boolean }) {
   );
 }
 
-/** Playlists, albums and songs for one mood / genre. */
 function GenreView({ g, onClose }: { g: (typeof GENRES)[number]; onClose(): void }) {
   const res = useQuery(sourcesAvailable() ? `genre:${g.q}` : null, () => sources.search(g.q));
   const tracks = useMemo(() => (res.data?.tracks ?? []).map(toTrack).slice(0, 8), [res.data]);
@@ -180,7 +177,6 @@ function GenreView({ g, onClose }: { g: (typeof GENRES)[number]; onClose(): void
   );
 }
 
-/** The latest albums and singles of the artists you play most. */
 function NewReleases({ artists }: { artists: TopArtist[] }) {
   const ids = artists.slice(0, 5).map((a) => a.id);
   const q = useQuery(sourcesAvailable() ? `new:${ids.join(",")}` : null, async () => {
@@ -201,4 +197,3 @@ function NewReleases({ artists }: { artists: TopArtist[] }) {
     </div>
   );
 }
-

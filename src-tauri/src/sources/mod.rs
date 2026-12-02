@@ -1,5 +1,3 @@
-//! Streaming sources: YouTube Music and SoundCloud, mapped to the plain shapes the UI shows.
-
 pub mod hls;
 pub mod lyrics;
 pub mod matching;
@@ -24,7 +22,6 @@ pub enum Source {
     Soundcloud,
 }
 
-/// Which catalogs a search looks in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Scope {
@@ -42,7 +39,6 @@ pub fn source_of(id: &str) -> Source {
     }
 }
 
-/// A song as the UI receives it.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RemoteTrack {
@@ -54,7 +50,7 @@ pub struct RemoteTrack {
     pub artists: Vec<Credit>,
     pub album: Option<String>,
     pub album_id: Option<String>,
-    /// seconds
+
     pub duration: f64,
     pub cover: Option<String>,
     pub explicit: bool,
@@ -69,7 +65,6 @@ pub enum Kind {
     Playlist,
 }
 
-/// An artist, album or playlist card.
 #[derive(Debug, Clone, Serialize)]
 pub struct RemoteItem {
     pub id: String,
@@ -83,7 +78,6 @@ pub struct RemoteItem {
     pub year: Option<i32>,
 }
 
-/// An artist, album or playlist page.
 #[derive(Debug, Clone, Serialize)]
 pub struct RemotePage {
     #[serde(flatten)]
@@ -103,7 +97,6 @@ pub struct RemotePage {
     pub followers: Option<u64>,
 }
 
-/// A song found from a line of its lyrics, matched to something playable.
 #[derive(Debug, Clone, Serialize)]
 pub struct LyricMatch {
     pub track: RemoteTrack,
@@ -240,7 +233,6 @@ async fn search_soundcloud(q: &str) -> SearchAnswer {
     out
 }
 
-/// Interleave the sources so neither drowns the other.
 fn merge<T>(lists: Vec<Vec<T>>) -> Vec<T> {
     let mut iters: Vec<_> = lists.into_iter().map(Vec::into_iter).collect();
     let mut out = Vec::new();
@@ -257,7 +249,6 @@ fn merge<T>(lists: Vec<Vec<T>>) -> Vec<T> {
     }
 }
 
-/// A search, or what a pasted YouTube / SoundCloud link points at.
 pub async fn search(query: &str, scope: Scope) -> Result<SearchAnswer> {
     let q = query.trim();
     if q.is_empty() {
@@ -314,8 +305,6 @@ pub async fn search(query: &str, scope: Scope) -> Result<SearchAnswer> {
     Ok(SearchAnswer { lyrics: None, tracks: merge(tracks), artists: merge(artists), albums: merge(albums), playlists: merge(playlists) })
 }
 
-/// A search that also understands lyrics: a query that reads like a line of a song is looked up
-/// on Genius at the same time, and the songs found are matched to playable tracks and put first.
 pub async fn smart_search(app: &AppHandle, query: &str, scope: Scope) -> Result<SearchAnswer> {
     let q = query.trim();
     let is_link = q.starts_with("http") || q.contains("youtu") || q.contains("soundcloud.com");
@@ -382,7 +371,6 @@ fn count(n: u64) -> String {
 
 static YT_ARTIST: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(UC|MPLA|FEmusic_library_privately_owned_artist)").unwrap());
 
-/// An artist, album or playlist page.
 pub async fn page(id: &str) -> Result<RemotePage> {
     let source = source_of(id);
     let is_artist = if source == Source::Soundcloud { soundcloud::parse_user_id(id).is_some() } else { YT_ARTIST.is_match(id) };
@@ -474,7 +462,6 @@ pub async fn page(id: &str) -> Result<RemotePage> {
     })
 }
 
-/// One song by id (`yt:…` / `sc:…`), for links that open it.
 pub async fn track(id: &str) -> Result<RemoteTrack> {
     match id.strip_prefix("yt:") {
         Some(video) => Ok(remote(&ytmusic::track(video).await?, Source::Youtube)),
@@ -482,7 +469,6 @@ pub async fn track(id: &str) -> Result<RemoteTrack> {
     }
 }
 
-/// Songs like `id`: the song's own radio.
 pub async fn radio(id: &str, k: usize) -> Result<Vec<RemoteTrack>> {
     let source = source_of(id);
     let list = match source {
@@ -492,8 +478,6 @@ pub async fn radio(id: &str, k: usize) -> Result<Vec<RemoteTrack>> {
     Ok(remotes(&list, source).into_iter().filter(|t| t.id != id).collect())
 }
 
-/// The plain song (YouTube Music's audio track, not the music video) about `length` seconds long.
-/// Lyrics are timed to it, so the player can line them up with a longer video.
 pub async fn song_version(title: &str, artist: &str, length: f64, not: &str) -> Option<String> {
     let hits = ytmusic::search(&format!("{title} {artist}"), true).await.ok()?;
     hits.iter()

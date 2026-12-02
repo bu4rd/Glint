@@ -1,7 +1,3 @@
-//! Importing a Spotify playlist or album: its name, owner, cover and songs are read from
-//! Spotify's public embed page (no account or key), and each song is matched to the same
-//! recording on YouTube Music (else SoundCloud) so it plays in Glint.
-
 use crate::error::{Error, Result};
 use crate::http::client;
 use crate::json::arr;
@@ -18,7 +14,6 @@ static LINK: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?:open\.spotify\.com/(?:intl-[a-z-]+/)?(playlist|album)/|spotify:(playlist|album):)([A-Za-z0-9]{22})").unwrap());
 static NEXT_DATA: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?s)<script id="__NEXT_DATA__" type="application/json">(.+?)</script>"#).unwrap());
 
-/// What a Spotify link points at: ("playlist" | "album", id).
 pub fn parse_link(url: &str) -> Option<(String, String)> {
     let c = LINK.captures(url)?;
     let kind = c.get(1).or(c.get(2))?.as_str().to_owned();
@@ -33,7 +28,7 @@ pub struct SpotifyImport {
     pub cover: Option<String>,
     pub kind: String,
     pub tracks: Vec<RemoteTrack>,
-    /// "Title · Artist" of the songs no match was found for
+
     pub missing: Vec<String>,
 }
 

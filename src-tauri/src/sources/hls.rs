@@ -1,5 +1,3 @@
-//! Downloads a whole HLS audio stream (SoundCloud's aac / opus transcodings) into one buffer.
-
 use crate::error::{Error, Result};
 use crate::http::client;
 use futures_util::{stream, StreamExt, TryStreamExt};

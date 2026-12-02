@@ -12,7 +12,6 @@ import { addToQueue, playTracks, toggle, usePlayer } from "../lib/player";
 import { useSettings } from "../lib/settings";
 import { fmtTime, type Track } from "../lib/types";
 
-/** "Listening right now": the first word(s) white, the rest in the accent colour. */
 export function Heading({ children, accent, action }: { children: ReactNode; accent?: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-4 flex items-end justify-between gap-4">
@@ -25,7 +24,6 @@ export function Heading({ children, accent, action }: { children: ReactNode; acc
   );
 }
 
-/** A horizontal row of cards that scrolls, with arrows on hover. */
 export function Shelf({ title, accent, action, children }: { title: ReactNode; accent?: ReactNode; action?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const scroll = (dir: number) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.8, behavior: "smooth" });
@@ -53,7 +51,6 @@ export function Explicit() {
   return <span className="mr-1 inline-grid size-3.5 shrink-0 place-items-center rounded-[3px] bg-white/25 text-[9px] font-bold leading-none text-black">E</span>;
 }
 
-/** A square card: album, playlist, artist (round) or a single song. */
 export function MediaCard({
   cover, seed, title, sub, explicit, round, active, onOpen, onPlay, icon, onHover,
 }: {
@@ -91,7 +88,6 @@ export function MediaCard({
   );
 }
 
-/** A compact song row: cover, title, artist, length and a ··· menu ("Listening right now"). */
 export function TrackTile({ t, list, i }: { t: Track; list: Track[]; i: number }) {
   const isCur = usePlayer((s) => s.current()?.id === t.id);
   const playing = usePlayer((s) => s.playing);

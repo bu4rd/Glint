@@ -1,7 +1,3 @@
-/**
- * Pick a picture from your computer, shrink it (covers 1000 px, banners 2000 px wide) and keep it
- * in Glint's data folder. Animated GIFs are kept as they are. Returns a glint-media:// url.
- */
 export function pickImage(maxSide: number): Promise<string | null> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
@@ -40,6 +36,6 @@ async function store(file: File, maxSide: number): Promise<string> {
     c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
     dataUrl = c.toDataURL("image/jpeg", 0.88);
   }
-  if (!window.glint) return dataUrl; // browser preview: keep it inline
+  if (!window.glint) return dataUrl;
   return window.glint.saveImage(dataUrl);
 }

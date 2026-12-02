@@ -15,7 +15,6 @@ interface LikeNote {
 const useNote = create<{ note: LikeNote | null }>(() => ({ note: null }));
 let timer = 0;
 
-/** Show "Added to / Removed from Liked songs" for a moment. */
 export function notifyLike(track: Track, added: boolean) {
   clearTimeout(timer);
   useNote.setState({ note: { key: Date.now(), track, added } });
@@ -26,7 +25,6 @@ function hide(ms: number) {
   timer = window.setTimeout(() => useNote.setState({ note: null }), ms);
 }
 
-// every like / unlike anywhere in the app (rows, player bar, taskbar, now playing) shows it
 useLibrary.subscribe((s, prev) => {
   if (s.liked === prev.liked) return;
   const added = s.liked.find((id) => !prev.liked.includes(id));
@@ -36,7 +34,6 @@ useLibrary.subscribe((s, prev) => {
   if (t) notifyLike(t, !!added);
 });
 
-/** Little hearts and dots that burst out of the heart when you like a song. */
 function Splash() {
   const bits = Array.from({ length: 10 }, (_, i) => (i / 10) * Math.PI * 2);
   return (

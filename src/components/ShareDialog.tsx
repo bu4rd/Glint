@@ -3,7 +3,6 @@ import { Check, Code2, ExternalLink, Link2, Loader2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useShareDialog } from "../lib/share";
 
-/** "Share" popup: the embed card live, and its links. */
 export function ShareDialog() {
   const open = useShareDialog((s) => s.open);
   const busy = useShareDialog((s) => s.busy);

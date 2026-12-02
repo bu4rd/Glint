@@ -1,11 +1,6 @@
 import { usePlayer, toggle, next, prev } from "./player";
 import { useLibrary } from "./library";
 
-/**
- * Windows taskbar integration: Save / Previous / Play-Pause / Next buttons in the thumbnail
- * preview (like Spotify), and the window title shows the current song on hover.
- */
-
 const ICONS: Record<string, { d: string; fill: boolean }> = {
   play: { d: "M7 4.5 L19.5 12 L7 19.5 Z", fill: true },
   pause: { d: "M6 4.5h4v15H6z M14 4.5h4v15h-4z", fill: true },
@@ -17,7 +12,7 @@ const ICONS: Record<string, { d: string; fill: boolean }> = {
 
 function draw(d: string, fill: boolean) {
   const c = document.createElement("canvas");
-  c.width = c.height = 32; // 16px at 200% scale
+  c.width = c.height = 32;
   const g = c.getContext("2d")!;
   g.scale(32 / 24, 32 / 24);
   g.fillStyle = g.strokeStyle = "#ffffff";

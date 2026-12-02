@@ -1,7 +1,3 @@
-//! Discord activity: "Listening to Glint" with the song, artist, cover and a progress bar.
-//! Talks to the Discord desktop app over its local pipe, so nobody signs in to anything.
-//! Friends get a "Play on Glint" button; Discord's own Join hands them the song and position.
-
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -11,11 +7,8 @@ use tauri::{AppHandle, Emitter};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::mpsc;
 
-/// The Glint application on Discord (its name is the "Glint" in "Listening to Glint").
 pub const APP_ID: &str = "1577395161439281162";
 
-/// The https page behind the "Play on Glint" button (Discord only links https); it opens
-/// glint://play/… on your friend's computer.
 const LINK_PAGE: &str = "https://resonant-fox-0a45fb.netlify.app";
 
 #[derive(Debug, Clone, Deserialize)]
@@ -24,7 +17,7 @@ pub struct Song {
     pub title: String,
     pub artist: String,
     pub cover: Option<String>,
-    /// seconds
+
     pub duration: f64,
     pub position: f64,
     pub playing: bool,
@@ -77,7 +70,7 @@ fn frame(op: u32, payload: &Value) -> Vec<u8> {
 
 fn clip(s: &str) -> String {
     let t = s.trim();
-    // Discord wants 2..128 characters
+
     if t.chars().count() < 2 {
         format!("{t}  ")
     } else {
@@ -127,7 +120,6 @@ async fn open_pipe() -> Option<tokio::net::windows::named_pipe::NamedPipeClient>
     (0..10).find_map(|i| ClientOptions::new().open(format!(r"\\?\pipe\discord-ipc-{i}")).ok())
 }
 
-/// Runs for the whole session: connects when Discord is open, reconnects when it comes back.
 pub fn start(app: AppHandle) {
     let (tx, mut rx) = mpsc::unbounded_channel();
     let _ = TX.set(tx);
@@ -151,7 +143,7 @@ pub fn start(app: AppHandle) {
             let pipe: Option<tokio::net::UnixStream> = None;
             let Some(pipe) = pipe else {
                 *STATUS.lock() = Status::NoDiscord;
-                // try again in 15 s, or sooner when something changes
+
                 tokio::select! {
                     msg = rx.recv() => match msg {
                         Some(Msg::Enabled(on)) => enabled = on,
@@ -193,7 +185,6 @@ pub fn start(app: AppHandle) {
             let mut last_push = tokio::time::Instant::now() - Duration::from_secs(10);
             let mut pending = false;
             loop {
-                // Discord allows about 5 updates per 20 s: send at most one every 4 s
                 let wait = (last_push + Duration::from_secs(4)).saturating_duration_since(tokio::time::Instant::now());
                 tokio::select! {
                     incoming = in_rx.recv() => {
@@ -207,7 +198,7 @@ pub fn start(app: AppHandle) {
                                 }
                                 pending = true;
                             }
-                            // you clicked Join on a friend's status: play what they're playing, where they are
+
                             Some("ACTIVITY_JOIN") => {
                                 if let Some(secret) = v["data"]["secret"].as_str() {
                                     let mut parts = secret.split('|');
@@ -220,7 +211,7 @@ pub fn start(app: AppHandle) {
                                     }
                                 }
                             }
-                            // a friend asked to join: let them, it's only music
+
                             Some("ACTIVITY_JOIN_REQUEST") => {
                                 if let Some(user) = v["data"]["user"]["id"].as_str() {
                                     let _ = writer.write_all(&frame(1, &json!({ "cmd": "SEND_ACTIVITY_JOIN_INVITE", "args": { "user_id": user }, "nonce": uuid::Uuid::new_v4().to_string() }))).await;
@@ -235,7 +226,7 @@ pub fn start(app: AppHandle) {
                                 let was_shown = song.as_ref().is_some_and(|s| s.playing);
                                 let hides = !s.as_ref().is_some_and(|s| s.playing);
                                 song = s;
-                                // pausing hides it at once, without waiting for the limit
+
                                 if was_shown && hides { last_push = tokio::time::Instant::now() - Duration::from_secs(10); }
                                 pending = true;
                             }

@@ -106,7 +106,7 @@ export function TrackMenu({ t, close }: { t: Track; close(): void }) {
 export function EqBars({ className }: { className?: string }) {
   return (
     <span className={clsx("flex h-3 items-end gap-[2px]", className)}>
-      {/* still bars, not a looping animation: an idle window draws no frames */}
+      {}
       {[0.55, 1, 0.7].map((h, i) => (
         <span key={i} className="w-[3px] rounded-sm bg-white" style={{ height: `${h * 100}%` }} />
       ))}

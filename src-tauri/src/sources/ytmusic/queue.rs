@@ -1,5 +1,3 @@
-//! Watch-next queues: a song's radio, and single songs looked up by id.
-
 use super::counts::{is_play_count, plays_of};
 use super::text::{artists_of, only_artists, runs, runs_to_album, runs_to_artists, text};
 use super::thumbnail::cover;
@@ -17,7 +15,6 @@ fn byline(r: &Value) -> &Value {
     ["longBylineText", "shortBylineText", "bylineText"].iter().map(|k| &r[*k]).find(|v| v.is_object()).unwrap_or(&Value::Null)
 }
 
-/// The rows of a `next` answer's queue.
 pub fn queue_items(response: &Value) -> Vec<&Value> {
     let single = &response["contents"]["singleColumnMusicWatchNextResultsRenderer"];
     for tab in arr(&single["tabbedRenderer"]["watchNextTabbedResultsRenderer"]["tabs"]) {
@@ -33,7 +30,6 @@ pub fn queue_items(response: &Value) -> Vec<&Value> {
     arr(&response["contents"]["twoColumnWatchNextResults"]["playlist"]["playlist"]["contents"]).iter().collect()
 }
 
-/// The queue row of `video_id` (the selected one) in a `next` answer.
 pub fn track_item<'a>(response: &'a Value, video_id: &str) -> Option<&'a Value> {
     let items = queue_items(response);
     items
@@ -43,7 +39,6 @@ pub fn track_item<'a>(response: &'a Value, video_id: &str) -> Option<&'a Value> 
         .copied()
 }
 
-/// A radio / queue row.
 pub fn map_queue_track(raw: &Value) -> Option<Track> {
     let r = panel(raw).unwrap_or(raw);
     let id = r["videoId"].as_str()?.to_owned();
@@ -69,7 +64,6 @@ pub fn map_queue_track(raw: &Value) -> Option<Track> {
     })
 }
 
-/// A single song from its queue row, crediting artists over channels.
 pub fn map_track_details(raw: &Value) -> Option<Track> {
     let r = panel(raw)?;
     let id = r["videoId"].as_str()?.to_owned();

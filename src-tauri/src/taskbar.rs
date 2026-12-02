@@ -1,7 +1,3 @@
-//! Windows taskbar thumbnail buttons under Glint's preview: Like, Previous, Play/Pause, Next.
-//! Icons are drawn by the UI (PNG) and turned into Windows icons here; clicks come back as
-//! `WM_COMMAND` messages on the window and go to the UI as `thumbar:action`.
-
 use parking_lot::Mutex;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -24,7 +20,6 @@ struct Inner {
 
 static INNER: LazyLock<Mutex<Inner>> = LazyLock::new(|| Mutex::new(Inner { icons: HashMap::new(), state: State::default(), added: false, ready: false }));
 
-/// The UI's icons: name → PNG data URL.
 pub fn set_icons(window: &tauri::WebviewWindow, icons: HashMap<String, String>) {
     use base64::Engine;
     {
@@ -45,8 +40,6 @@ pub fn set_state(window: &tauri::WebviewWindow, state: State) {
     apply(window);
 }
 
-/// Windows only takes thumbnail buttons once the window's taskbar button exists: wait a moment
-/// after the window is first shown.
 pub fn mark_shown(window: &tauri::WebviewWindow) {
     let w = window.clone();
     tauri::async_runtime::spawn(async move {
@@ -78,11 +71,10 @@ mod win {
     };
     use windows::Win32::UI::WindowsAndMessaging::{CreateIconFromResourceEx, HICON, LR_DEFAULTCOLOR, WM_COMMAND};
 
-    /// THBN_CLICKED: a thumbnail button was clicked (high word of WM_COMMAND's wParam)
     const THBN_CLICKED: u32 = 0x1800;
 
     thread_local! {
-        // COM objects stay on the UI thread that made them
+
         static TASKBAR: std::cell::RefCell<Option<ITaskbarList3>> = const { std::cell::RefCell::new(None) };
     }
     static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
@@ -138,7 +130,6 @@ mod win {
             .iter()
             .enumerate()
             .map(|(i, (name, tip, enabled))| THUMBBUTTON {
-                // icon | tooltip | flags
                 dwMask: THUMBBUTTONMASK(0x2 | 0x4 | 0x8),
                 iId: i as u32,
                 hIcon: inner.icons.get(*name).and_then(|p| icon(p)).unwrap_or_default(),

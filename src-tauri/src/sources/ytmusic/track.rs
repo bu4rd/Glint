@@ -1,5 +1,3 @@
-//! Song rows (`musicResponsiveListItemRenderer`): title, artists, album, length, artwork.
-
 use super::counts::{is_play_count, plays_of};
 use super::text::{artists_of, runs, runs_to_album, text};
 use super::thumbnail::{cover, video_cover};
@@ -9,7 +7,6 @@ use regex::Regex;
 use serde_json::Value;
 use std::sync::LazyLock;
 
-/// Does the row (anywhere inside) carry the explicit badge?
 pub fn has_explicit_badge(v: &Value) -> bool {
     match v {
         Value::Array(items) => items.iter().any(has_explicit_badge),
@@ -20,7 +17,6 @@ pub fn has_explicit_badge(v: &Value) -> bool {
     }
 }
 
-/// "3:21" or "1:02:03" → milliseconds.
 pub fn parse_duration_ms(value: &str) -> Option<u64> {
     let parts: Vec<&str> = value.trim().split(':').collect();
     if !(2..=3).contains(&parts.len()) || parts.iter().any(|p| p.is_empty() || p.len() > 3 || !p.bytes().all(|b| b.is_ascii_digit())) {
@@ -72,7 +68,6 @@ const RESULT_TYPES: [&str; 10] = ["song", "video", "episode", "podcast", "single
 static JOINER: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)^\s*(?:,|&|and|x|feat\.?|ft\.?)\s*$").unwrap());
 static NAME_SPLIT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*(?:,|\s&\s)\s*").unwrap());
 
-/// Artists from a row's second column when none are linked ("Song • Artist • 3:21").
 pub fn fallback_artists(runs: &[&Value]) -> Vec<Credit> {
     let mut segments: Vec<Vec<&Value>> = vec![vec![]];
     for run in runs {
@@ -112,7 +107,6 @@ pub fn fallback_artists(runs: &[&Value]) -> Vec<Credit> {
     }
 }
 
-/// A song row, with `fallback` artists for rows that don't name any (album pages).
 pub fn map_track(raw: &Value, fallback: &[Credit]) -> Option<Track> {
     let renderer = if raw["musicResponsiveListItemRenderer"].is_object() { &raw["musicResponsiveListItemRenderer"] } else { raw };
     if !renderer.is_object() {

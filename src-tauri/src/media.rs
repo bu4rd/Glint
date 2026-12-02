@@ -1,14 +1,9 @@
-//! `glint-media://`: how the UI gets audio and pictures. Songs stream with byte ranges (seeking):
-//! from the disk cache when they're there, else straight from YouTube / SoundCloud while a copy is
-//! kept for next time. Local files and pictures are served only if Glint imported them.
-
 use crate::playback::{self, Resolved};
 use crate::{cache, http::client, library};
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::time::Duration;
 
-/// A range request answers at most this much at once; the player asks for the rest as it plays.
 const CHUNK: u64 = 4 * 1024 * 1024;
 
 pub struct Media {
@@ -24,7 +19,6 @@ impl Media {
     }
 }
 
-/// `bytes=a-b` → (start, inclusive end) within `size`.
 fn parse_range(range: Option<&str>, size: u64) -> Option<(u64, u64)> {
     let spec = range?.trim().strip_prefix("bytes=")?;
     let (a, b) = spec.split_once('-')?;
@@ -67,7 +61,6 @@ fn file(path: &Path, mime: &str, range: Option<&str>) -> Media {
     }
 }
 
-/// A streamed song (`yt:…` / `sc:…`).
 pub async fn stream(id: &str, range: Option<&str>) -> Media {
     if !playback::is_playable_id(id) {
         return Media::error(404, "Not found");
@@ -75,7 +68,7 @@ pub async fn stream(id: &str, range: Option<&str>) -> Media {
     if let Some(c) = cache::get(id) {
         return file(&c.path, &c.mime, range);
     }
-    // keep a copy for next time, without slowing this play down
+
     let keep = id.to_owned();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_millis(1500)).await;
@@ -92,7 +85,6 @@ pub async fn stream(id: &str, range: Option<&str>) -> Media {
         match resolved {
             Resolved::Bytes { bytes, mime } => return sliced(&bytes, &mime, range),
             Resolved::Url { url, mime, user_agent, .. } => {
-                // ask upstream for a bounded piece, like a browser would
                 let wanted = match range.and_then(|r| r.strip_prefix("bytes=")).and_then(|r| r.split_once('-')) {
                     Some((a, "")) if !a.is_empty() => format!("bytes={a}-{}", a.parse::<u64>().unwrap_or(0) + CHUNK - 1),
                     Some((a, b)) => format!("bytes={a}-{b}"),
@@ -116,7 +108,7 @@ pub async fn stream(id: &str, range: Option<&str>) -> Media {
                 }
                 let content_range = res.headers().get("content-range").and_then(|v| v.to_str().ok()).map(str::to_owned);
                 let body = res.bytes().await.map(|b| b.to_vec()).unwrap_or_default();
-                // without a range asked for, answer the whole song as a plain 200
+
                 if range.is_none() {
                     return Media { status: 200, mime, headers: vec![], body };
                 }
@@ -137,7 +129,6 @@ fn image_mime(name: &str) -> &'static str {
     }
 }
 
-/// Answers one `glint-media` request: `<kind>/<name>`.
 pub async fn handle(path: &str, range: Option<&str>) -> Media {
     let path = path.trim_start_matches('/');
     let (kind, raw) = path.split_once('/').unwrap_or((path, ""));
@@ -158,7 +149,6 @@ pub async fn handle(path: &str, range: Option<&str>) -> Media {
     }
 }
 
-/// The protocol handler Tauri calls; answers asynchronously so streaming never blocks the UI.
 pub fn protocol(request: tauri::http::Request<Vec<u8>>, responder: tauri::UriSchemeResponder) {
     let path = request.uri().path().to_owned();
     let range = request.headers().get("range").and_then(|v| v.to_str().ok()).map(str::to_owned);

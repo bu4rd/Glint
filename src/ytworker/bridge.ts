@@ -1,4 +1,3 @@
-/** Calls into Glint's Rust core from the hidden youtube.com page. */
 interface TauriInternals {
   invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T>;
 }

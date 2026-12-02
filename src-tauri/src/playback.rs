@@ -1,7 +1,3 @@
-//! Turning a song id into audio: YouTube through clients whose answers carry plain audio urls,
-//! SoundCloud through its transcodings, with fallbacks to the same song elsewhere when one won't
-//! play. Resolved streams are kept until they expire; played songs go into the disk cache.
-
 use crate::cache;
 use crate::error::{Error, Result};
 use crate::http::client;
@@ -16,15 +12,12 @@ use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 use ytmusic::client::{request, Profile};
 
-/// Playable audio: a url to stream from, or the whole song in memory.
 #[derive(Clone)]
 pub enum Resolved {
     Url { url: String, mime: String, user_agent: Option<&'static str>, expires: Instant },
     Bytes { bytes: Arc<Vec<u8>>, mime: String },
 }
 
-/// Clients whose player answers carry plain audio urls (no player script, no po token). Bump the
-/// versions when YouTube starts refusing them.
 const PROFILES: [Profile; 2] = [
     Profile {
         name: "ANDROID_VR",
@@ -46,7 +39,6 @@ const PROFILES: [Profile; 2] = [
     },
 ];
 
-/// The client that worked last goes first.
 static PREFERRED: AtomicUsize = AtomicUsize::new(1);
 
 static EXPIRE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[?&]expire=(\d+)").unwrap());
@@ -66,14 +58,14 @@ async fn youtube(video_id: &str) -> Result<Resolved> {
                 .iter()
                 .filter(|f| f["mimeType"].as_str().is_some_and(|m| m.starts_with("audio/")) && f["url"].is_string())
                 .collect();
-            // opus 160k, aac 128k, then whatever is best
+
             let pick = [251, 140, 250, 249, 139]
                 .iter()
                 .find_map(|itag| audio.iter().find(|f| f["itag"] == *itag))
                 .or_else(|| audio.iter().max_by_key(|f| f["bitrate"].as_u64().unwrap_or(0)))
                 .ok_or_else(|| Error::msg("no direct audio formats"))?;
             let url = pick["url"].as_str().unwrap_or_default().to_owned();
-            // googlevideo refuses some clients' urls without a po token: check before using it
+
             let probe = client()
                 .get(&url)
                 .header("range", "bytes=0-1")
@@ -100,8 +92,6 @@ async fn youtube(video_id: &str) -> Result<Resolved> {
     Err(Error::msg(format!("YouTube playback failed ({})", errors.join("; "))))
 }
 
-/// YouTube first; when the video needs an account (age restriction) the signed-in TV client;
-/// else the same song from another upload, or from SoundCloud.
 async fn youtube_any(video_id: &str) -> Result<Resolved> {
     let err = match youtube(video_id).await {
         Ok(r) => return Ok(r),
@@ -171,7 +161,6 @@ async fn soundcloud_only(id: &str) -> Result<Resolved> {
 
 static UPLOAD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(.+?)\s+[-–—]\s+(.+)$").unwrap());
 
-/// SoundCloud first; label releases (DRM), previews and blocked songs play from YouTube Music.
 async fn soundcloud_any(id: &str) -> Result<Resolved> {
     let err = match soundcloud_only(id).await {
         Ok(r) => return Ok(r),
@@ -220,7 +209,6 @@ fn fresh(r: &Resolved) -> bool {
     }
 }
 
-/// The audio of `id`, looked up once at a time per song. `refresh` skips what was kept.
 pub async fn resolve(id: &str, refresh: bool) -> Result<Resolved> {
     if !refresh {
         if let Some(r) = RESOLVED.lock().get(id).filter(|r| fresh(r)) {
@@ -242,7 +230,7 @@ pub async fn resolve(id: &str, refresh: bool) -> Result<Resolved> {
         Ok(r) => {
             let mut all = RESOLVED.lock();
             all.insert(id.to_owned(), r.clone());
-            // keep few whole songs in memory
+
             let buffered: Vec<String> = all.iter().filter(|(_, v)| matches!(v, Resolved::Bytes { .. })).map(|(k, _)| k.clone()).collect();
             if buffered.len() > 6 {
                 all.remove(&buffered[0]);
@@ -260,7 +248,6 @@ pub fn forget(id: &str) {
     RESOLVED.lock().remove(id);
 }
 
-/// Hovering a song: look up its stream now (no download), so a click starts at once.
 pub fn warm(id: &str) {
     if is_playable_id(id) && !cache::has(id) {
         let id = id.to_owned();
@@ -272,7 +259,6 @@ pub fn warm(id: &str) {
 
 static FILLING: LazyLock<Mutex<std::collections::HashSet<String>>> = LazyLock::new(Default::default);
 
-/// Fetch a whole song into the disk cache (`pinned` = an offline download).
 pub async fn fill(id: &str, pinned: bool) {
     if !is_playable_id(id) || (cache::has(id) && !pinned) || !FILLING.lock().insert(id.to_owned()) {
         return;
@@ -297,7 +283,6 @@ pub async fn fill(id: &str, pinned: bool) {
     FILLING.lock().remove(id);
 }
 
-/// The next song: fetched whole ahead of time, so skipping is instant.
 pub fn prefetch(id: &str) {
     let id = id.to_owned();
     tauri::async_runtime::spawn(async move { fill(&id, false).await });
@@ -305,7 +290,6 @@ pub fn prefetch(id: &str) {
 
 static DOWNLOADING: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(Default::default);
 
-/// Liked songs as offline downloads: fetch the missing ones, one after another.
 pub fn download_liked(ids: Vec<String>) {
     tauri::async_runtime::spawn(async move {
         let missing = cache::set_pinned(&ids);
@@ -320,7 +304,6 @@ pub fn download_liked(ids: Vec<String>) {
     });
 }
 
-/// Why a song couldn't be played, in words for the player's message.
 pub fn why(id: &str) -> Option<String> {
     FAILURES.lock().get(id).cloned()
 }

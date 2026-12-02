@@ -8,19 +8,16 @@ export type Ref = Omit<CollectionRef, "at">;
 
 export const refOf = (p: RemoteItem): Ref => ({ id: p.id, source: p.source, type: p.type, title: p.title, sub: p.sub, cover: p.cover });
 
-/** Open an album, playlist or artist card, wherever it comes from. */
 export function openRef(r: Ref) {
   if (r.source === "local") go({ page: "album", id: r.id });
   else if (r.source === "glint") go({ page: "playlist", id: r.id });
   else go({ page: "item", id: r.id, ref: r });
 }
 
-/** Hovering a card: load its page now, so it's there when you click. */
 export function warmRef(r: Pick<Ref, "id" | "source">) {
   if (r.source === "youtube" || r.source === "soundcloud") warm(`page:${r.id}`, () => sources.page(r.id));
 }
 
-/** The songs of a card: your files and playlists right away, streamed pages fetched. */
 export async function tracksOf(r: Ref): Promise<Track[]> {
   const lib = useLibrary.getState();
   if (r.source === "local") return groupAlbums(lib.tracks).find((a) => a.id === r.id)?.tracks ?? [];

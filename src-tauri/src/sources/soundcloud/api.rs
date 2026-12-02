@@ -1,6 +1,3 @@
-//! api-v2 requests with the web player's client id. SoundCloud rotates the id every few weeks:
-//! it is read from soundcloud.com's scripts and refreshed when a request is refused.
-
 use crate::error::{Error, Result};
 use crate::http::client;
 use regex::Regex;
@@ -17,7 +14,7 @@ static CACHED: LazyLock<Mutex<Option<String>>> = LazyLock::new(Default::default)
 async fn discover() -> Option<String> {
     let html = client().get("https://soundcloud.com").header("accept", "text/html").send().await.ok()?.text().await.ok()?;
     let scripts: Vec<String> = SCRIPT.captures_iter(&html).map(|c| if c[1].starts_with("//") { format!("https:{}", &c[1]) } else { c[1].to_owned() }).collect();
-    // the last bundles hold it
+
     for url in scripts.iter().rev() {
         if let Ok(res) = client().get(url).send().await {
             if let Ok(js) = res.text().await {
@@ -52,8 +49,6 @@ fn url_for(path_or_url: &str, params: &[(&str, &str)], id: &str) -> Result<url::
     Ok(url)
 }
 
-/// GET a path on api-v2 (or a full api-v2 url) with the client id; a 401/403 is retried once
-/// with a fresh id.
 pub async fn get(path_or_url: &str, params: &[(&str, &str)]) -> Result<reqwest::Response> {
     let id = client_id(None).await?;
     let res = client().get(url_for(path_or_url, params, &id)?).send().await?;
@@ -66,7 +61,6 @@ pub async fn get(path_or_url: &str, params: &[(&str, &str)]) -> Result<reqwest::
     Ok(res)
 }
 
-/// The JSON object of one request.
 pub async fn get_json(path: &str, params: &[(&str, &str)]) -> Result<Value> {
     let res = get(path, params).await?;
     let status = res.status();

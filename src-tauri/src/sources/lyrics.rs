@@ -1,6 +1,3 @@
-//! Genius: finding a song from a line of its lyrics, and the words of songs LRCLIB doesn't know.
-//! Genius only answers real browsers, so its requests run in a hidden page on genius.com.
-
 use crate::error::Result;
 use crate::sources::matching::{core_title, normalize, overlap, score};
 use crate::web::{self, Page};
@@ -21,19 +18,17 @@ async fn genius(app: &AppHandle, url: &str, accept: &str) -> Result<String> {
     web::run(app, &GENIUS, &expr, Duration::from_secs(20)).await?.text()
 }
 
-/// A song whose lyrics contain what was typed.
 #[derive(Debug, Clone)]
 pub struct LyricHit {
     pub title: String,
     pub artist: String,
     pub cover: Option<String>,
     pub snippet: String,
-    /// how much of what was typed is in the snippet, 0..1
+
     pub score: f64,
     pub views: u64,
 }
 
-/// Does this read like a line of lyrics rather than a title?
 pub fn looks_like_lyrics(q: &str) -> bool {
     normalize(q).split(' ').filter(|w| !w.is_empty()).count() >= 4
 }
@@ -89,14 +84,13 @@ fn parse_hits(body: &Value, query: &str) -> Vec<LyricHit> {
             })
         })
         .collect();
-    // equally good matches: the better known song first
+
     out.sort_by(|a, b| ((b.score * 5.0).round() as i64).cmp(&((a.score * 5.0).round() as i64)).then(b.views.cmp(&a.views)));
     out
 }
 
 static LYRICS: LazyLock<Mutex<HashMap<String, Option<String>>>> = LazyLock::new(Default::default);
 
-/// The plain words of a song from Genius, or `None`.
 pub async fn words(app: &AppHandle, title: &str, artist: &str) -> Result<Option<String>> {
     let key = format!("{}|{}", normalize(title), normalize(artist));
     if let Some(hit) = LYRICS.lock().get(&key) {
@@ -161,7 +155,6 @@ fn decode(s: &str) -> String {
         .into_owned()
 }
 
-/// The text of every `data-lyrics-container` on a Genius song page.
 fn extract(html: &str) -> Option<String> {
     let mut parts = Vec::new();
     let mut from = 0;
@@ -183,7 +176,7 @@ fn extract(html: &str) -> Option<String> {
         from = end;
     }
     let mut lyrics = parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n");
-    // the page header Genius puts in front: "<Title> Lyrics" and a "… Read More" blurb
+
     match lyrics.find("Read More") {
         Some(i) if i < 800 => lyrics = lyrics[i + "Read More".len()..].to_owned(),
         _ => lyrics = TITLE_LINE.replace(&lyrics, "").into_owned(),

@@ -4,16 +4,13 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { GlintMark } from "./Logo";
 
-/** Open / close the "Sign in to YouTube" popup from anywhere. */
 export const useSignIn = create<{ open: boolean }>(() => ({ open: false }));
 export const openYoutubeSignIn = () => useSignIn.setState({ open: true });
 
-/** The account's state, kept in sync with the main process. */
 export const useYoutube = create<{ status: YoutubeStatus }>(() => ({ status: { state: "signed-out" } }));
 window.glint?.youtube?.status().then((status) => useYoutube.setState({ status }));
 window.glint?.youtube?.onStatus((status) => useYoutube.setState({ status }));
 
-/** Rings and dots bursting out from the middle. */
 function Splash({ tone = "white" }: { tone?: string }) {
   const dots = Array.from({ length: 14 }, (_, i) => (i / 14) * Math.PI * 2);
   return (
@@ -52,17 +49,15 @@ export function YoutubeSignIn() {
     useSignIn.setState({ open: false });
   };
 
-  // ask for a code when the popup opens
   useEffect(() => {
     if (!open || status.state === "signed-in" || status.state === "waiting") return;
     setError(null);
     window.glint?.youtube
       ?.signIn()
       .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "Couldn't reach YouTube."));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [open]);
 
-  // signed in: show it for a moment, then close
   useEffect(() => {
     if (!open || status.state !== "signed-in") return;
     const t = setTimeout(() => useSignIn.setState({ open: false }), 2200);
@@ -78,7 +73,7 @@ export function YoutubeSignIn() {
 
   const code = status.state === "waiting" ? status.code : null;
   const link = code ? `${code.verificationUrl}?user_code=${encodeURIComponent(code.userCode)}` : "https://www.google.com/device";
-  // the page YouTube sends you to (google.com/device today)
+
   const host = code ? `${new URL(code.verificationUrl).host.replace(/^www\./, "")}${new URL(code.verificationUrl).pathname.replace(/\/$/, "")}` : "google.com/device";
 
   return (

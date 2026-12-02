@@ -1,8 +1,3 @@
-//! Sharing playlists and songs: a small web server inside Glint with a page per share, an
-//! embeddable card (`/embed/p/…`) with 30 s previews, oEmbed and Open Graph tags for link
-//! previews. "Save on Glint" / "Play on Glint" go back to the app through `glint://share/<id>`.
-//! Shares are snapshots kept in the data folder (`shares.json`).
-
 use crate::error::{Error, Result};
 use crate::{library, media, paths};
 use axum::extract::{Path, Query};
@@ -84,7 +79,6 @@ fn fmt(s: f64) -> String {
     format!("{:02}:{:02}", (s / 60.0) as u64, (s % 60.0) as u64)
 }
 
-/// Pictures the page may show: the app's own (served here) and the music services' artwork.
 fn img(u: &Option<String>) -> Option<String> {
     let u = u.as_deref()?;
     if let Some(rest) = u.strip_prefix("glint-media://") {
@@ -220,7 +214,7 @@ fn head(s: &Share, embed: bool) -> String {
     let og_image = image.map(|i| format!(r#"<meta property="og:image" content="{0}"><meta name="twitter:image" content="{0}">"#, esc(&i))).unwrap_or_default();
     let page_url = format!("{b}/p/{}", s.id);
     let oembed: String = url::form_urlencoded::byte_serialize(page_url.as_bytes()).collect();
-    // no-referrer: YouTube / Google artwork servers refuse images requested with a referrer
+
     format!(
         r#"<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
 <title>{title} · Glint</title>
@@ -321,7 +315,6 @@ async fn picture(Path((kind, name)): Path<(String, String)>) -> Response {
     }
 }
 
-/// Song previews for the share card's player.
 async fn preview(Path(id): Path<String>, headers: HeaderMap) -> Response {
     let range = headers.get(header::RANGE).and_then(|v| v.to_str().ok()).map(str::to_owned);
     let m = media::stream(&id, range.as_deref()).await;
@@ -336,7 +329,6 @@ async fn preview(Path(id): Path<String>, headers: HeaderMap) -> Response {
     res.body(axum::body::Body::from(m.body)).unwrap_or_else(|_| not_found())
 }
 
-/// Starts the server (the next free port from 47711 up).
 pub fn start() {
     tauri::async_runtime::spawn(async {
         let app = Router::new()
@@ -417,7 +409,6 @@ pub fn create(raw: NewShare) -> Result<Created> {
     Ok(Created { url: format!("{b}/p/{id}"), embed: format!("{b}/embed/p/{id}"), id })
 }
 
-/// `glint://share/<id>[?play=1]` from a share page: save or play it in the app.
 pub fn open(app: &AppHandle, id: &str, play: bool) {
     if let Some(s) = SHARES.lock().get(id).cloned() {
         let _ = app.emit("glint:share", json!({ "share": s, "play": play }));

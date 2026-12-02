@@ -1,6 +1,3 @@
-//! YouTube Music's catalog over InnerTube (the WEB_REMIX client): search, songs, artists,
-//! albums, playlists and radio.
-
 mod artist;
 pub mod client;
 mod collection;
@@ -21,7 +18,6 @@ use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
-/// Which hits a search answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Filter {
     All,
@@ -49,9 +45,6 @@ fn names(t: &Track) -> Vec<String> {
     t.artists.iter().map(|a| a.name.clone()).collect()
 }
 
-/// A search as Glint shows it: songs, matching videos and the top result of three searches,
-/// merged (a video's missing length filled in from the songs). `songs_only` leaves out the mixed
-/// results (artists, albums…) except a top song.
 pub async fn search(query: &str, songs_only: bool) -> Result<Vec<Hit>> {
     let (mixed, songs, videos) = tokio::join!(search_raw(query, Filter::All), search_raw(query, Filter::Songs), search_raw(query, Filter::Videos));
     if let (Err(e), Err(_), Err(_)) = (&mixed, &songs, &videos) {
@@ -100,7 +93,6 @@ pub async fn search(query: &str, songs_only: bool) -> Result<Vec<Hit>> {
     Ok(out)
 }
 
-/// One song by video id: from its queue row, else from a search for the id.
 pub async fn track(video_id: &str) -> Result<Track> {
     if let Ok(body) = music("next", json!({ "videoId": video_id })).await {
         if let Some(t) = queue::track_item(&body, video_id).and_then(queue::map_track_details) {
@@ -117,7 +109,6 @@ pub async fn track(video_id: &str) -> Result<Track> {
         .ok_or(Error::not_found("Track"))
 }
 
-/// A song's radio (its `RDAMVM` mix), at most `k` songs.
 pub async fn radio(video_id: &str, k: usize) -> Result<Vec<Track>> {
     let body = music("next", json!({ "videoId": video_id, "playlistId": format!("RDAMVM{video_id}") })).await?;
     let mut items: Vec<Track> = queue::queue_items(&body).into_iter().filter_map(queue::map_queue_track).collect();
@@ -137,8 +128,6 @@ async fn browse(browse_id: &str, params: Option<&str>) -> Result<Value> {
     music("browse", body).await
 }
 
-/// An artist page: every song (from the songs page), every album and single (from the
-/// discography pages), or the channel's uploads when the artist has no songs shelf.
 pub async fn artist(artist_id: &str) -> Result<ArtistPage> {
     let body = browse(artist_id, None).await?;
     let mut page = artist::map_artist(artist_id, &body).ok_or(Error::not_found("Artist"))?;
@@ -185,14 +174,12 @@ pub async fn artist(artist_id: &str) -> Result<ArtistPage> {
     Ok(page)
 }
 
-/// An album's `OLAK5uy_…` playlist id.
 pub fn is_album_playlist_id(id: &str) -> bool {
     id.starts_with("OLAK5uy_")
 }
 
 static ALBUM_BROWSE_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"MPREb_[\w-]+").unwrap());
 
-/// An album by its `MPREb_…` browse id or its `OLAK5uy_…` playlist id.
 pub async fn album(album_id: &str) -> Result<Collection> {
     let browse_id = if is_album_playlist_id(album_id) {
         let body = browse(&format!("VL{album_id}"), None).await?;

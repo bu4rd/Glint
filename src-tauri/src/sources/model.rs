@@ -1,9 +1,5 @@
-//! What the catalogs answer, the same shapes for YouTube Music and SoundCloud. Unknown values are
-//! `None`, never made up.
-
 use serde::Serialize;
 
-/// Artwork. Sizes are `None` when the service doesn't say.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Cover {
     pub url: String,
@@ -11,7 +7,6 @@ pub struct Cover {
     pub height: Option<u32>,
 }
 
-/// A credited artist; `id` is `None` when the service links no artist page for them.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Credit {
     pub id: Option<String>,
@@ -34,14 +29,12 @@ pub struct AlbumRef {
     pub title: String,
 }
 
-/// What a YouTube Music row plays when it isn't the plain song.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AudioVariant {
     MusicVideo,
     PremiumOnly,
 }
 
-/// One song.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Track {
     pub id: String,
@@ -52,9 +45,9 @@ pub struct Track {
     pub cover: Option<Cover>,
     pub explicit: bool,
     pub audio_variant: Option<AudioVariant>,
-    /// listed but not playable (an album track that isn't out yet)
+
     pub unavailable: bool,
-    /// how often it was played, as the service shows it next to the row
+
     pub plays: Option<u64>,
 }
 
@@ -64,7 +57,6 @@ impl Track {
     }
 }
 
-/// One search hit.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Hit {
     Track(Track),
@@ -91,14 +83,13 @@ impl Hit {
     }
 }
 
-/// An album or single on an artist page.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Release {
     pub id: String,
     pub title: String,
     pub year: Option<i32>,
     pub cover: Option<Cover>,
-    /// "Single" / "EP" for singles, `None` for albums
+
     pub kind: Option<&'static str>,
 }
 

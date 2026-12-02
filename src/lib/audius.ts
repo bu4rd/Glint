@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Track } from "./types";
 
-/** Audius public API (https://docs.audius.org). No key needed; app_name identifies the client. */
 const API = "https://api.audius.co/v1";
 const APP = "glint";
 
@@ -81,7 +80,6 @@ async function get<T>(path: string, params: Record<string, string | number> = {}
 
 const art = (a: Art, size: "480x480" | "1000x1000" = "480x480") => a?.[size] ?? a?.["480x480"] ?? a?.["150x150"] ?? null;
 
-/** Audius titles often repeat the artist ("Artist - Title"); drop that for display and lyric lookup. */
 function cleanTitle(title: string, artist: string) {
   const prefix = `${artist} - `;
   return title.toLowerCase().startsWith(prefix.toLowerCase()) ? title.slice(prefix.length) : title;
@@ -143,7 +141,6 @@ export const audius = {
 
 const cache = new Map<string, Promise<unknown>>();
 
-/** Small cached async hook: key changes refetch, same key reuses the in-flight/finished request. */
 export function useAudius<T>(key: string | null, fn: () => Promise<T>) {
   const [state, setState] = useState<{ key: string | null; data: T | null; error: boolean }>({ key: null, data: null, error: false });
   useEffect(() => {
@@ -161,7 +158,7 @@ export function useAudius<T>(key: string | null, fn: () => Promise<T>) {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [key]);
   return { data: state.key === key ? state.data : null, error: state.key === key && state.error, loading: !!key && state.key === key && !state.data && !state.error };
 }

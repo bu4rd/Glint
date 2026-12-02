@@ -1,7 +1,3 @@
-//! Glint's saved state (library, history, likes, playlists, settings, queue) in one file,
-//! `glint-state.json`. The UI keeps it in localStorage and mirrors every change here, so a fresh
-//! install, a reinstall or an update all start with your library.
-
 use crate::paths;
 use parking_lot::Mutex;
 use std::collections::HashMap;
@@ -16,7 +12,6 @@ fn valid(key: &str) -> bool {
     key.starts_with("glint") && key.len() < 100
 }
 
-/// Written a moment after the last change, through a temp file so a crash never leaves half a file.
 pub fn flush() {
     let json = serde_json::to_vec(&*DATA.lock()).unwrap_or_default();
     let file = paths::data("glint-state.json");

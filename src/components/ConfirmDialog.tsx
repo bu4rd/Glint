@@ -13,7 +13,6 @@ interface Ask {
 
 const useConfirm = create<{ ask: Ask | null }>()(() => ({ ask: null }));
 
-/** Asks in Glint's own dialog; resolves true when confirmed. */
 export function askConfirm(opts: Omit<Ask, "resolve">): Promise<boolean> {
   useConfirm.getState().ask?.resolve(false);
   return new Promise((resolve) => useConfirm.setState({ ask: { ...opts, resolve } }));

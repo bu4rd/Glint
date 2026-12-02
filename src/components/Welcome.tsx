@@ -10,10 +10,8 @@ import { hiRes } from "../lib/sources";
 import type { Track } from "../lib/types";
 import { media } from "../lib/media";
 
-/** Shown once each time Glint opens (a reload of the window doesn't count). */
 const SEEN = "glint-welcomed";
 
-/** Songs to start: something like what you played lately (not the same songs again). */
 async function pickSongs(): Promise<Track[]> {
   const lib = useLibrary.getState();
   const index = new Map([...Object.values(lib.remote), ...lib.tracks].map((t) => [t.id, t]));
@@ -24,15 +22,11 @@ async function pickSongs(): Promise<Track[]> {
   const timeout = new Promise<Track[]>((r) => setTimeout(() => r([]), 7000));
   const recs = await Promise.race([recommend(seed, exclude, 6).catch(() => []), timeout]);
   if (recs.length) return recs;
-  // nothing new found (offline): one of your recent songs, not the very last one
+
   const older = recent.slice(1);
   return older.length ? [older[Math.floor(Math.random() * older.length)]] : [];
 }
 
-/**
- * "Welcome back": a few words that light up like lyrics, then the song Glint picked for you
- * starts. Click anywhere (or press a key) to skip.
- */
 export function Welcome() {
   const enabled = useSettings((s) => s.welcome);
   const [open, setOpen] = useState(() => enabled && !sessionStorage.getItem(SEEN));
@@ -48,7 +42,7 @@ export function Welcome() {
     let alive = true;
     const picked = returning ? pickSongs() : Promise.resolve([]);
     picked.then((tracks) => {
-      // something already started (a glint:// link, "Open with Glint"): leave it playing
+
       if (!alive || !tracks.length || usePlayer.getState().playing) return;
       setSong(tracks[0]);
       playTracks(tracks, 0);
@@ -63,7 +57,7 @@ export function Welcome() {
       clearTimeout(close);
       window.removeEventListener("keydown", skip);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, []);
 
   const art = song?.cover ? media(hiRes(song.cover) ?? song.cover) : null;

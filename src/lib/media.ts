@@ -1,8 +1,3 @@
-/**
- * `glint-media://…` is how Glint names its own audio and pictures (songs, covers, your images).
- * Inside the app the Rust core serves that scheme; on Windows the webview reaches it at
- * `http://glint-media.localhost/…`. Everything shown or played goes through `media()`.
- */
 const SCHEME = "glint-media://";
 const served = "__TAURI_INTERNALS__" in window;
 

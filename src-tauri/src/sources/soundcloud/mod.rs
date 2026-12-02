@@ -1,6 +1,3 @@
-//! SoundCloud over the public api-v2 with the web player's client id: search, songs, artists,
-//! sets, related-track radio, soundcloud.com links and playable streams.
-
 mod api;
 mod mappers;
 pub mod stream;
@@ -37,12 +34,10 @@ pub fn is_url(value: &str) -> bool {
     URL.is_match(value.trim())
 }
 
-/// A search hit and what a merge weighs.
 pub struct SearchHit {
     pub track: Track,
 }
 
-/// Playable songs for a query (previews and blocked tracks left out).
 pub async fn search(query: &str) -> Result<Vec<SearchHit>> {
     let body = get_json("/search/tracks", &[("q", query), ("limit", "20")]).await?;
     Ok(arr(&body["collection"])
@@ -56,7 +51,6 @@ pub async fn search(query: &str) -> Result<Vec<SearchHit>> {
         .collect())
 }
 
-/// The first page of a listing; a listing that fails is empty.
 async fn listing(path: &str, limit: &str) -> Vec<Value> {
     get_json(path, &[("limit", limit), ("linked_partitioning", "1")]).await.map(|b| arr(&b["collection"]).to_vec()).unwrap_or_default()
 }
@@ -95,8 +89,6 @@ pub async fn artist(artist_id: &str) -> Result<ArtistPage> {
     Ok(page)
 }
 
-/// Long sets list only their first songs in full and the rest as bare ids: those are read with
-/// `/tracks?ids=` (50 per request) and put in place.
 async fn hydrate(raw: Vec<Value>) -> Vec<Value> {
     let stubs: Vec<String> =
         raw.iter().filter(|t| t["id"].is_number() && !t["title"].is_string()).filter_map(|t| t["id"].as_u64()).map(|id| id.to_string()).collect();
@@ -116,7 +108,6 @@ async fn hydrate(raw: Vec<Value>) -> Vec<Value> {
     raw.into_iter().map(|t| t["id"].as_u64().and_then(|id| found.get(&id).cloned()).unwrap_or(t)).collect()
 }
 
-/// An album or playlist (a SoundCloud "set").
 pub async fn set(set_id: &str) -> Result<Collection> {
     let id = parse_playlist_id(set_id).ok_or_else(|| Error::msg("Playlist is not a SoundCloud id."))?;
     let record = get_json(&format!("/playlists/{id}"), &[("representation", "full")]).await?;
@@ -144,7 +135,6 @@ pub async fn track(id: &str) -> Result<Track> {
     map_track(&get_json(&format!("/tracks/{numeric}"), &[]).await?).ok_or(Error::not_found("Track"))
 }
 
-/// Related songs, at most `k`.
 pub async fn radio(id: &str, k: usize) -> Result<Vec<Track>> {
     let numeric = parse_track_id(id).ok_or_else(|| Error::msg("Track is not a SoundCloud id."))?;
     let mut out = map_tracks(&listing(&format!("/tracks/{numeric}/related"), &k.to_string()).await);
@@ -152,14 +142,12 @@ pub async fn radio(id: &str, k: usize) -> Result<Vec<Track>> {
     Ok(out)
 }
 
-/// Users and sets for a query, as search hits.
 pub async fn search_people_and_sets(query: &str) -> (Vec<Value>, Vec<Value>) {
     let (user_params, set_params) = ([("q", query), ("limit", "6")], [("q", query), ("limit", "8")]);
     let (users, sets) = tokio::join!(get_json("/search/users", &user_params), get_json("/search/playlists", &set_params));
     (users.map(|b| arr(&b["collection"]).to_vec()).unwrap_or_default(), sets.map(|b| arr(&b["collection"]).to_vec()).unwrap_or_default())
 }
 
-/// What a soundcloud.com link (or an on.soundcloud.com short link) points at.
 pub async fn resolve_url(value: &str) -> Result<Option<Hit>> {
     let raw = if value.starts_with("http") { value.to_owned() } else { format!("https://{value}") };
     let mut url = url::Url::parse(&raw).map_err(|_| Error::msg("Not a SoundCloud link."))?;

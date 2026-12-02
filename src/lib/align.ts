@@ -1,19 +1,11 @@
 import type { Line } from "./lyrics";
 import { media } from "./media";
 
-/**
- * Line synced lyrics up with a music video. Lyrics are timed to the song; a video is often longer
- * (a scene before the song, a break in the middle, an outro). Glint finds the plain song on
- * YouTube Music, compares how loud both are over time, and finds where each part of the song
- * sits in the video. Every line then moves by what its own part moved, so a pause in the middle
- * of the video doesn't throw off the lines before it.
- */
-
-const RATE = 4000; // samples per second to decode at: plenty for loudness over time
-const HOP = 0.05; // seconds per loudness step
-const WINDOW = 20 / HOP; // compare 20 s stretches
-const STEP = 8 / HOP; // every 8 s
-const GOOD = 0.6; // how alike a stretch must be to trust it
+const RATE = 4000;
+const HOP = 0.05;
+const WINDOW = 20 / HOP;
+const STEP = 8 / HOP;
+const GOOD = 0.6;
 
 async function loudness(id: string): Promise<Float32Array> {
   const res = await fetch(media(`glint-media://stream/${encodeURIComponent(id)}`));
@@ -32,9 +24,8 @@ async function loudness(id: string): Promise<Float32Array> {
   return out;
 }
 
-/** Where each stretch of the song is in the video: [song time, seconds later in the video]. */
 function match(song: Float32Array, video: Float32Array, maxLag: number): [number, number][] {
-  // running sums of the video for fast means / spreads of any stretch
+
   const s1 = new Float64Array(video.length + 1);
   const s2 = new Float64Array(video.length + 1);
   for (let i = 0; i < video.length; i++) (s1[i + 1] = s1[i] + video[i]), (s2[i + 1] = s2[i] + video[i] * video[i]);
@@ -47,7 +38,7 @@ function match(song: Float32Array, video: Float32Array, maxLag: number): [number
     let v = 0;
     const x = new Float32Array(WINDOW);
     for (let i = 0; i < WINDOW; i++) (x[i] = song[a + i] - m), (v += x[i] * x[i]);
-    if (v < 1e-3) continue; // silence: nothing to match
+    if (v < 1e-3) continue;
     let best = -1;
     let bestLag = 0;
     for (let lag = Math.max(minLag, -a); lag <= maxLag && a + lag + WINDOW <= video.length; lag++) {
@@ -62,9 +53,7 @@ function match(song: Float32Array, video: Float32Array, maxLag: number): [number
     }
     if (best >= GOOD) found.push([(a + WINDOW / 2) * HOP, bestLag * HOP, best]);
   }
-  // A video only adds to the song: later parts never move earlier. Keep the chain of stretches
-  // that agrees with that and matches best overall (one stretch across a break can't drag the
-  // rest along with a wrong lag).
+
   if (!found.length) return [];
   const best = found.map((f) => f[2]);
   const from = found.map(() => -1);
@@ -78,11 +67,6 @@ function match(song: Float32Array, video: Float32Array, maxLag: number): [number
   return kept;
 }
 
-/**
- * Where the video's extra parts begin: between two stretches that moved by different amounts,
- * the frame where the song stops matching the first and starts matching the second.
- * Returns [song time from which this lag holds, lag], in order.
- */
 function breaks(points: [number, number][], song: Float32Array, video: Float32Array): [number, number][] {
   const out: [number, number][] = [[0, points[0][1]]];
   for (let k = 1; k < points.length; k++) {
@@ -92,7 +76,7 @@ function breaks(points: [number, number][], song: Float32Array, video: Float32Ar
     const a = Math.round(t1 / HOP), b = Math.round(t2 / HOP);
     const L1 = Math.round(l1 / HOP), L2 = Math.round(l2 / HOP);
     const at = (i: number, L: number) => (i + L >= 0 && i + L < video.length ? video[i + L] - song[i] : NaN);
-    // the two versions can differ in level: measure it where each lag is known to hold
+
     const level = (from: number, to: number, L: number) => {
       let s = 0, n = 0;
       for (let i = Math.max(0, from); i < Math.min(song.length, to); i++) {
@@ -107,7 +91,7 @@ function breaks(points: [number, number][], song: Float32Array, video: Float32Ar
       const x = at(i, L);
       return isNaN(x) ? 2 : Math.abs(x - d);
     };
-    // cost of switching at s: first lag before it, second from it on
+
     let cost = 0;
     for (let i = a; i < b; i++) cost += miss(i, L2, d2);
     let best = cost, split = a;
@@ -122,10 +106,6 @@ function breaks(points: [number, number][], song: Float32Array, video: Float32Ar
 
 const cache = new Map<string, Promise<Line[] | null>>();
 
-/**
- * The song's lines placed on the video, or null when the plain song can't be found or the two
- * don't sound alike enough. `lines` are timed to the song (`songLength` seconds long).
- */
 export function alignToVideo(videoId: string, title: string, artist: string, songLength: number, lines: Line[]): Promise<Line[] | null> {
   let p = cache.get(videoId);
   if (!p) {
@@ -145,7 +125,7 @@ async function run(videoId: string, title: string, artist: string, songLength: n
   const [song, video] = await Promise.all([loudness(songId), loudness(videoId)]);
   const extra = (video.length - song.length) * HOP;
   const points = match(song, video, Math.round((Math.max(0, extra) + 4) / HOP));
-  // need most of the song to agree, or this was a different recording
+
   if (points.length < 3 || points.length < (song.length / STEP) * 0.4) return null;
   const parts = breaks(points, song, video);
   const lagAt = (t: number) => {

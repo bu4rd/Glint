@@ -12,7 +12,7 @@ import { useRememberSearch } from "../lib/searches";
 import { isSpotifyLink, openSpotifyImport } from "../components/SpotifyImport";
 
 export function Search() {
-  // one catalog: YouTube Music and SoundCloud together
+
   const source = "all" as const;
   const [input, setInput] = useState(() => sessionStorage.getItem("glint-search") ?? "");
   const [query, setQuery] = useState(input.trim());
@@ -24,7 +24,7 @@ export function Search() {
     return () => clearTimeout(t);
   }, [input]);
   useEffect(() => setMore(false), [query, source]);
-  // a search started from the title bar while this page is open
+
   useEffect(() => {
     const pick = () => setInput(sessionStorage.getItem("glint-search") ?? "");
     window.addEventListener("glint-search", pick);
@@ -110,7 +110,6 @@ export function Search() {
   );
 }
 
-/** "Found by lyrics": the song whose lyrics contain what you typed, big, with a play button. */
 function LyricsHero({ matches, query }: { matches: LyricMatch[]; query: string }) {
   const [top, ...rest] = matches;
   const t = toTrack(top.track);

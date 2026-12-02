@@ -13,7 +13,6 @@ export const isSpotifyLink = (s: string) => SPOTIFY_LINK.test(s.trim());
 
 const useImport = create<{ open: boolean; url: string }>()(() => ({ open: false, url: "" }));
 
-/** Opens the Spotify import, optionally with a link already filled in. */
 export const openSpotifyImport = (url = "") => useImport.setState({ open: true, url });
 
 type Step = { kind: "ask" } | { kind: "working"; done: number; total: number } | { kind: "done"; pid: string; result: SpotifyImport } | { kind: "error"; message: string };
@@ -37,7 +36,7 @@ export function SpotifyImportDialog() {
     setUrl(initial);
     setStep({ kind: "ask" });
     if (initial && isSpotifyLink(initial)) void start(initial);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [open]);
 
   const close = () => step.kind !== "working" && useImport.setState({ open: false });

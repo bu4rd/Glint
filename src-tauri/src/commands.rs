@@ -1,5 +1,3 @@
-//! Everything the UI can ask of the app. Each command is a thin, checked wrapper over a module.
-
 use crate::error::{Error, Result};
 use crate::sources::{self, RemotePage, RemoteTrack, Scope, SearchAnswer};
 use crate::{cache, discord, library, playback, share, store, taskbar, youtube};
@@ -13,8 +11,6 @@ use tauri_plugin_opener::OpenerExt;
 fn clip(s: &str, n: usize) -> String {
     s.chars().take(n).collect()
 }
-
-// ---- saved state
 
 #[tauri::command]
 pub fn store_load() -> HashMap<String, String> {
@@ -30,8 +26,6 @@ pub fn store_set(key: String, value: String) {
 pub fn store_remove(key: String) {
     store::remove(&key);
 }
-
-// ---- your music
 
 #[tauri::command]
 pub async fn library_import(app: AppHandle, mode: String) -> Result<serde_json::Value> {
@@ -75,8 +69,6 @@ pub fn images_save(data_url: String) -> Result<String> {
     library::save_image(&data_url)
 }
 
-// ---- catalogs
-
 #[tauri::command]
 pub async fn sources_search(app: AppHandle, query: String, source: Option<Scope>) -> Result<SearchAnswer> {
     sources::smart_search(&app, &clip(&query, 300), source.unwrap_or_default()).await
@@ -102,7 +94,6 @@ pub async fn sources_song_version(title: String, artist: String, length: f64, no
     sources::song_version(&clip(&title, 200), &clip(&artist, 200), length, &not).await
 }
 
-/// A Spotify playlist or album, with its songs matched to playable ones.
 #[tauri::command]
 pub async fn spotify_import(app: AppHandle, url: String) -> Result<sources::spotify::SpotifyImport> {
     sources::spotify::import(&app, &clip(&url, 300)).await
@@ -131,8 +122,6 @@ pub async fn lyrics_genius(app: AppHandle, title: String, artist: String) -> Opt
     })
 }
 
-// ---- cache and downloads
-
 #[tauri::command]
 pub fn cache_stats() -> cache::Stats {
     cache::stats()
@@ -158,8 +147,6 @@ pub fn cache_liked(ids: Vec<String>) {
     playback::download_liked(ids.into_iter().take(5000).collect());
 }
 
-// ---- app
-
 #[derive(Serialize)]
 pub struct AppInfo {
     version: String,
@@ -183,7 +170,6 @@ pub fn app_open_data(app: AppHandle) -> Result<()> {
     app.opener().open_path(crate::paths::data_dir().to_string_lossy(), None::<&str>).map_err(|e| Error::msg(e.to_string()))
 }
 
-/// The UI is drawn: show the window and set up its taskbar buttons.
 #[tauri::command]
 pub fn app_ready(window: WebviewWindow) {
     let _ = window.show();
@@ -197,7 +183,6 @@ pub struct Autostart {
     available: bool,
 }
 
-/// Settings → "Start Glint when your PC starts". Only the installed app registers itself.
 #[tauri::command]
 pub fn app_autostart(app: AppHandle, on: Option<bool>) -> Autostart {
     use tauri_plugin_autostart::ManagerExt;
@@ -218,7 +203,6 @@ pub fn app_autostart(app: AppHandle, on: Option<bool>) -> Autostart {
     Autostart { on: false, available }
 }
 
-/// A picture for a card export, inlined (so the canvas that draws the card may read it back).
 #[tauri::command]
 pub async fn fetch_data_url(url: String) -> Result<String> {
     use base64::Engine;
@@ -241,7 +225,6 @@ pub async fn fetch_data_url(url: String) -> Result<String> {
     Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
-/// Save a rendered card (PNG) where you choose; answers the path.
 #[tauri::command]
 pub async fn export_save_png(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<Option<String>> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err(Error::msg("no picture")) };
@@ -268,8 +251,6 @@ pub async fn export_save_png(app: AppHandle, request: tauri::ipc::Request<'_>) -
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
-// ---- Discord
-
 #[tauri::command]
 pub fn discord_set_song(song: Option<discord::Song>) {
     discord::set_song(song);
@@ -284,8 +265,6 @@ pub fn discord_set_enabled(on: bool) {
 pub fn discord_status() -> discord::Status {
     discord::status()
 }
-
-// ---- YouTube account
 
 #[tauri::command]
 pub fn youtube_status() -> youtube::auth::Status {
@@ -307,14 +286,10 @@ pub fn youtube_sign_out() {
     youtube::auth::sign_out();
 }
 
-// ---- sharing
-
 #[tauri::command]
 pub fn share_create(snapshot: share::NewShare) -> Result<serde_json::Value> {
     Ok(serde_json::to_value(share::create(snapshot)?)?)
 }
-
-// ---- taskbar
 
 #[tauri::command]
 pub fn thumbar_icons(window: WebviewWindow, icons: HashMap<String, String>) {
@@ -326,9 +301,6 @@ pub fn thumbar_state(window: WebviewWindow, state: taskbar::State) {
     taskbar::set_state(&window, state);
 }
 
-// ---- YouTube worker page
-
-/// BotGuard's interpreter script, for the hidden youtube.com page (which may not fetch other sites).
 #[tauri::command]
 pub async fn yt_interpreter(url: String) -> Result<String> {
     let parsed = url::Url::parse(&url).map_err(|_| Error::msg("bad url"))?;

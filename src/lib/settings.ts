@@ -6,9 +6,9 @@ export type Page = "home" | "search" | "library" | "liked" | "recent" | "local" 
 
 export type Route =
   | { page: Page }
-  /** a YouTube Music / SoundCloud artist, album or playlist; `ref` shows the header while it loads */
+
   | { page: "item"; id: string; ref?: Omit<CollectionRef, "at"> }
-  /** one of your playlists, or an album from your files */
+
   | { page: "playlist"; id: string }
   | { page: "album"; id: string };
 
@@ -19,24 +19,24 @@ interface Settings {
   onlineLyrics: boolean;
   view: "grid" | "list";
   searchSource: "all" | "youtube" | "soundcloud";
-  /** Playback */
+
   doubleClick: "play" | "queue";
   startEmpty: boolean;
-  /** "Welcome back" when Glint opens, with a song picked from your recent listening */
+
   welcome: boolean;
-  /** start Glint when the PC starts (installed app only) */
+
   openAtLogin: boolean;
-  /** audio output device id ("" = system default) */
+
   outputDevice: string;
   pauseOnDeviceChange: boolean;
-  /** Shortcuts: how much ↑ / ↓ change the volume */
+
   volumeStep: number;
-  /** Profile: shown on your playlists */
+
   profileName: string;
   profileAvatar: string | null;
   set(patch: Partial<Pick<Settings, "doubleClick" | "startEmpty" | "welcome" | "openAtLogin" | "outputDevice" | "pauseOnDeviceChange" | "volumeStep" | "profileName" | "profileAvatar">>): void;
   go(r: Route): void;
-  /** kept for older callers: go to a top-level page */
+
   setPage(p: Page): void;
   goBack(): void;
   goForward(): void;

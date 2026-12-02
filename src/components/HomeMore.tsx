@@ -11,7 +11,6 @@ import type { Track } from "../lib/types";
 
 const artistKey = (t: Track) => (t.artistId ?? t.artist).toLowerCase();
 
-/** Interleave lists, drop repeats and songs in `skip`, at most two songs per artist. */
 function blend(lists: Track[][], skip: Set<string>, n: number, perArtist = 2): Track[] {
   const out: Track[] = [];
   const per = new Map<string, number>();
@@ -28,13 +27,8 @@ function blend(lists: Track[][], skip: Set<string>, n: number, perArtist = 2): T
   return out;
 }
 
-
-/**
- * Below the Home hero: songs to discover, all from the catalog (YouTube Music / SoundCloud) and
- * picked from what you play and search for.
- */
 export function HomeMore() {
-  // minimized: nothing here follows the player or fetches new rows
+
   const history = useFrozenWhileHidden(useLibrary((s) => s.history));
   const recent = useFrozenWhileHidden(useLibrary((s) => s.recent));
   const counts = useFrozenWhileHidden(useLibrary((s) => s.counts));
@@ -53,7 +47,6 @@ export function HomeMore() {
   const played = useMemo(() => history.map((h) => byId.get(h.id)).filter((t): t is Track => !!t && t.kind !== "radio"), [history, byId]);
   const heard = useMemo(() => new Set(history.slice(0, 120).map((h) => h.id)), [history]);
 
-  // the last few different artists you played seed the picks
   const seeds = useMemo(() => {
     const seen = new Set<string>();
     return played.filter((t) => isStreamed(t) && !seen.has(artistKey(t)) && !!seen.add(artistKey(t))).slice(0, 4);
@@ -62,7 +55,6 @@ export function HomeMore() {
     Promise.all(seeds.map((s) => sources.radio(s.id).catch(() => [] as Track[]))),
   );
 
-  // what you searched for: the songs those searches find
   const queries = searches.slice(0, 3);
   const searched = useQuery(online && queries.length ? `home:searches:${queries.join("|")}` : null, () =>
     Promise.all(queries.map((q) => sources.search(q).then((r) => r.tracks.map(toTrack)).catch(() => [] as Track[]))),
@@ -80,7 +72,6 @@ export function HomeMore() {
     return [...by.values()].sort((a, b) => b.plays - a.plays).slice(0, 12);
   }, [counts, remote]);
 
-  // the most played artist's songs you haven't heard yet
   const top = topArtists[0];
   const topPage = useQuery(online && top ? `page:${top.id}` : null, () => sources.page(top!.id));
 

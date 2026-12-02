@@ -22,7 +22,7 @@ export function NowPlaying() {
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, []);
-  // minimized: let it go; it comes back as it was (lyrics are cached) when the window does
+
   const visible = useVisible();
   return <AnimatePresence>{open && t && visible && <Inner key="np" />}</AnimatePresence>;
 }
@@ -38,7 +38,6 @@ function Inner() {
   const glow = useRef<HTMLDivElement>(null);
   const art = useRef<HTMLDivElement>(null);
 
-  // Audio-reactive glow + cover breathing.
   useEffect(() => {
     let raf = 0;
     let smooth = 0;
@@ -47,7 +46,7 @@ function Inner() {
       raf = requestAnimationFrame(loop);
       const { bass } = getLevels();
       smooth += (bass - smooth) * 0.25;
-      // paused or quiet: nothing moves, so don't touch the page (no repaint of the big blur)
+
       if (Math.abs(smooth - drawn) < 0.004) return;
       drawn = smooth;
       if (glow.current) {
@@ -146,23 +145,22 @@ function Center({ children }: { children: React.ReactNode }) {
 
 type Shown = Line & { kind: "sung" | "music" | "spoken" };
 
-/** Instrumental parts (empty lines, a long intro) and spoken / ad-lib lines ("(Hey)") get icons. */
 function prepare(lines: Line[], intro = false): Shown[] {
   const out: Shown[] = [];
   const firstSung = lines.find((l) => l.text.trim());
-  // before the first line: an intro (named when it's a video's extra start)
+
   if (firstSung && firstSung.time > 4) out.push({ time: 0, text: intro ? "Intro" : "", kind: "music" });
   for (const l of lines) {
     const text = l.text.trim();
     const spoken = /^\(.*\)$/.test(text) || /^\[?(spoken|speaking|talking|intro speech)\b/i.test(text);
     out.push({ ...l, text, kind: !text ? "music" : spoken ? "spoken" : "sung" });
   }
-  // two instrumental markers in a row are one
+
   return out.filter((l, i) => !(l.kind === "music" && out[i - 1]?.kind === "music"));
 }
 
 function SyncedLyrics({ lines, trackId, shift, song }: { lines: Line[]; trackId: string; shift?: number; song: { title: string; artist: string; cover: string | null; color: string } }) {
-  // lyric card: pick lines, then save or copy the picture
+
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
   const [active, setActive] = useState(-1);
@@ -257,7 +255,7 @@ function SyncedLyrics({ lines, trackId, shift, song }: { lines: Line[]; trackId:
                 return;
               }
               if (tapSync && l.kind !== "music") {
-                // this line is being sung now: shift every line by the difference
+
                 setLyricsOffset(trackId, getHeardTime() - l.time);
                 setTapSync(false);
               } else seek(Math.max(0, l.time + offset));
@@ -291,7 +289,6 @@ function SyncedLyrics({ lines, trackId, shift, song }: { lines: Line[]; trackId:
   );
 }
 
-/** Timing nudge and report flag above the lyrics. */
 function LyricsTools({ t, source }: { t: { id: string; title: string; artist: string }; source?: string }) {
   const [open, setOpen] = useState<null | "timing" | "report">(null);
   const [offset, setOffset] = useState(() => lyricsOffset(t.id));

@@ -1,8 +1,7 @@
 import { useRef, useState } from "react";
 import clsx from "clsx";
 
-/** Thin scrubber that thickens on hover. value/max in any unit. */
-export function Slider({ value, max, onChange, onCommit, className, disabled, fill, hint }: { value: number; max: number; onChange?(v: number): void; onCommit?(v: number): void; className?: string; disabled?: boolean; /** css background for the filled part */ fill?: string; /** label shown above the pointer, e.g. the time you'd jump to */ hint?(v: number): string }) {
+export function Slider({ value, max, onChange, onCommit, className, disabled, fill, hint }: { value: number; max: number; onChange?(v: number): void; onCommit?(v: number): void; className?: string; disabled?: boolean;  fill?: string;  hint?(v: number): string }) {
   const ref = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);

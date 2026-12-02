@@ -1,5 +1,3 @@
-//! Artwork from thumbnail lists: the square album art at a useful size.
-
 use crate::json::{arr, num};
 use crate::sources::model::Cover;
 use regex::Regex;
@@ -20,7 +18,6 @@ pub fn is_artwork_host(url: &str) -> bool {
     ARTWORK_HOST.is_match(url)
 }
 
-/// The same googleusercontent picture at `size`×`size` (0 = original size).
 pub fn square_url(url: &str, size: u32) -> String {
     if !is_artwork_host(url) {
         return url.to_owned();
@@ -54,7 +51,6 @@ fn is_square(e: &Entry) -> bool {
     }
 }
 
-/// The best cover in a thumbnail list. Artists get the original size, everything else 512px.
 pub fn cover(thumbnail: &Value, artist: bool) -> Option<Cover> {
     let mut list = entries(thumbnail);
     list.sort_by_key(|e| std::cmp::Reverse(e.width.max(e.height)));
@@ -68,7 +64,6 @@ pub fn cover(thumbnail: &Value, artist: bool) -> Option<Cover> {
     Some(Cover { url, width: Some(best.width), height: Some(best.height) })
 }
 
-/// A video's own thumbnail, for rows without artwork.
 pub fn video_cover(video_id: &str) -> Cover {
     Cover { url: format!("https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"), width: Some(480), height: Some(360) }
 }

@@ -26,7 +26,7 @@ interface ViewProps {
   cover: ReactNode;
   coverSrc: string | null;
   tracks: Track[];
-  /** saving / touching the collection when it is played */
+
   ref_?: Ref;
   actions?: ReactNode;
   loading?: boolean;
@@ -34,19 +34,18 @@ interface ViewProps {
   empty?: ReactNode;
   children?: ReactNode;
   showAlbum?: boolean;
-  /** artist pages */
+
   verified?: boolean;
   banner?: string | null;
   bio?: string;
-  /** your playlists: how they look (Customize) */
+
   look?: { font?: string; align?: "left" | "center"; titleSize?: "m" | "l" | "xl"; color?: string | null; owner?: ReactNode };
-  /** right-click on the header */
+
   onContextMenu?(e: React.MouseEvent): void;
-  /** your playlist: rows get "Remove from this playlist" */
+
   playlistId?: string;
 }
 
-/** The blue verified badge next to an artist's name. */
 export function Verified({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-label="Verified artist" role="img">
@@ -56,17 +55,12 @@ export function Verified({ className }: { className?: string }) {
   );
 }
 
-/** Header with cover, title and Play / Shuffle, then the songs. Every collection page uses it. */
 function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actions, loading, error, empty, children, showAlbum = true, verified, banner, bio, look, onContextMenu, playlistId }: ViewProps) {
   const coverColor = useCoverColor(coverSrc, title);
   const color = look?.color ?? coverColor;
   const center = look?.align === "center";
   const header = useRef<HTMLDivElement>(null);
 
-  /**
-   * A memory card of this page: the banner (or artwork), name, badge and the followers line.
-   * No buttons; made as its own picture, not a screenshot.
-   */
   const exportHeader = (mode: "save" | "copy") => {
     const isArtist = kind.startsWith("Artist");
     const songs = !isArtist && tracks.length ? `${plural(tracks.length, "song")}, ${fmtLong(tracks.reduce((s, t) => s + t.duration, 0))}` : "";
@@ -139,7 +133,7 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
   return (
     <div className="h-full overflow-y-auto" onContextMenu={onContextMenu}>
       {banner ? (
-        // banner across the top, name over it (artists, and playlists with a banner)
+
         <div ref={header} className="relative h-[min(50vh,440px)] min-h-[320px] overflow-hidden" style={look?.color ? { background: look.color } : undefined}>
           <img src={media(banner)} alt="" className="absolute inset-0 size-full object-cover object-[center_30%]" />
           <div className={clsx("absolute inset-0", center ? "bg-bg/30" : "bg-gradient-to-r from-bg/80 via-bg/20 to-transparent")} />
@@ -156,14 +150,14 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
         </div>
       ) : (
         <div ref={header} className="relative overflow-hidden">
-          {/* backdrop: the artwork, large and soft, like Home */}
+          {}
           {coverSrc && (
             <div className="absolute inset-0 scale-125 opacity-70 blur-[70px] saturate-150">
               <img src={media(hiRes(coverSrc))} alt="" className="size-full object-cover" />
             </div>
           )}
           <div className="absolute -right-[10%] -top-1/3 size-[60vh] rounded-full opacity-40 blur-[120px]" style={{ background: color }} />
-          {/* a colour you picked tints the whole header */}
+          {}
           {look?.color && <div className="absolute inset-0 opacity-60" style={{ background: `linear-gradient(180deg, ${look.color}, transparent 85%)` }} />}
           <div className="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/55 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
@@ -208,7 +202,6 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
   );
 }
 
-/** A glass square button next to Play (same as Home). */
 export function RoundBtn({ label, onClick, onPress, disabled, on, children }: { label: string; onClick(): void; onPress?(e: React.MouseEvent): void; disabled?: boolean; on?: boolean; children: ReactNode }) {
   return (
     <button
@@ -236,7 +229,6 @@ function SaveBtn({ r }: { r: Ref }) {
   );
 }
 
-/** A YouTube Music / SoundCloud artist, album or playlist. */
 export function RemoteItemPage({ id, initial }: { id: string; initial?: Ref }) {
   const q = useQuery(`page:${id}`, () => sources.page(id));
   const touch = useLibrary((s) => s.touch);
@@ -249,7 +241,7 @@ export function RemoteItemPage({ id, initial }: { id: string; initial?: Ref }) {
   }, [p, touch]);
 
   const artist = (p?.type ?? initial?.type) === "artist";
-  // "More like this": the radio of the first song, minus what's already on the page
+
   const seed = tracks[0];
   const similar = useQuery(seed && !artist ? `radio:${seed.id}` : null, () => sources.radio(seed!.id));
   const onPage = new Set(tracks.map((t) => t.id));
@@ -298,7 +290,6 @@ export function RemoteItemPage({ id, initial }: { id: string; initial?: Ref }) {
   );
 }
 
-/** An album from your own files. */
 export function LocalAlbumPage({ id }: { id: string }) {
   const tracks = useLibrary((s) => s.tracks);
   const a = useMemo(() => groupAlbums(tracks).find((x) => x.id === id), [tracks, id]);
@@ -318,7 +309,6 @@ export function LocalAlbumPage({ id }: { id: string }) {
   );
 }
 
-/** One of your playlists. */
 export function PlaylistPage({ id }: { id: string }) {
   const playlist = useLibrary((s) => s.playlists.find((p) => p.id === id));
   const profileName = useSettings((s) => s.profileName);
@@ -329,7 +319,7 @@ export function PlaylistPage({ id }: { id: string }) {
   if (!playlist) return <p className="py-20 text-center text-sm text-muted">This playlist was deleted.</p>;
   const tracks = playlist.trackIds.map((t) => byId.get(t)).filter((t): t is Track => !!t);
   const cover = playlist.cover ?? tracks.find((t) => t.cover)?.cover ?? null;
-  // your profile (Settings → Profile) unless this playlist has its own
+
   const ownerName = playlist.owner || profileName || "You";
   const ownerPic = playlist.avatar ?? profileAvatar;
   const owner = (

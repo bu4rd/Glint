@@ -1,12 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-/**
- * Sound effects between the song and your speakers:
- *   source → 10-band equalizer → pitch shifter → (dry + reverb) → 3D audio → out
- * plus speed on the audio element. Settings are kept (localStorage "glint-fx").
- */
-
 export const BANDS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 export const bandLabel = (f: number) => (f >= 1000 ? `${f / 1000}k` : String(f));
 
@@ -50,15 +44,15 @@ export const PRESETS: Record<"enhance" | "genres" | "accents", { name: string; g
 export interface FxState {
   eqOn: boolean;
   gains: Gains;
-  /** the preset the bands came from, null once you move one */
+
   preset: string | null;
   mine: { name: string; gains: Gains }[];
   speed: number;
-  /** semitones */
+
   pitch: number;
-  /** vinyl / tape: speed changes the pitch with it */
+
   link: boolean;
-  /** keep speed and pitch when the next song starts */
+
   keep: boolean;
   reverb: boolean;
 }
@@ -70,7 +64,6 @@ export const useFx = create<FxState>()(
   ),
 );
 
-/** Pitch shift without changing speed: two crossfaded read heads on a 80 ms delay line. */
 const WORKLET = `
 class GlintPitch extends AudioWorkletProcessor {
   static get parameterDescriptors() { return [{ name: "ratio", defaultValue: 1, minValue: 0.25, maxValue: 4 }]; }
@@ -125,7 +118,6 @@ export interface Effects {
   output: AudioNode;
 }
 
-/** Builds the effect chain and keeps it in step with the settings. */
 export function createEffects(ctx: AudioContext, media: HTMLMediaElement): Effects {
   const input = ctx.createGain();
   const output = ctx.createGain();
@@ -136,14 +128,13 @@ export function createEffects(ctx: AudioContext, media: HTMLMediaElement): Effec
     b.Q.value = 1.1;
     return b;
   });
-  // a little headroom so boosts don't clip
+
   const pre = ctx.createGain();
   input.connect(pre);
   let node: AudioNode = pre;
   for (const f of filters) node = node.connect(f);
   const eqOut = node;
 
-  // pitch: a worklet; until it has loaded, the chain skips it
   const afterPitch = ctx.createGain();
   eqOut.connect(afterPitch);
   let pitchNode: AudioWorkletNode | null = null;
@@ -156,7 +147,6 @@ export function createEffects(ctx: AudioContext, media: HTMLMediaElement): Effec
     .catch(() => {});
   let routedThroughPitch = false;
 
-  // reverb: a send next to the dry signal
   const dry = ctx.createGain();
   const wet = ctx.createGain();
   const verb = ctx.createConvolver();
@@ -164,7 +154,7 @@ export function createEffects(ctx: AudioContext, media: HTMLMediaElement): Effec
   afterPitch.connect(dry).connect(output);
   verb.connect(wet).connect(output);
   wet.gain.value = 0;
-  // the reverb is only wired in while it's on: a convolver costs a lot of CPU even when muted
+
   let verbOn = false;
   let verbOff = 0;
   const setVerb = (on: boolean) => {
@@ -172,7 +162,7 @@ export function createEffects(ctx: AudioContext, media: HTMLMediaElement): Effec
     verbOn = on;
     clearTimeout(verbOff);
     if (on) afterPitch.connect(verb);
-    // let the tail fade out first
+
     else verbOff = window.setTimeout(() => !verbOn && afterPitch.disconnect(verb), 800);
   };
 
@@ -182,11 +172,10 @@ export function createEffects(ctx: AudioContext, media: HTMLMediaElement): Effec
     pre.gain.setTargetAtTime(s.eqOn ? Math.pow(10, -maxBoost / 2 / 20) : 1, t, 0.05);
     filters.forEach((f, i) => f.gain.setTargetAtTime(s.eqOn ? s.gains[i] ?? 0 : 0, t, 0.05));
 
-    // speed: linked = vinyl (pitch moves with it), unlinked = same pitch, any speed
     const linkedRate = s.speed * (s.link ? Math.pow(2, s.pitch / 12) : 1);
     media.playbackRate = media.defaultPlaybackRate = Math.max(0.25, Math.min(4, s.link ? linkedRate : s.speed));
     media.preservesPitch = !s.link;
-    // unlinked pitch goes through the worklet
+
     const wantPitch = !s.link && Math.abs(s.pitch) > 0.01 && !!pitchNode;
     if (wantPitch !== routedThroughPitch && pitchNode) {
       eqOut.disconnect();
@@ -206,14 +195,12 @@ export function createEffects(ctx: AudioContext, media: HTMLMediaElement): Effec
   return { input, output };
 }
 
-/** Speed on its own (also for the element that plays live radio). */
 export function applySpeed(media: HTMLMediaElement) {
   const s = useFx.getState();
   media.playbackRate = media.defaultPlaybackRate = s.link ? s.speed * Math.pow(2, s.pitch / 12) : s.speed;
   media.preservesPitch = !s.link;
 }
 
-/** A new song: without "keep across tracks", back to normal speed and pitch. */
 export function onTrackChange() {
   const s = useFx.getState();
   if (!s.keep && (s.speed !== 1 || s.pitch !== 0)) useFx.setState({ speed: 1, pitch: 0 });

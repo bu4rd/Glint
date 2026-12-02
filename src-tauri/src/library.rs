@@ -1,7 +1,3 @@
-//! Your own music: files and folders you add. Tags, artwork (embedded, or cover.jpg / folder.jpg
-//! next to the songs) and lengths are read with lofty. Files stay where they are; Glint keeps a
-//! list of what it may serve (`library\index.json`), so nothing else on disk is reachable.
-
 use crate::error::{Error, Result};
 use crate::paths;
 use lofty::file::{AudioFile, TaggedFileExt};
@@ -27,7 +23,6 @@ fn index_file() -> PathBuf {
     paths::data_dir().join("library").join("index.json")
 }
 
-/// id → absolute path of every file Glint may serve.
 static ALLOWED: LazyLock<Mutex<HashMap<String, String>>> =
     LazyLock::new(|| Mutex::new(std::fs::read_to_string(index_file()).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()));
 
@@ -92,7 +87,6 @@ fn folder_cover(dir: &Path) -> Option<PathBuf> {
     ["cover.jpg", "cover.png", "folder.jpg", "folder.png", "front.jpg", "album.jpg"].iter().map(|n| dir.join(n)).find(|p| p.exists())
 }
 
-/// A song imported from disk, as the UI keeps it.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Imported {
@@ -160,7 +154,6 @@ struct Progress {
     total: usize,
 }
 
-/// Import files and folders (folders are scanned recursively), telling the UI how far it got.
 pub fn import(app: &AppHandle, paths: &[PathBuf]) -> Result<Vec<Imported>> {
     let mut files = Vec::new();
     for p in paths {
@@ -196,13 +189,11 @@ pub fn remove(ids: &[String]) -> Result<()> {
     save()
 }
 
-/// The `.lrc` file next to a song, if there is one.
 pub fn local_lyrics(id: &str) -> Option<String> {
     let file = file_of(id)?;
     std::fs::read_to_string(file.with_extension("lrc")).ok()
 }
 
-/// A picture picked for a playlist (cover, banner, profile), kept in the data folder.
 pub fn save_image(data_url: &str) -> Result<String> {
     use base64::Engine;
     let rest = data_url.strip_prefix("data:image/").ok_or_else(|| Error::msg("not an image"))?;

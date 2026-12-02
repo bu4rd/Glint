@@ -4,10 +4,6 @@ import { go } from "../lib/settings";
 import { setNowPlayingOpen } from "../lib/player";
 import type { Track } from "../lib/types";
 
-/**
- * "Artist A, Artist B": each name opens that artist's page (YouTube Music / SoundCloud songs).
- * Clicks don't reach the row underneath, so a click on a name never starts the song.
- */
 export function ArtistLinks({ t, className }: { t: Pick<Track, "artist" | "artistId" | "artists" | "kind">; className?: string }) {
   const streamed = t.kind === "youtube" || t.kind === "soundcloud";
   const list = t.artists?.length ? t.artists : [{ id: t.artistId ?? null, name: t.artist }];

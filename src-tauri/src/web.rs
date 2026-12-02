@@ -1,8 +1,3 @@
-//! Hidden helper pages: a few things only work inside a real browser page on the site itself
-//! (Genius' lyrics search, YouTube's TV sign-in checks). Glint opens an invisible window on that
-//! site, runs a script there and gets the answer back through `web_reply`. Each page closes again
-//! after five idle minutes.
-
 use crate::error::{Error, Result};
 use parking_lot::Mutex;
 use std::collections::HashMap;
@@ -12,7 +7,6 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tokio::sync::{oneshot, Mutex as AsyncMutex};
 
-/// What a page answered.
 pub enum Reply {
     Text(String),
     Bytes(Vec<u8>),
@@ -23,12 +17,11 @@ static PENDING: LazyLock<Mutex<HashMap<u64, oneshot::Sender<Result<Reply>>>>> = 
 static OPENING: LazyLock<AsyncMutex<()>> = LazyLock::new(Default::default);
 static IDLE: LazyLock<Mutex<HashMap<String, tauri::async_runtime::JoinHandle<()>>>> = LazyLock::new(Default::default);
 
-/// One kind of helper page.
 pub struct Page {
     pub label: &'static str,
     pub url: &'static str,
     pub user_agent: Option<&'static str>,
-    /// a script to run in the page before anything else (the YouTube worker bundle)
+
     pub script: Option<&'static str>,
 }
 
@@ -45,7 +38,6 @@ async fn open(app: &AppHandle, page: &Page) -> Result<WebviewWindow> {
         .skip_taskbar(true)
         .focused(false)
         .inner_size(320.0, 240.0)
-        // a page that can't reach Glint reports why by navigating to /__glint?<reason>
         .on_navigation(|url| {
             if url.path().starts_with("/__glint") {
                 let why = url.query().map(|q| percent_encoding::percent_decode_str(q).decode_utf8_lossy().into_owned()).unwrap_or_default();
@@ -87,8 +79,6 @@ fn schedule_close(app: &AppHandle, label: &'static str) {
     }
 }
 
-/// Runs `expression` (JavaScript that evaluates to a promise of a string or bytes) in the page
-/// and answers what it resolved to.
 pub async fn run(app: &AppHandle, page: &Page, expression: &str, timeout: Duration) -> Result<Reply> {
     let window = open(app, page).await?;
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
@@ -125,7 +115,6 @@ pub async fn run(app: &AppHandle, page: &Page, expression: &str, timeout: Durati
     }
 }
 
-/// A text answer from a page.
 #[tauri::command]
 pub fn web_reply(id: u64, ok: bool, text: String) {
     if let Some(tx) = PENDING.lock().remove(&id) {
@@ -133,7 +122,6 @@ pub fn web_reply(id: u64, ok: bool, text: String) {
     }
 }
 
-/// A binary answer from a page (a song's audio).
 #[tauri::command]
 pub fn web_reply_bytes(request: tauri::ipc::Request<'_>) -> Result<()> {
     let id: u64 =

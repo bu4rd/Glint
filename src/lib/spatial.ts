@@ -1,19 +1,9 @@
-/**
- * 3D audio ("8D"): the song is placed in space with an HRTF panner (how your ears hear direction)
- * and slowly circles your head, with a touch of room reverb. Best with headphones.
- *
- *   input ─┬─ dry ─────────────────────────┬─ output
- *          └─ HRTF panner ─┬─ spatial ─────┤
- *                          └─ reverb ─ wet ┘
- * Switching crossfades between the dry and the spatial path, so it never clicks.
- */
 export interface Spatial {
   input: AudioNode;
   output: AudioNode;
   set(on: boolean): void;
 }
 
-/** One rotation every `ORBIT_S` seconds, `RADIUS` metres from your head. */
 const ORBIT_S = 14;
 const RADIUS = 2;
 
@@ -38,17 +28,14 @@ export function createSpatial(ctx: AudioContext): Spatial {
   reverb.buffer = impulse(ctx);
 
   input.connect(dry).connect(output);
-  // the 3D path (HRTF + room) is only wired in while 3D is on: it costs CPU even when muted
+
   panner.connect(spatial).connect(output);
   panner.connect(reverb).connect(wet).connect(output);
-  // the panner's distance attenuation makes the 3D path quieter: make up for it
+
   dry.gain.value = 1;
   spatial.gain.value = 0;
   wet.gain.value = 0;
 
-  // The circle is drawn by slow oscillators on the audio thread (sin → x, -cos → z, a slower
-  // sin → height), not a page timer: it keeps turning smoothly when Glint is minimized, and the
-  // page does no work for it.
   const wave = (cos: boolean) => ctx.createPeriodicWave(new Float32Array(cos ? [0, 1] : [0, 0]), new Float32Array(cos ? [0, 0] : [0, 1]), { disableNormalization: true });
   const orbit = () =>
     ([

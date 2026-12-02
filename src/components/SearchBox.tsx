@@ -11,17 +11,15 @@ import { playSong } from "../lib/player";
 import { useRememberSearch } from "../lib/searches";
 import { isSpotifyLink, openSpotifyImport } from "./SpotifyImport";
 
-/** Opens the Search page with `q` filled in. */
 export function openSearch(q: string) {
   sessionStorage.setItem("glint-search", q);
   useSettings.getState().go({ page: "search" });
   window.dispatchEvent(new Event("glint-search"));
 }
 
-/** The lines Genius matched, with the words you typed in bold. */
 export function Snippet({ text, query, className }: { text: string; query: string; className?: string }) {
   const words = new Set(query.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter((w) => w.length > 1));
-  // show the line with the most of your words, and the one after it
+
   const all = text.split("\n").map((l) => l.trim()).filter(Boolean);
   const hits = (l: string) => l.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter((w) => words.has(w)).length;
   const best = all.reduce((b, l, i) => (hits(l) > hits(all[b]) ? i : b), 0);
@@ -40,10 +38,6 @@ export function Snippet({ text, query, className }: { text: string; query: strin
   );
 }
 
-/**
- * Search with instant results under it. Type a title, an artist, a link, or a line you heard:
- * lines of lyrics are recognised and the song shows up first ("Found by lyrics").
- */
 export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "bar"; autoFocus?: boolean }) {
   const source = "all" as const;
   const [input, setInput] = useState("");
@@ -62,7 +56,7 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
     window.addEventListener("mousedown", close);
     return () => window.removeEventListener("mousedown", close);
   }, []);
-  // Ctrl+K / "/" focuses the bar
+
   useEffect(() => {
     if (variant !== "bar") return;
     const onKey = (e: KeyboardEvent) => {
@@ -80,7 +74,6 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
   const res = useQuery(query.length > 1 && sourcesAvailable() ? `search:${source}:${query}` : null, () => sources.search(query, source));
   const r = res.data;
 
-  // one flat list for keyboard navigation
   type Row = { key: string; run(): void };
   const rows: Row[] = useMemo(() => {
     if (!r) return [];
@@ -126,7 +119,7 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
           value={input}
           onFocus={() => setOpen(true)}
           onChange={(e) => {
-            // a pasted Spotify playlist / album link opens the importer instead of searching
+
             if (isSpotifyLink(e.target.value)) {
               openSpotifyImport(e.target.value);
               setInput("");

@@ -1,6 +1,3 @@
-//! The InnerTube transport: one POST to `<origin>/youtubei/v1/<endpoint>` as a given client, with
-//! this IP's visitor data (kept 5.5 h, refetched when YouTube refuses the session).
-
 use crate::error::{Error, Result};
 use crate::http::client;
 use regex::Regex;
@@ -9,12 +6,11 @@ use std::sync::LazyLock;
 use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
 
-/// A YouTube client InnerTube knows.
 #[derive(Debug, Clone)]
 pub struct Profile {
     pub name: &'static str,
     pub version: &'static str,
-    /// the numeric `x-youtube-client-name`
+
     pub id: &'static str,
     pub origin: &'static str,
     pub user_agent: Option<&'static str>,
@@ -22,7 +18,6 @@ pub struct Profile {
     pub extra: &'static [(&'static str, &'static str)],
 }
 
-/// YouTube Music's web client. Bump the version when YouTube starts refusing it.
 pub const WEB_REMIX: Profile = Profile {
     name: "WEB_REMIX",
     version: "1.20260911.08.00",
@@ -33,7 +28,6 @@ pub const WEB_REMIX: Profile = Profile {
     extra: &[],
 };
 
-/// youtube.com's web client: channel pages.
 pub const WEB: Profile =
     Profile { name: "WEB", version: "2.20260910.00.00", id: "1", origin: "https://www.youtube.com", user_agent: None, ua_in_context: false, extra: &[] };
 
@@ -51,7 +45,6 @@ struct Visitor {
 
 static VISITOR: LazyLock<Mutex<Visitor>> = LazyLock::new(Default::default);
 
-/// The visitor data in `sw.js_data` (`""` when YouTube gives none; requests still work).
 async fn visitor_data() -> String {
     let mut v = VISITOR.lock().await;
     if let Some((value, at)) = &v.value {
@@ -96,7 +89,6 @@ async fn forget_visitor() {
     v.failed_at = None;
 }
 
-/// Sends one InnerTube request as `profile` and answers its JSON body.
 pub async fn request(endpoint: &str, body: Value, profile: &Profile) -> Result<Value> {
     let url = format!("{}/youtubei/v1/{endpoint}?prettyPrint=false", profile.origin);
     for attempt in 0..2 {
@@ -113,7 +105,6 @@ pub async fn request(endpoint: &str, body: Value, profile: &Profile) -> Result<V
             ctx.insert("userAgent".into(), ua.into());
         }
         for (k, v) in profile.extra {
-            // numbers go as numbers (androidSdkVersion), the rest as text
             let value: Value = v.parse::<i64>().map(Value::from).unwrap_or_else(|_| Value::from(*v));
             ctx.insert((*k).into(), value);
         }
@@ -149,7 +140,6 @@ pub async fn request(endpoint: &str, body: Value, profile: &Profile) -> Result<V
     Err(Error::msg(format!("YouTube Music refused {endpoint}.")))
 }
 
-/// A request as YouTube Music's own web client.
 pub async fn music(endpoint: &str, body: Value) -> Result<Value> {
     request(endpoint, body, &WEB_REMIX).await
 }

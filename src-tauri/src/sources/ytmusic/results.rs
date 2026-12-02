@@ -1,5 +1,3 @@
-//! Search answers: the top result card, song rows and artist / album / playlist rows.
-
 use super::counts::{is_play_count, plays_of};
 use super::text::{artists_of, browse_endpoint, only_artists, page_type, runs, runs_to_album, text, year_of};
 use super::thumbnail::cover;
@@ -9,7 +7,6 @@ use crate::sources::model::{Credit, Hit, Track};
 use serde_json::Value;
 use std::collections::HashSet;
 
-/// The endpoint of `kind` (browse / watch) a card links to, wherever the card keeps it.
 fn card_endpoint<'a>(card: &'a Value, title_run: Option<&&'a Value>, kind: &str, id_key: &str) -> Option<&'a Value> {
     let mut candidates: Vec<&Value> = vec![&card["onTap"]];
     if let Some(run) = title_run {
@@ -41,7 +38,6 @@ fn plain_subtitle_artist(subtitle: &[&Value]) -> Vec<Credit> {
         .unwrap_or_default()
 }
 
-/// The "top result" card of a search.
 pub fn map_card(raw: &Value) -> Option<Hit> {
     let card = if raw["musicCardShelfRenderer"].is_object() {
         &raw["musicCardShelfRenderer"]
@@ -90,7 +86,6 @@ pub fn map_card(raw: &Value) -> Option<Hit> {
     }))
 }
 
-/// An artist / album / playlist row.
 fn map_list_row(raw: &Value) -> Option<Hit> {
     let renderer = &raw["musicResponsiveListItemRenderer"];
     if !renderer.is_object() {
@@ -131,7 +126,6 @@ fn card_artists(card: Option<&Hit>) -> Vec<Credit> {
     }
 }
 
-/// Every hit of a search answer's first page, in page order, without repeats.
 pub fn map_search(response: &Value) -> Vec<Hit> {
     let sections = &response["contents"]["tabbedSearchResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"]["contents"];
     let mut entries: Vec<(&Value, Vec<Credit>)> = Vec::new();

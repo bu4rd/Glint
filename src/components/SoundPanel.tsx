@@ -8,7 +8,6 @@ import { askConfirm } from "./ConfirmDialog";
 type EqTab = "enhance" | "genres" | "accents" | "mine";
 const SPEEDS = [0.8, 0.9, 1, 1.15, 1.25, 1.35];
 
-/** The "Sound" popover from the player bar: equalizer, and speed / pitch / reverb. */
 export function SoundPanel({ open, onClose }: { open: boolean; onClose(): void }) {
   const [tab, setTab] = useState<"eq" | "speed">("eq");
   const box = useRef<HTMLDivElement>(null);
@@ -123,7 +122,7 @@ function SpeedPitch() {
   const fx = useFx();
   const setSpeed = (v: number) => useFx.setState({ speed: Math.round(Math.max(0.5, Math.min(2, v)) * 100) / 100 });
   const setPitch = (v: number) => useFx.setState({ pitch: Math.round(Math.max(-12, Math.min(12, v)) * 10) / 10 });
-  // linked (vinyl): the pitch you hear comes from the speed
+
   const heardPitch = fx.link ? 12 * Math.log2(fx.speed) + fx.pitch : fx.pitch;
   return (
     <div>
@@ -163,10 +162,9 @@ function SpeedPitch() {
   );
 }
 
-/** Tick marks that slide under a fixed marker: drag left / right to change the value. */
 function Ruler({ value, min, max, perPx, onChange }: { value: number; min: number; max: number; perPx: number; onChange(v: number): void }) {
   const drag = useRef<{ x: number; v: number } | null>(null);
-  const shift = ((value - min) / perPx) % 12; // px, ticks every 12 px
+  const shift = ((value - min) / perPx) % 12;
   return (
     <div
       className="relative mt-2 h-10 cursor-ew-resize touch-none select-none overflow-hidden"

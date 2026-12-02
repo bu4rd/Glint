@@ -1,8 +1,3 @@
-/**
- * Signed-in playback through YouTube's TV client, run in Glint's hidden youtube.com page (this
- * page has the TV user agent). YouTube serves TV audio over SABR, its streaming protocol, so the
- * googlevideo library reads it and the whole song goes back to Glint.
- */
 import { SabrStream } from "googlevideo/sabr-stream";
 import { VideoPlaybackAbrRequest } from "googlevideo/protos";
 import { base64ToU8, buildSabrFormat, EnabledTrackTypes } from "googlevideo/utils";
@@ -46,7 +41,6 @@ function readFormat(raw: unknown): FormatStream | null {
   } as FormatStream;
 }
 
-/** The TV client adds its device info to every SABR request. */
 function withClientInfo(body: BodyInit | null | undefined) {
   if (!(body instanceof Uint8Array)) return body;
   const req = VideoPlaybackAbrRequest.decode(body);
@@ -54,10 +48,8 @@ function withClientInfo(body: BodyInit | null | undefined) {
   return VideoPlaybackAbrRequest.encode(req).finish();
 }
 
-/** The page's own fetch already speaks as the TV app (user agent, youtube.com origin). */
 const tvFetch: typeof fetch = (input, init = {}) => fetch(input, { ...init, body: withClientInfo(init.body) as BodyInit });
 
-/** The whole song (opus in webm, or aac in mp4) for a signed-in account. */
 export async function resolveTvAudio(videoId: string, auth: string): Promise<Uint8Array> {
   const { session } = await getTvSession();
   const { signatureTimestamp } = await solveN(session.playerId, []);

@@ -4,7 +4,6 @@ import { media } from "./media";
 
 const memo = new Map<string, string>();
 
-/** Dominant, slightly boosted colour of a cover image (falls back to a hue from the seed). */
 export function useCoverColor(url: string | null | undefined, seed = "") {
   const fallback = `hsl(${hashHue(seed || url || "glint")} 55% 45%)`;
   const [color, setColor] = useState(() => (url && memo.get(url)) || fallback);
@@ -25,7 +24,7 @@ export function useCoverColor(url: string | null | undefined, seed = "") {
         for (let i = 0; i < d.length; i += 4) {
           const max = Math.max(d[i], d[i + 1], d[i + 2]);
           const min = Math.min(d[i], d[i + 1], d[i + 2]);
-          const weight = 0.2 + (max - min) / 255; // favour saturated pixels
+          const weight = 0.2 + (max - min) / 255;
           r += d[i] * weight; gr += d[i + 1] * weight; b += d[i + 2] * weight; w += weight;
         }
         const out = boost(r / w, gr / w, b / w);
@@ -40,7 +39,7 @@ export function useCoverColor(url: string | null | undefined, seed = "") {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [url]);
   return color;
 }
@@ -60,7 +59,6 @@ function boost(r: number, g: number, b: number) {
   return `hsl(${Math.round(h)} ${Math.round(Math.min(1, s * 1.25 + 0.1) * 100)}% ${Math.round(Math.max(0.32, Math.min(0.55, l)) * 100)}%)`;
 }
 
-/** The same colour as useCoverColor, once (for share cards). */
 export function coverColorOf(url: string | null | undefined, seed = ""): Promise<string> {
   const fallback = `hsl(${hashHue(seed || url || "glint")} 55% 45%)`;
   if (!url) return Promise.resolve(fallback);

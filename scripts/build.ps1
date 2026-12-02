@@ -1,15 +1,3 @@
-<#
-.SYNOPSIS
-  Builds the Glint installer (or runs the app with -Dev).
-
-.DESCRIPTION
-  Uses Rust's MSVC toolchain when the Windows SDK is installed, otherwise falls back to the GNU
-  toolchain (needs MinGW-w64 on PATH), so Glint builds on machines without the full SDK.
-
-.EXAMPLE
-  ./scripts/build.ps1          # installer in src-tauri/target/release/bundle/nsis
-  ./scripts/build.ps1 -Dev     # run with hot reload
-#>
 param([switch]$Dev)
 
 $ErrorActionPreference = "Stop"

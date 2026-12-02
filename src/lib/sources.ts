@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Track } from "./types";
 
-/** YouTube Music + SoundCloud, served by the Electron main process (electron/sources). */
 export const sourcesAvailable = () => !!window.glint?.sources;
 
 export const isStreamed = (t: Pick<Track, "kind">) => t.kind === "youtube" || t.kind === "soundcloud";
@@ -39,7 +38,7 @@ export const sources = {
   page: (id: string) => bridge().page(id),
   radio: async (id: string) => (await bridge().radio(id)).map(toTrack),
   prefetch: (id: string) => window.glint?.sources?.prefetch(id),
-  /** hovering a song: get its stream ready (no download) */
+
   warm: (id: string) => window.glint?.sources?.warm(id),
 };
 
@@ -47,7 +46,6 @@ export const sourceLabel = (s: string) => (s === "youtube" ? "YouTube Music" : s
 
 const cache = new Map<string, Promise<unknown>>();
 
-/** Start loading something useQuery will ask for, e.g. a page while you hover its card. */
 export function warm<T>(key: string, fn: () => Promise<T>) {
   if (cache.has(key) || !sourcesAvailable()) return;
   const p = fn();
@@ -56,7 +54,6 @@ export function warm<T>(key: string, fn: () => Promise<T>) {
   setTimeout(() => cache.delete(key), 10 * 60_000);
 }
 
-/** Cached async loader keyed by `key` (null = idle). Results are kept for 10 minutes. */
 export function useQuery<T>(key: string | null, fn: () => Promise<T>) {
   const [state, setState] = useState<{ key: string | null; data: T | null; error: string | null }>({ key: null, data: null, error: null });
   useEffect(() => {
@@ -77,13 +74,12 @@ export function useQuery<T>(key: string | null, fn: () => Promise<T>) {
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [key]);
   const mine = state.key === key;
   return { data: mine ? state.data : null, error: mine ? state.error : null, loading: !!key && (!mine || (!state.data && !state.error)) };
 }
 
-/** A bigger version of a cover url, for full-size artwork (YouTube and SoundCloud serve any size). */
 export function hiRes(url: string | null | undefined): string | null {
   if (!url) return null;
   if (/googleusercontent\.com|ggpht\.com/.test(url)) return url.replace(/=w\d+-h\d+[^&]*$/, "=w1200-h1200-l90-rj").replace(/=s\d+[^&]*$/, "=s1200");

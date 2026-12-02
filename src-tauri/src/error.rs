@@ -1,5 +1,3 @@
-//! One error type for everything a command can fail with. It crosses to the UI as its message.
-
 use serde::{Serialize, Serializer};
 
 #[derive(Debug, thiserror::Error)]
@@ -36,7 +34,6 @@ impl Serialize for Error {
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
-/// `bail!("…")`: return early with a message.
 #[macro_export]
 macro_rules! bail {
     ($($arg:tt)*) => {

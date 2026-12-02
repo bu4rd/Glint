@@ -22,10 +22,10 @@ interface PlayerState {
   muted: boolean;
   shuffle: ShuffleMode;
   repeat: Repeat;
-  /** 3D audio: the song circles your head */
+
   spatial: boolean;
   error: string | null;
-  /** a short message that stays a few seconds (e.g. why a song was skipped) */
+
   notice: string | null;
   nowPlayingOpen: boolean;
   current(): Track | null;
@@ -52,8 +52,6 @@ export const usePlayer = create<PlayerState>()((_set, get) => ({
 const set = usePlayer.setState;
 const get = usePlayer.getState;
 
-// Two elements: local files are routed through Web Audio for the visualiser; radio streams play directly
-// (cross-origin streams without CORS would be silenced by Web Audio).
 const local = new Audio();
 local.crossOrigin = "anonymous";
 local.preload = "auto";
@@ -77,7 +75,7 @@ function ensureGraph() {
     freq = new Uint8Array(analyser.frequencyBinCount);
     space = createSpatial(ctx);
     space.set(get().spatial);
-    // equalizer, pitch and reverb before the 3D stage
+
     const fx = createEffects(ctx, local);
     src.connect(fx.input);
     fx.output.connect(space.input);
@@ -88,7 +86,6 @@ function ensureGraph() {
   }
 }
 
-/** 0..1 bass / overall energy for reactive visuals. Radio gets a gentle synthetic pulse. */
 export function getLevels() {
   const s = get();
   if (!s.playing) return { bass: 0, energy: 0 };
@@ -107,10 +104,6 @@ export function getLevels() {
 
 export const getTime = () => el().currentTime;
 
-/**
- * Where the song is as you hear it: sound leaves the speakers a little after the player's clock
- * (more with Bluetooth headphones). Lyrics follow this, so lines light up with the voice.
- */
 export function getHeardTime() {
   const a = el();
   const lag = ctx && a === local ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 0;
@@ -119,12 +112,12 @@ export function getHeardTime() {
 
 function applyVolume() {
   const { volume, muted } = get();
-  for (const a of els) a.volume = muted ? 0 : volume * volume; // perceptual curve
+  for (const a of els) a.volume = muted ? 0 : volume * volume;
 }
 applyVolume();
 
 let hiddenSaved = 0;
-// back on screen: catch the time up at once
+
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) set({ time: el().currentTime });
 });
@@ -132,7 +125,7 @@ document.addEventListener("visibilitychange", () => {
 for (const a of els) {
   a.addEventListener("timeupdate", () => {
     if (a !== el()) return;
-    // minimized: nothing on screen shows the time, so don't wake the page 4× a second for it
+
     if (document.hidden) {
       if (Math.floor(a.currentTime / 10) !== Math.floor(hiddenSaved / 10)) localStorage.setItem("glint-queue-time", String(Math.round((hiddenSaved = a.currentTime))));
       return;
@@ -148,7 +141,7 @@ for (const a of els) {
     const t = get().current();
     set({ playing: false, buffering: false, error: `Couldn't play “${t?.title ?? "this song"}”.` });
     if (!t || !isStreamed(t)) return;
-    // say why, then move on to the next song instead of stopping
+
     window.glint?.sources?.why(t.id).then((why) => {
       if (get().current()?.id !== t.id) return;
       const notice = `Skipped “${t.title}”: ${why ?? "it couldn't be streamed."}`;
@@ -179,7 +172,7 @@ function load(autoplay = true) {
   set({ time: 0, duration: t.duration, error: null, buffering: autoplay });
   if (autoplay) play();
   updateMediaSession();
-  if (!autoplay) return; // restored on start-up: not a play yet
+  if (!autoplay) return;
   if (t.kind !== "radio") {
     rememberPlayed(t.id);
     useLibrary.getState().recordPlay(t);
@@ -189,7 +182,6 @@ function load(autoplay = true) {
   prefetchNext();
 }
 
-// ---- autoplay: when what you picked runs out, keep going with songs of the same vibe
 const core = (s: string) =>
   s
     .toLowerCase()
@@ -199,7 +191,6 @@ const core = (s: string) =>
     .trim();
 let autoplaying: string | null = null;
 
-/** Seed = the song playing now (YouTube Music / SoundCloud radio). Runs when ≤ 2 songs are left. */
 async function autoplayFill() {
   const { queue, index, shuffle } = get();
   const seed = queue[index];
@@ -211,7 +202,7 @@ async function autoplayFill() {
     const st = get();
     if (st.queue[st.index]?.id !== seed.id) return;
     const ids = new Set(st.queue.map((t) => t.id));
-    // not another version of a song that's already queued ("Princess", "Princess (slowed)"…)
+
     const titles = new Set(st.queue.map((t) => core(t.title)));
     const perArtist = new Map<string, number>();
     const fresh = radio.filter((t) => {
@@ -224,7 +215,7 @@ async function autoplayFill() {
     if (fresh.length) set({ queue: [...st.queue, ...fresh.slice(0, 20).map((t) => ({ ...t, recommended: true }))] });
     prefetchNext();
   } catch {
-    /* no radio for this song: the queue just ends */
+
   } finally {
     autoplaying = null;
   }
@@ -236,15 +227,13 @@ export function setAutoplay(on: boolean) {
 }
 export const getAutoplay = autoplayOn;
 
-/** Play one song you picked (search, lyrics), then songs that sound like it. */
 export function playSong(t: Track) {
   playTracks([t], 0, { shuffle: false });
 }
 
-/** Resolve the next streamed song's audio in the background so skipping is instant. */
 function prefetchNext() {
   const { queue, index } = get();
-  // the next two songs go into the disk cache, so skipping starts at once
+
   for (const n of queue.slice(index + 1, index + 3)) if (isStreamed(n)) sources.prefetch(n.id);
 }
 
@@ -268,7 +257,6 @@ export function toggle() {
   else play();
 }
 
-/** Nothing loaded (fresh start, taskbar Play): play what you listened to last, else your liked songs. */
 export function playSomething() {
   const lib = useLibrary.getState();
   const index = new Map([...Object.values(lib.remote), ...lib.tracks].map((t) => [t.id, t]));
@@ -278,10 +266,6 @@ export function playSomething() {
   if (list.length) playTracks(list, 0, { shuffle: !recent.length });
 }
 
-/**
- * Start playing a list. opts.shuffle: true = "Shuffle" button (keeps smart mode if it's on),
- * false = "Play" in order (turns shuffle off), undefined = keep the current mode.
- */
 export function playTracks(tracks: Track[], start = 0, opts: { shuffle?: boolean } = {}) {
   if (!tracks.length) return;
   const cur = get().shuffle;
@@ -307,7 +291,7 @@ function setShuffle(shuffle: ShuffleMode) {
 }
 
 let filling: Promise<void> | null = null;
-/** Smart shuffle: keep a recommended song every few tracks and never let the queue run dry. */
+
 function smartFill(): Promise<void> {
   filling ??= doSmartFill().finally(() => (filling = null));
   return filling;
@@ -326,7 +310,7 @@ async function doSmartFill() {
     if (st.shuffle !== "smart" || st.queue[st.index]?.id !== seed.id || !recs.length) return;
     const q = [...st.queue];
     if (need > 1) q.push(...recs);
-    else q.splice(st.index + 3, 0, recs[0]); // after the next two of your songs
+    else q.splice(st.index + 3, 0, recs[0]);
     set({ queue: q });
   }
 }
@@ -390,7 +374,6 @@ export function toggleMute() {
   applyVolume();
 }
 
-/** Cycles Off → Shuffle → Smart shuffle → Off, re-ordering what's left after the current song. */
 export function toggleShuffle() {
   const { shuffle, queue, index } = get();
   const next: ShuffleMode = shuffle === "off" ? "on" : shuffle === "on" ? "smart" : "off";
@@ -429,9 +412,8 @@ export function removeFromQueue(i: number) {
   set({ queue: queue.filter((_, j) => j !== i), index: i < index ? index - 1 : index });
 }
 
-// ---- keep the queue across restarts, so Play (and the taskbar buttons) pick up where you left off
 const SAVE_KEY = "glint-queue";
-/** the position alone, saved often (tiny); the queue only when it changes */
+
 const TIME_KEY = "glint-queue-time";
 let saveTimer = 0;
 usePlayer.subscribe((s, prev) => {
@@ -450,7 +432,7 @@ usePlayer.subscribe((s, prev) => {
 });
 
 function restoreQueue() {
-  // Settings → Playback → "Start empty"
+
   if (useSettings.getState().startEmpty) return;
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? "null") as { queue: Track[]; index: number; time: number } | null;
@@ -463,12 +445,11 @@ function restoreQueue() {
     a.addEventListener("loadedmetadata", () => at > 0 && at < a.duration - 2 && ((a.currentTime = at), set({ time: at })), { once: true });
     set({ time: at });
   } catch {
-    /* bad save: start empty */
+
   }
 }
 restoreQueue();
 
-/** 3D audio on / off (headphones recommended). Radio streams play without it. */
 export function toggleSpatial() {
   const on = !get().spatial;
   set({ spatial: on });
@@ -480,19 +461,17 @@ export function toggleSpatial() {
   space?.set(on);
 }
 
-/** Settings → Playback → Audio output device ("" = system default). */
 export async function setOutputDevice(id: string) {
   type Sink = { setSinkId?(id: string): Promise<void> };
   for (const target of [ctx as unknown as Sink | null, local as unknown as Sink, stream as unknown as Sink]) {
     try {
       await target?.setSinkId?.(id);
     } catch {
-      /* device gone: stays on the old one */
+
     }
   }
 }
 
-// Settings → Playback → "Pause on device change": headphones unplugged (or a new device) pauses
 let outputs = "";
 navigator.mediaDevices?.enumerateDevices().then((d) => (outputs = d.filter((x) => x.kind === "audiooutput").map((x) => x.deviceId).join()));
 navigator.mediaDevices?.addEventListener?.("devicechange", async () => {
@@ -503,7 +482,6 @@ navigator.mediaDevices?.addEventListener?.("devicechange", async () => {
 
 export const setNowPlayingOpen = (nowPlayingOpen: boolean) => set({ nowPlayingOpen });
 
-/** Radio: update the displayed title to the current song without touching the stream. */
 export function patchCurrent(patch: Partial<Track>) {
   const { queue, index } = get();
   if (!queue[index]) return;

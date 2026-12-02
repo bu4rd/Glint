@@ -1,6 +1,3 @@
-/// Every command the UI may call. Each one becomes a permission (`allow-<name>`) that a window
-/// must be granted in capabilities/: the Glint window gets all of them, the hidden helper pages
-/// only the three they need to answer.
 const COMMANDS: &[&str] = &[
     "app_autostart",
     "app_info",

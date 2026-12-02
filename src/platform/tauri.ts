@@ -1,8 +1,3 @@
-/**
- * The bridge between the UI and Glint's Rust core. It implements `window.glint` on top of Tauri's
- * commands and events, so the rest of the UI never talks to Tauri directly. Installed before the
- * app starts (see main.tsx); in a plain browser (`npm run dev:web`) it stays out of the way.
- */
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type EventCallback } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -13,7 +8,6 @@ import { renderCard } from "../lib/cardRender";
 
 export const inTauri = () => "__TAURI_INTERNALS__" in window;
 
-/** Subscribe to a backend event; answers the unsubscribe function right away. */
 function on<T>(event: string, cb: (payload: T) => void): () => void {
   let stop: (() => void) | null = null;
   let stopped = false;
@@ -27,7 +21,6 @@ function on<T>(event: string, cb: (payload: T) => void): () => void {
 
 const quiet = (p: Promise<unknown>) => void p.catch((e) => console.warn("[glint]", e));
 
-/** Songs dropped onto the window or opened with Glint arrive here as well. */
 const imported = new Set<(t: ImportedTrack[]) => void>();
 
 function createBridge(): GlintBridge {
@@ -115,11 +108,6 @@ function createBridge(): GlintBridge {
   };
 }
 
-/**
- * Fill this page's localStorage from Glint's state file, so a fresh install or an update starts
- * with your library. The first time, both are merged: for each saved thing the bigger copy wins
- * (the one with your history), and anything only one side has is kept.
- */
 async function loadState(bridge: GlintBridge) {
   try {
     const file = await invoke<Record<string, string>>("store_load");
@@ -144,7 +132,6 @@ async function loadState(bridge: GlintBridge) {
   }
 }
 
-/** Songs and folders dropped onto the window are imported. */
 function acceptDrops() {
   void getCurrentWebview().onDragDropEvent(async (e) => {
     if (e.payload.type !== "drop" || !e.payload.paths.length) return;
@@ -153,7 +140,6 @@ function acceptDrops() {
   });
 }
 
-/** Sets up `window.glint` and the saved state. Call before anything else reads either. */
 export async function installBridge() {
   if (!inTauri()) return;
   const bridge = createBridge();
@@ -162,7 +148,6 @@ export async function installBridge() {
   acceptDrops();
 }
 
-/** The UI is on screen: show the window (it starts hidden to avoid a white flash). */
 export function revealWindow() {
   if (inTauri()) quiet(invoke("app_ready"));
 }

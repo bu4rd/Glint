@@ -1,14 +1,9 @@
-//! A playable SoundCloud stream: progressive mp3 first (a signed url), else an HLS (aac / opus)
-//! stream downloaded whole. Label releases are DRM encrypted and some songs are previews only:
-//! those fail with a reason the player can show.
-
 use super::{get, parse_track_id};
 use crate::error::{Error, Result};
 use crate::json::{arr, trimmed};
 use crate::sources::hls;
 use serde_json::Value;
 
-/// Where the audio comes from.
 pub enum Stream {
     Url { url: String, mime: String, expires_in_secs: u64 },
     Bytes { bytes: Vec<u8>, mime: String },
@@ -77,7 +72,7 @@ pub async fn resolve(id: &str) -> Result<Stream> {
     if track["streamable"] == false {
         return Err(Error::msg("not_streamable"));
     }
-    // encrypted HLS (label releases) can't be played
+
     list.retain(|t| !t.snipped && (t.protocol == "progressive" || (t.protocol == "hls" && !t.mime.contains("mpegurl"))));
     list.sort_by_key(rank);
     if list.is_empty() {

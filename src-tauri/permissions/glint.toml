@@ -1,5 +1,3 @@
-# Permission sets for Glint's own commands (see build.rs).
-
 [[set]]
 identifier = "app"
 description = "Everything the Glint window does: library, catalogs, playback, cache, Discord, sharing, taskbar."

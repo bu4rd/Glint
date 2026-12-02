@@ -29,10 +29,10 @@ interface Item {
   title: string;
   sub: string;
   cover: string | null;
-  /** a special tile instead of artwork */
+
   tile?: { bg: string; icon: ReactNode };
   ref?: Ref;
-  /** songs known right away (your own collections) */
+
   tracks?: Track[];
   type: "playlist" | "album" | "artist";
   local?: boolean;
@@ -230,7 +230,7 @@ function Details({ item }: { item: Item }) {
   const toggleSave = useLibrary((s) => s.toggleSave);
   const removePlaylist = useLibrary((s) => s.removePlaylist);
   const touch = useLibrary((s) => s.touch);
-  // streamed collections load their songs when selected
+
   const remote = !item.tracks && item.ref ? item.ref : null;
   const q = useQuery(remote ? `tracks:${remote.id}` : null, () => tracksOf(remote!));
   const tracks = item.tracks ?? q.data ?? [];

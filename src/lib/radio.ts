@@ -58,7 +58,6 @@ export async function fetchSongs(id: string): Promise<Song[]> {
   return j.songs.map((s) => ({ ...s, date: Number(s.date) * 1000 }));
 }
 
-/** While a station plays, keep the player's title in sync with the song on air. */
 export function useRadioNowPlaying() {
   const cur = usePlayer((s) => s.current());
   const stationId = cur?.kind === "radio" ? cur.id.slice(6) : null;
@@ -79,6 +78,6 @@ export function useRadioNowPlaying() {
       alive = false;
       clearInterval(t);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [stationId]);
 }

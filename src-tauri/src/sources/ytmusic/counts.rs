@@ -1,5 +1,3 @@
-//! Play counts ("1.6B plays") and monthly listeners ("12.3M monthly audience").
-
 use regex::Regex;
 use serde_json::Value;
 use std::sync::LazyLock;
@@ -16,7 +14,6 @@ fn multiplier(unit: &str) -> f64 {
     }
 }
 
-/// "1.6B plays" → 1 600 000 000; `None` for any other text.
 pub fn parse_play_count(text: &str) -> Option<u64> {
     let caps = PLAY_COUNT.captures(text.trim())?;
     let value: f64 = caps[1].replace(',', "").parse().ok()?;
@@ -28,7 +25,6 @@ pub fn is_play_count(text: &str) -> bool {
     parse_play_count(text).is_some()
 }
 
-/// The first play or view count among a row's runs.
 pub fn plays_of(runs: &[&Value]) -> Option<u64> {
     runs.iter().find_map(|r| r["text"].as_str().and_then(parse_play_count))
 }
@@ -57,7 +53,6 @@ fn parse_amount(raw: &str) -> Option<f64> {
     compact.parse().ok()
 }
 
-/// "12.3M monthly audience" → 12 300 000.
 pub fn parse_listeners(value: &str) -> Option<u64> {
     let caps = ATTACHED.captures(value).or_else(|| WORDED.captures(value)).or_else(|| PLAIN.captures(value))?;
     let number = caps.get(1)?.as_str().trim();
@@ -69,7 +64,6 @@ pub fn parse_listeners(value: &str) -> Option<u64> {
     amount.is_finite().then(|| (amount * multiplier(&suffix)).round() as u64)
 }
 
-/// Artists past 50k monthly listeners get the verified badge.
 pub fn is_verified(monthly_listeners: Option<&str>) -> bool {
     monthly_listeners.and_then(parse_listeners).is_some_and(|n| n >= 50_000)
 }

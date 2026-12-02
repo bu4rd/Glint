@@ -14,7 +14,6 @@ const NAV: { page: Page; label: string }[] = [
   { page: "radio", label: "Radio" },
 ];
 
-/** Logo, page tabs in the middle, search + settings + window buttons on the right. Drag anywhere else. */
 export function TitleBar() {
   const route = useSettings((s) => s.route);
   const canBack = useSettings((s) => s.back.length > 0);
@@ -25,7 +24,7 @@ export function TitleBar() {
   useEffect(() => window.glint?.onMaximized(setMaxed), []);
 
   useEffect(() => {
-    // mouse back / forward buttons and Alt+←/→
+
     const onMouse = (e: MouseEvent) => {
       if (e.button === 3) goBack();
       if (e.button === 4) goForward();
@@ -43,7 +42,6 @@ export function TitleBar() {
     };
   }, [goBack, goForward]);
 
-  // which tab is lit: detail pages belong to Library
   const tab: Page = route.page === "item" || route.page === "album" || route.page === "playlist" || ["liked", "recent", "local"].includes(route.page) ? "library" : (route.page as Page);
   const showSearch = route.page !== "home" && route.page !== "search";
 

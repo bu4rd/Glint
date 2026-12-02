@@ -36,6 +36,10 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Glint ${{ github.ref_name }}
-          releaseBodyPath: notes.md
           releaseDraft: false
           prerelease: false
+      - name: Changelog as the release notes
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${{ github.ref_name }}" --notes-file notes.md

@@ -90,14 +90,14 @@ export function Library() {
             <h1 className="text-[32px] font-bold tracking-[-0.03em]">Library</h1>
             <p className="mt-1 text-sm text-muted">Your playlists, saved albums and artists, liked songs and the music on this computer.</p>
           </div>
-          <div className="flex gap-2">
-            <button onClick={() => openSpotifyImport()} className="flex h-10 items-center gap-2 rounded-xl bg-white/[0.06] px-4 text-sm font-semibold ring-1 ring-inset ring-white/10 hover:bg-white/[0.1]">
-              <SpotifyLogo className="size-4" /> Import from Spotify
+          <div className="flex shrink-0 items-center gap-2">
+            <button onClick={() => openSpotifyImport()} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-white/[0.07] pl-2.5 pr-4 text-[13px] font-semibold transition hover:bg-white/[0.12]">
+              <SpotifyLogo className="size-5" /> Import from Spotify
             </button>
-            <button onClick={() => importMusic("folder")} className="flex h-10 items-center gap-2 rounded-xl bg-white/[0.06] px-4 text-sm font-semibold ring-1 ring-inset ring-white/10 hover:bg-white/[0.1]">
+            <button onClick={() => importMusic("folder")} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-white/[0.07] px-4 text-[13px] font-semibold transition hover:bg-white/[0.12]">
               <FolderPlus className="size-4" /> Add music
             </button>
-            <button onClick={() => setSelKey(`p:${createPlaylist(`Playlist ${playlists.length + 1}`)}`)} className="flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-black hover:bg-white/90">
+            <button onClick={() => setSelKey(`p:${createPlaylist(`Playlist ${playlists.length + 1}`)}`)} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-white px-4 text-[13px] font-semibold text-black transition hover:bg-white/90">
               <Plus className="size-4" /> New playlist
             </button>
           </div>
@@ -214,7 +214,7 @@ function Cards({ items, view, sel, onSelect }: { items: Item[]; view: "grid" | "
               <Cover src={i.cover} seed={i.title} className="absolute right-3 top-3 size-[88px] shadow-xl shadow-black/50" rounded={i.type === "artist" ? "rounded-full" : "rounded-lg"} />
             </>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10" />
+          <div className={clsx("absolute inset-0 bg-gradient-to-t", i.tile ? "from-black/50 via-transparent to-transparent" : "from-black/90 via-black/40 to-black/10")} />
           <div className="absolute inset-x-3.5 bottom-3">
             <p className="truncate text-[19px] font-bold tracking-tight">{i.title}</p>
             <p className="truncate text-xs text-white/60">{i.sub}</p>
@@ -256,7 +256,7 @@ function Details({ item }: { item: Item }) {
         <motion.div key={item.key} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <div className="relative h-48 shrink-0 overflow-hidden">
             <Art item={item} big className="absolute inset-0 size-full" rounded="" />
-            <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/20 to-transparent" />
+            <div className={clsx("absolute inset-0 bg-gradient-to-t to-transparent", item.tile ? "from-surface/90 via-transparent" : "from-surface via-surface/20")} />
           </div>
           <div className="px-6 pt-2">
             <h2 className="title-clamp line-clamp-2 text-2xl font-bold tracking-tight">{item.title}</h2>

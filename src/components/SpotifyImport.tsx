@@ -21,7 +21,11 @@ export function SpotifyLogo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
       <circle cx="12" cy="12" r="12" fill="#1ed760" />
-      <path d="M6.2 9.4c3.8-1.1 8.2-.8 11.5 1.1M6.8 12.6c3.1-.9 6.6-.6 9.3.9M7.4 15.6c2.5-.7 5.1-.5 7.2.7" fill="none" stroke="#000" strokeWidth="1.7" strokeLinecap="round" />
+      <g fill="none" stroke="#fff" strokeLinecap="round">
+        <path d="M5.6 8.9c4.3-1.3 9.4-.9 12.9 1.2" strokeWidth="2.1" />
+        <path d="M6.3 12.4c3.6-1 7.8-.7 10.8 1" strokeWidth="1.8" />
+        <path d="M7 15.6c2.9-.8 6.1-.5 8.6.8" strokeWidth="1.5" />
+      </g>
     </svg>
   );
 }

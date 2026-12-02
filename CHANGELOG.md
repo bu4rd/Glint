@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to Glint are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-02
+
+### Added
+- Rust core on Tauri 2: catalogs, streaming, cache, library, lyrics, Discord, taskbar and sharing are native code.
+- YouTube Music and SoundCloud search in one place, with pasted links, artist / album / playlist pages and song radio.
+- Search by lyrics: type a line you heard and Glint finds the song.
+- Synced lyrics from LRCLIB, `.lrc` files and Genius; music videos with intros are lined up with the song by ear.
+- Home page with picks from your listening and searches, "Because you played", top artists and more.
+- Smart shuffle, equalizer with presets, speed and pitch, reverb and 3D audio.
+- Offline cache for played songs and downloads for liked songs.
+- Discord Rich Presence with a "Play on Glint" button.
+- Windows taskbar buttons, media keys, start with Windows and a welcome song on open.
+- Share pages with a preview player and embeddable cards.
+- Signing in to YouTube (TV-style code) for age-restricted songs; the token is encrypted with Windows DPAPI.
+
+[1.0.0]: https://github.com/bytezlol/Glint/releases/tag/v1.0.0

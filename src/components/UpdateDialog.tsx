@@ -13,7 +13,7 @@ export async function checkForUpdates(manual = false): Promise<AppUpdate | null>
   const bridge = window.glint?.updates;
   if (!bridge) return null;
   const update = await bridge.check().catch(() => null);
-  if (update && (manual || localStorage.getItem(SKIPPED) !== update.version)) useUpdate.setState({ update, open: true });
+  if (update && (manual || localStorage.getItem(SKIPPED) !== `${update.version}+${update.build}`)) useUpdate.setState({ update, open: true });
   return update;
 }
 
@@ -60,7 +60,7 @@ export function UpdateDialog() {
 
   const later = () => {
     if (progress) return;
-    if (update) localStorage.setItem(SKIPPED, update.version);
+    if (update) localStorage.setItem(SKIPPED, `${update.version}+${update.build}`);
     useUpdate.setState({ open: false });
   };
 
@@ -96,9 +96,9 @@ export function UpdateDialog() {
               <span className="grid size-11 place-items-center rounded-2xl bg-white text-black">
                 <Sparkles className="size-5" />
               </span>
-              <h2 className="mt-4 text-xl font-bold tracking-[-0.02em]">Glint {update.version} is here</h2>
+              <h2 className="mt-4 text-xl font-bold tracking-[-0.02em]">{update.sameVersion ? "An update for Glint is here" : `Glint ${update.version} is here`}</h2>
               <p className="mt-1 text-sm text-white/45">
-                You have {update.current}
+                {update.sameVersion ? `Glint ${update.version} · build ${update.build}` : `You have ${update.current}`}
                 {update.date && ` · released ${new Date(update.date).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`}
               </p>
             </div>

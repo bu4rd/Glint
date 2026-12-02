@@ -150,6 +150,7 @@ pub fn cache_liked(ids: Vec<String>) {
 #[derive(Serialize)]
 pub struct AppInfo {
     version: String,
+    build: u64,
     runtime: String,
     webview: String,
     data: String,
@@ -159,6 +160,7 @@ pub struct AppInfo {
 pub fn app_info(app: AppHandle) -> AppInfo {
     AppInfo {
         version: app.package_info().version.to_string(),
+        build: crate::updater::build(),
         runtime: format!("Tauri {}", tauri::VERSION),
         webview: tauri::webview_version().unwrap_or_default(),
         data: crate::paths::data_dir().to_string_lossy().into_owned(),

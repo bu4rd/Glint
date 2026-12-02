@@ -12,7 +12,7 @@ interface RemoteItem { id: string; source: StreamSource; type: "artist" | "album
 interface RemotePage extends RemoteItem { tracks: RemoteTrack[]; albums: RemoteItem[]; singles: RemoteItem[]; description?: string; verified?: boolean; banner?: string | null; listeners?: string | null; followers?: number | null }
 interface LyricMatch { track: RemoteTrack; title: string; artist: string; cover: string | null; snippet: string }
 interface SpotifyImport { name: string; owner?: string | null; cover?: string | null; kind: string; tracks: RemoteTrack[]; missing: string[] }
-interface AppUpdate { version: string; current: string; notes: string; date?: string | null; url: string; size: number }
+interface AppUpdate { version: string; current: string; notes: string; date?: string | null; url: string; size: number; sameVersion: boolean; build: number }
 interface SearchAnswer { lyrics?: LyricMatch[]; tracks: RemoteTrack[]; artists: RemoteItem[]; albums: RemoteItem[]; playlists: RemoteItem[] }
 type YoutubeStatus =
   | { state: "signed-out" }
@@ -70,7 +70,7 @@ interface GlintBridge {
     open(): void;
     liked(ids: string[]): void;
   };
-  appInfo(): Promise<{ version: string; runtime: string; webview: string; data: string }>;
+  appInfo(): Promise<{ version: string; build: number; runtime: string; webview: string; data: string }>;
   openDataFolder(): void;
   autostart(on?: boolean): Promise<{ on: boolean; available: boolean }>;
   share: {

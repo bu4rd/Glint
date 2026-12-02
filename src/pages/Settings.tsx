@@ -487,7 +487,7 @@ function StorageSection() {
 }
 
 function AboutSection() {
-  const [info, setInfo] = useState<{ version: string; runtime: string; webview: string; data: string } | null>(null);
+  const [info, setInfo] = useState<{ version: string; build: number; runtime: string; webview: string; data: string } | null>(null);
   const [checking, setChecking] = useState<"idle" | "busy" | "latest">("idle");
   useEffect(() => void window.glint?.appInfo().then(setInfo), []);
   const check = async () => {
@@ -506,7 +506,7 @@ function AboutSection() {
           </div>
           {info && (
             <span className="flex items-center gap-2 rounded-full bg-white/[0.08] px-3 py-1.5 text-sm font-bold">
-              <span className="size-2 rounded-full bg-emerald-400" /> v{info.version}
+              <span className="size-2 rounded-full bg-emerald-400" /> v{info.version}{info.build > 0 && <span className="font-medium text-white/40">· {info.build}</span>}
             </span>
           )}
         </div>

@@ -7,6 +7,16 @@ use tauri::{AppHandle, Emitter};
 
 const LATEST: &str = "https://api.github.com/repos/bytezlol/Glint/releases/latest";
 
+static BUILD_MARK: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"<!--\s*glint-build:\s*(\d+)\s*-->").unwrap());
+
+pub fn build() -> u64 {
+    option_env!("GLINT_BUILD").and_then(|b| b.parse().ok()).unwrap_or(0)
+}
+
+fn build_of(body: &str) -> u64 {
+    BUILD_MARK.captures(body).and_then(|c| c[1].parse().ok()).unwrap_or(0)
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Update {
@@ -16,6 +26,8 @@ pub struct Update {
     date: Option<String>,
     url: String,
     size: u64,
+    same_version: bool,
+    build: u64,
 }
 
 #[derive(Clone, Serialize)]
@@ -45,15 +57,19 @@ pub async fn update_check(app: AppHandle) -> Result<Option<Update>> {
     let current = app.package_info().version.to_string();
     let release = latest().await?;
     let tag = release["tag_name"].as_str().unwrap_or_default();
-    if release["draft"] == true || release["prerelease"] == true || !newer(tag, &current) {
+    let body = release["body"].as_str().unwrap_or_default();
+    let mine = build();
+    let newer_version = newer(tag, &current);
+    let newer_build = parse(tag) == parse(&current) && mine > 0 && build_of(body) > mine;
+    if release["draft"] == true || release["prerelease"] == true || !(newer_version || newer_build) {
         return Ok(None);
     }
     let asset = crate::json::arr(&release["assets"])
         .iter()
         .find(|a| a["name"].as_str().is_some_and(|n| n.ends_with("-setup.exe")))
         .ok_or_else(|| Error::msg("The new version has no installer yet."))?;
-    let notes = release["body"].as_str().unwrap_or_default();
-    let notes = notes.split("**Download**").next().unwrap_or(notes).trim().to_owned();
+    let notes = BUILD_MARK.replace_all(body, "");
+    let notes = notes.split("**Download**").next().unwrap_or(&notes).trim().to_owned();
     Ok(Some(Update {
         version: tag.trim_start_matches('v').to_owned(),
         current,
@@ -61,6 +77,8 @@ pub async fn update_check(app: AppHandle) -> Result<Option<Update>> {
         date: release["published_at"].as_str().map(str::to_owned),
         url: asset["browser_download_url"].as_str().unwrap_or_default().to_owned(),
         size: asset["size"].as_u64().unwrap_or(0),
+        same_version: !newer_version,
+        build: build_of(body),
     }))
 }
 
@@ -115,7 +133,7 @@ fn launch(_installer: &std::path::Path, _exe: &std::path::Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::newer;
+    use super::{build_of, newer};
 
     #[test]
     fn versions() {
@@ -123,5 +141,14 @@ mod tests {
         assert!(newer("v1.0.10", "1.0.9"));
         assert!(!newer("v1.0.0", "1.0.0"));
         assert!(!newer("v0.9.0", "1.0.0"));
+        assert_eq!(
+            build_of(
+                "notes
+
+<!-- glint-build: 42 -->"
+            ),
+            42
+        );
+        assert_eq!(build_of("no marker"), 0);
     }
 }

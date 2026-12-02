@@ -17,6 +17,7 @@ import { editPlaylist, titleSizeClass } from "../components/PlaylistEditor";
 import { sharePlaylist } from "../lib/share";
 import { exportCard } from "../lib/cards";
 import { media } from "../lib/media";
+import { askConfirm } from "../components/ConfirmDialog";
 
 interface ViewProps {
   kind: string;
@@ -361,8 +362,8 @@ export function PlaylistPage({ id }: { id: string }) {
           </RoundBtn>
           <RoundBtn
             label="Delete playlist"
-            onClick={() => {
-              if (!confirm(`Delete “${playlist.name}”?`)) return;
+            onClick={async () => {
+              if (!(await askConfirm({ title: `Delete “${playlist.name}”?`, body: "This can't be undone.", action: "Delete", danger: true }))) return;
               removePlaylist(id);
               go({ page: "library" });
             }}
@@ -409,7 +410,7 @@ export function RecentPage() {
       empty="Songs you play show up here."
       actions={
         history.length > 0 && (
-          <RoundBtn label="Clear history" onClick={() => confirm("Clear your listening history?") && useLibrary.setState({ history: [] })}>
+          <RoundBtn label="Clear history" onClick={() => void askConfirm({ title: "Clear your listening history?", body: "Recently played and your recommendations start fresh.", action: "Clear", danger: true }).then((ok) => ok && useLibrary.setState({ history: [] }))}>
             <Trash2 className="size-[18px]" />
           </RoundBtn>
         )

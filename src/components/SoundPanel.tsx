@@ -3,6 +3,7 @@ import { Minus, Plus, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { BANDS, bandLabel, PRESETS, useFx } from "../lib/effects";
+import { askConfirm } from "./ConfirmDialog";
 
 type EqTab = "enhance" | "genres" | "accents" | "mine";
 const SPEEDS = [0.8, 0.9, 1, 1.15, 1.25, 1.35];
@@ -80,7 +81,7 @@ function Equalizer() {
             onContextMenu={(e) => {
               if (tab !== "mine") return;
               e.preventDefault();
-              if (confirm(`Delete “${p.name}”?`)) useFx.setState((s) => ({ mine: s.mine.filter((m) => m.name !== p.name) }));
+              void askConfirm({ title: `Delete “${p.name}”?`, body: "This can't be undone.", action: "Delete", danger: true }).then((ok) => ok && useFx.setState((s) => ({ mine: s.mine.filter((m) => m.name !== p.name) })));
             }}
             className={clsx("h-9 truncate rounded-lg px-2 text-[13px] font-semibold transition", fx.eqOn && fx.preset === p.name ? "bg-white text-black" : "bg-white/[0.06] text-white/85 hover:bg-white/[0.12]")}
           >

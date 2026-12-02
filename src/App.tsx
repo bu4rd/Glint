@@ -7,6 +7,8 @@ import { YoutubeSignIn } from "./components/YoutubeSignIn";
 import { PlaylistEditor } from "./components/PlaylistEditor";
 import { ShareDialog } from "./components/ShareDialog";
 import { ContextMenu } from "./components/ContextMenu";
+import { ConfirmDialog } from "./components/ConfirmDialog";
+import { SpotifyImportDialog } from "./components/SpotifyImport";
 import { PlayerBar } from "./components/PlayerBar";
 import { NowPlaying } from "./components/NowPlaying";
 import { Welcome } from "./components/Welcome";
@@ -101,6 +103,8 @@ export default function App() {
       <PlaylistEditor />
       <ShareDialog />
       <ContextMenu />
+      <ConfirmDialog />
+      <SpotifyImportDialog />
       <NowPlaying />
       <Welcome />
     </div>

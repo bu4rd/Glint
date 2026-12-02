@@ -13,6 +13,7 @@ import { pickImage } from "../lib/images";
 import { forgetLyricsCache } from "../lib/lyrics";
 import { syncLikedDownloads } from "../lib/downloads";
 import { media } from "../lib/media";
+import { askConfirm } from "../components/ConfirmDialog";
 
 type Section = "profile" | "playback" | "sound" | "shortcuts" | "youtube" | "discord" | "storage" | "about";
 const NAV: { group: string; items: { id: Section; label: string; icon: ReactNode; keywords: string }[] }[] = [
@@ -474,7 +475,7 @@ function StorageSection() {
           <Small
             danger
             onClick={async () => {
-              if (!confirm("Remove all cached and downloaded songs?")) return;
+              if (!(await askConfirm({ title: "Remove all cached and downloaded songs?", body: "Your library, likes and playlists stay.", action: "Remove", danger: true }))) return;
               await window.glint!.cache.clear(true);
               forgetLyricsCache();
               void refresh();

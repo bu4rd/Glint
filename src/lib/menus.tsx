@@ -6,6 +6,7 @@ import { addToQueue, playNext, playSong, playTracks } from "./player";
 import { go } from "./settings";
 import { sharePlaylist, shareTrack, useShareDialog } from "./share";
 import type { Track } from "./types";
+import { askConfirm } from "../components/ConfirmDialog";
 
 const streamed = (t: Track) => t.kind === "youtube" || t.kind === "soundcloud";
 
@@ -82,7 +83,7 @@ export function playlistMenu(pid: string, tracks: Track[]): MenuItem[] {
       danger: true,
       run: () => {
         const p = lib.playlists.find((x) => x.id === pid);
-        if (p && confirm(`Delete “${p.name}”?`)) lib.removePlaylist(pid);
+        if (p) void askConfirm({ title: `Delete “${p.name}”?`, body: "This can't be undone.", action: "Delete", danger: true }).then((ok) => ok && lib.removePlaylist(pid));
       },
     },
   ];

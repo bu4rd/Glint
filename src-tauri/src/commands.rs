@@ -102,6 +102,12 @@ pub async fn sources_song_version(title: String, artist: String, length: f64, no
     sources::song_version(&clip(&title, 200), &clip(&artist, 200), length, &not).await
 }
 
+/// A Spotify playlist or album, with its songs matched to playable ones.
+#[tauri::command]
+pub async fn spotify_import(app: AppHandle, url: String) -> Result<sources::spotify::SpotifyImport> {
+    sources::spotify::import(&app, &clip(&url, 300)).await
+}
+
 #[tauri::command]
 pub fn sources_why(id: String) -> Option<String> {
     playback::why(&id)

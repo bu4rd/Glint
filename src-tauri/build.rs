@@ -31,6 +31,7 @@ const COMMANDS: &[&str] = &[
     "sources_track",
     "sources_warm",
     "sources_why",
+    "spotify_import",
     "store_load",
     "store_remove",
     "store_set",

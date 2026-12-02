@@ -5,6 +5,7 @@ pub mod lyrics;
 pub mod matching;
 pub mod model;
 pub mod soundcloud;
+pub mod spotify;
 pub mod ytmusic;
 
 use crate::error::{Error, Result};

@@ -33,6 +33,7 @@ permissions = [
   "allow-sources-track",
   "allow-sources-warm",
   "allow-sources-why",
+  "allow-spotify-import",
   "allow-store-load",
   "allow-store-remove",
   "allow-store-set",

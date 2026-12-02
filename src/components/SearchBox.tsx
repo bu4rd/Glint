@@ -9,6 +9,7 @@ import { sources, sourcesAvailable, toTrack, useQuery } from "../lib/sources";
 import { openRef, refOf } from "../lib/collections";
 import { playSong } from "../lib/player";
 import { useRememberSearch } from "../lib/searches";
+import { isSpotifyLink, openSpotifyImport } from "./SpotifyImport";
 
 /** Opens the Search page with `q` filled in. */
 export function openSearch(q: string) {
@@ -124,7 +125,17 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
           autoFocus={autoFocus}
           value={input}
           onFocus={() => setOpen(true)}
-          onChange={(e) => (setInput(e.target.value), setOpen(true))}
+          onChange={(e) => {
+            // a pasted Spotify playlist / album link opens the importer instead of searching
+            if (isSpotifyLink(e.target.value)) {
+              openSpotifyImport(e.target.value);
+              setInput("");
+              setOpen(false);
+              return;
+            }
+            setInput(e.target.value);
+            setOpen(true);
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter") submit();
             else if (e.key === "Escape") (setOpen(false), field.current?.blur());

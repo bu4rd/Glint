@@ -47,6 +47,10 @@ function createBridge(): GlintBridge {
       track: (id) => invoke("sources_track", { id }),
       songVersion: (title, artist, length, not) => invoke("sources_song_version", { title, artist, length, not }),
     },
+    spotify: {
+      import: (url) => invoke("spotify_import", { url }),
+      onProgress: (cb) => on("spotify:progress", cb),
+    },
     minimize: () => quiet(win.minimize()),
     toggleMaximize: () => quiet(win.toggleMaximize()),
     close: () => quiet(win.close()),

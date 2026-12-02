@@ -12,6 +12,8 @@ import { useSettings } from "../lib/settings";
 import { openRef, tracksOf, type Ref } from "../lib/collections";
 import { hiRes, sourceLabel, useQuery } from "../lib/sources";
 import { fmtLong, plural, type Track } from "../lib/types";
+import { askConfirm } from "../components/ConfirmDialog";
+import { openSpotifyImport, SpotifyLogo } from "../components/SpotifyImport";
 
 type Tab = "all" | "playlist" | "album" | "artist" | "local";
 const TABS: { value: Tab; label: string }[] = [
@@ -89,6 +91,9 @@ export function Library() {
             <p className="mt-1 text-sm text-muted">Your playlists, saved albums and artists, liked songs and the music on this computer.</p>
           </div>
           <div className="flex gap-2">
+            <button onClick={() => openSpotifyImport()} className="flex h-10 items-center gap-2 rounded-xl bg-white/[0.06] px-4 text-sm font-semibold ring-1 ring-inset ring-white/10 hover:bg-white/[0.1]">
+              <SpotifyLogo className="size-4" /> Import from Spotify
+            </button>
             <button onClick={() => importMusic("folder")} className="flex h-10 items-center gap-2 rounded-xl bg-white/[0.06] px-4 text-sm font-semibold ring-1 ring-inset ring-white/10 hover:bg-white/[0.1]">
               <FolderPlus className="size-4" /> Add music
             </button>
@@ -297,7 +302,7 @@ function Details({ item }: { item: Item }) {
           </SideBtn>
         )}
         {item.ref?.source === "glint" && (
-          <SideBtn label="Delete playlist" onClick={() => confirm(`Delete “${item.title}”?`) && removePlaylist(item.ref!.id)}>
+          <SideBtn label="Delete playlist" onClick={() => void askConfirm({ title: `Delete “${item.title}”?`, body: "This can't be undone.", action: "Delete", danger: true }).then((ok) => ok && removePlaylist(item.ref!.id))}>
             <Trash2 className="size-[18px]" />
           </SideBtn>
         )}

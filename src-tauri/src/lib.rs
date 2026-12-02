@@ -133,6 +133,7 @@ pub fn run() {
             commands::sources_track,
             commands::sources_song_version,
             commands::sources_why,
+            commands::spotify_import,
             commands::sources_warm,
             commands::sources_prefetch,
             commands::lyrics_genius,

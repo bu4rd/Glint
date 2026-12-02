@@ -9,6 +9,7 @@ import { Cover } from "../components/Cover";
 import { Snippet } from "../components/SearchBox";
 import { playSong, toggle, usePlayer } from "../lib/player";
 import { useRememberSearch } from "../lib/searches";
+import { isSpotifyLink, openSpotifyImport } from "../components/SpotifyImport";
 
 export function Search() {
   // one catalog: YouTube Music and SoundCloud together
@@ -41,7 +42,7 @@ export function Search() {
       <div className="mb-8 flex flex-wrap items-center gap-3">
         <label className="flex h-12 w-full max-w-xl items-center gap-3 rounded-xl bg-white/[0.06] px-4 ring-1 ring-inset ring-white/10 focus-within:ring-accent/60">
           {res.loading ? <Loader2 className="size-5 animate-spin text-faint" /> : <SearchIcon className="size-5 text-faint" />}
-          <input autoFocus value={input} onChange={(e) => setInput(e.target.value)} placeholder="Songs, artists, a link, or a line of lyrics you heard" className="w-full bg-transparent text-[15px] outline-none placeholder:text-faint" />
+          <input autoFocus value={input} onChange={(e) => (isSpotifyLink(e.target.value) ? (openSpotifyImport(e.target.value), setInput("")) : setInput(e.target.value))} placeholder="Songs, artists, a link, or a line of lyrics you heard" className="w-full bg-transparent text-[15px] outline-none placeholder:text-faint" />
           {input && (
             <button onClick={() => setInput("")} aria-label="Clear search" className="text-faint hover:text-white">
               <X className="size-4" />

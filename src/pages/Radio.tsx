@@ -60,12 +60,13 @@ function StationCard({ s, selected, onSelect }: { s: Station; selected: boolean;
     <button
       onClick={onSelect}
       onDoubleClick={() => playTracks([stationTrack(s)])}
-      className={clsx("focus-ring group relative aspect-[16/11] overflow-hidden rounded-2xl text-left ring-inset transition", selected ? "ring-2 ring-white" : "ring-1 ring-white/[0.08] hover:ring-white/25")}
+      aria-pressed={selected}
+      className="group relative aspect-[16/11] cursor-pointer overflow-hidden rounded-2xl text-left"
     >
       <div className="absolute inset-0 scale-125 blur-2xl">
         <Cover src={s.image} seed={s.title} className="size-full" rounded="" mark={false} />
       </div>
-      <div className="absolute inset-0 bg-black/30" />
+      <div className="absolute inset-0 bg-black/30 transition-colors group-hover:bg-black/15" />
       <Cover src={s.image} seed={s.title} className="absolute right-3 top-3 size-16 shadow-xl transition duration-500 group-hover:scale-105" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
       {isCur && playing && (
@@ -79,6 +80,7 @@ function StationCard({ s, selected, onSelect }: { s: Station; selected: boolean;
           {s.genre} · {s.listeners.toLocaleString()} listening
         </p>
       </div>
+      <span aria-hidden="true" className={clsx("pointer-events-none absolute inset-0 rounded-[inherit] transition-shadow", selected ? "inset-ring-2 inset-ring-white" : "inset-ring-1 inset-ring-white/[0.08] group-hover:inset-ring-white/40 group-focus-visible:inset-ring-white/60")} />
     </button>
   );
 }

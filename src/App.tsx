@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect } from "react";
 import { TitleBar } from "./components/TitleBar";
 import { Toasts } from "./components/ImportToast";
-import { LikeToast } from "./components/LikeToast";
+import { TrackToasts } from "./components/TrackToasts";
 import { YoutubeSignIn } from "./components/YoutubeSignIn";
 import { PlaylistEditor } from "./components/PlaylistEditor";
 import { ShareDialog } from "./components/ShareDialog";
@@ -98,7 +98,7 @@ export default function App() {
       </div>
       {hasTrack && <PlayerBar />}
       <Toasts />
-      <LikeToast />
+      <TrackToasts />
       <YoutubeSignIn />
       <PlaylistEditor />
       <ShareDialog />

@@ -18,6 +18,12 @@ export interface ImportJob {
   total: number;
 }
 
+export interface PlaylistNote {
+  key: number;
+  track: Track;
+  playlist: string;
+}
+
 interface LibraryState {
   tracks: Track[];
   playlists: Playlist[];
@@ -49,9 +55,18 @@ interface LibraryState {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
+export const usePlaylistNote = create<{ note: PlaylistNote | null }>(() => ({ note: null }));
+let playlistNoteTimer = 0;
+
+function notifyPlaylistAdd(track: Track, playlist: string) {
+  clearTimeout(playlistNoteTimer);
+  usePlaylistNote.setState({ note: { key: Date.now(), track, playlist } });
+  playlistNoteTimer = window.setTimeout(() => usePlaylistNote.setState({ note: null }), 1000);
+}
+
 export const useLibrary = create<LibraryState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       tracks: [],
       playlists: [],
       liked: [],
@@ -91,15 +106,21 @@ export const useLibrary = create<LibraryState>()(
       createPlaylist: (name, tracks = []) => {
         const id = uid();
         set((s) => ({ playlists: [...s.playlists, { id, name, trackIds: tracks.map((t) => t.id), createdAt: Date.now() }], remote: remember(s.remote, tracks) }));
+        if (tracks.length === 1) notifyPlaylistAdd(tracks[0], name);
         return id;
       },
-      addToPlaylist: (pid, tracks) =>
+      addToPlaylist: (pid, tracks) => {
+        const p = get().playlists.find((x) => x.id === pid);
+        if (!p) return;
+        const added = tracks.filter((t) => !p.trackIds.includes(t.id));
         set((s) => ({
           remote: remember(s.remote, tracks),
-          playlists: s.playlists.map((p) =>
-            p.id === pid ? { ...p, trackIds: [...p.trackIds, ...tracks.map((t) => t.id).filter((i) => !p.trackIds.includes(i))] } : p,
+          playlists: s.playlists.map((x) =>
+            x.id === pid ? { ...x, trackIds: [...x.trackIds, ...added.map((t) => t.id)] } : x,
           ),
-        })),
+        }));
+        if (added.length === 1) notifyPlaylistAdd(added[0], p.name);
+      },
       removePlaylist: (pid) => set((s) => ({ playlists: s.playlists.filter((p) => p.id !== pid) })),
       updatePlaylist: (pid, patch) => set((s) => ({ playlists: s.playlists.map((p) => (p.id === pid ? { ...p, ...patch } : p)) })),
       removeFromPlaylist: (pid, trackId) => set((s) => ({ playlists: s.playlists.map((p) => (p.id === pid ? { ...p, trackIds: p.trackIds.filter((i) => i !== trackId) } : p)) })),

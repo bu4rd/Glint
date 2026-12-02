@@ -203,7 +203,8 @@ function Cards({ items, view, sel, onSelect }: { items: Item[]; view: "grid" | "
           onClick={() => onSelect(i.key)}
           onDoubleClick={() => open(i)}
           onContextMenu={(e) => i.ref?.source === "glint" && openMenu(e, playlistMenu(i.ref.id, i.tracks ?? []))}
-          className={clsx("group relative h-[150px] overflow-hidden rounded-2xl text-left transition", sel === i.key ? "ring-2 ring-white" : "ring-1 ring-white/[0.08] hover:ring-white/25")}
+          aria-pressed={sel === i.key}
+          className="group relative h-[150px] overflow-hidden rounded-2xl text-left"
         >
           {i.tile ? (
             <Art item={i} className="absolute inset-0 size-full" rounded="" />
@@ -218,6 +219,7 @@ function Cards({ items, view, sel, onSelect }: { items: Item[]; view: "grid" | "
             <p className="truncate text-[19px] font-bold tracking-tight">{i.title}</p>
             <p className="truncate text-xs text-white/60">{i.sub}</p>
           </div>
+          <span aria-hidden="true" className={clsx("pointer-events-none absolute inset-0 rounded-[inherit] transition-shadow", sel === i.key ? "inset-ring-2 inset-ring-white" : "inset-ring-1 inset-ring-white/[0.08] group-hover:inset-ring-white/25 group-focus-visible:inset-ring-white/60")} />
         </button>
       ))}
     </div>

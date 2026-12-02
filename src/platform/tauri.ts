@@ -44,6 +44,11 @@ function createBridge(): GlintBridge {
       import: (url) => invoke("spotify_import", { url }),
       onProgress: (cb) => on("spotify:progress", cb),
     },
+    updates: {
+      check: () => invoke("update_check"),
+      install: (url) => invoke("update_install", { url }),
+      onProgress: (cb) => on("update:progress", cb),
+    },
     minimize: () => quiet(win.minimize()),
     toggleMaximize: () => quiet(win.toggleMaximize()),
     close: () => quiet(win.close()),

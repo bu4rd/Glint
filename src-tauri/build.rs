@@ -34,6 +34,8 @@ const COMMANDS: &[&str] = &[
     "store_set",
     "thumbar_icons",
     "thumbar_state",
+    "update_check",
+    "update_install",
     "web_reply",
     "web_reply_bytes",
     "youtube_cancel",

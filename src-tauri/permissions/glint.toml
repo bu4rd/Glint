@@ -37,6 +37,8 @@ permissions = [
   "allow-store-set",
   "allow-thumbar-icons",
   "allow-thumbar-state",
+  "allow-update-check",
+  "allow-update-install",
   "allow-youtube-cancel",
   "allow-youtube-sign-in",
   "allow-youtube-sign-out",

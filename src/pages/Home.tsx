@@ -106,15 +106,15 @@ export function Home() {
 
   return (
     <div className="absolute inset-0 overflow-hidden">
-      {}
+
       <div ref={scroller} onScroll={onScroll} className="relative h-full overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable]">
       <div className="relative isolate flex h-full min-h-[600px] flex-col px-12 pb-6 pt-20">
-        {}
+
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden [transform:translateZ(0)]">
           <AnimatePresence mode="sync">
             {sel && (
               <motion.div key={sel.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.7 }} className="absolute inset-0">
-                {}
+
                 <div className="absolute left-0 top-0 h-[10%] w-[10%] origin-top-left scale-[11] opacity-40 blur-[6px] saturate-150">
                   <Cover src={sel.cover} seed={sel.seed} className="size-full" rounded="" mark={false} />
                 </div>
@@ -164,7 +164,6 @@ export function Home() {
           <div className="flex-1" />
         )}
 
-        {}
         <div className="flex gap-4">
           {items.map((i) => {
             const on = i.id === sel?.id;
@@ -210,7 +209,7 @@ export function Home() {
         <HomeMore />
       </div>
       </div>
-      {}
+
       <div className={clsx("pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-bg to-transparent transition-opacity", scrolled ? "opacity-100" : "opacity-0")} />
     </div>
   );

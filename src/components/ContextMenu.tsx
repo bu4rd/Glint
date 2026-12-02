@@ -85,7 +85,7 @@ function List({ items, x, y, nested }: { items: MenuItem[]; x: number; y: number
           </button>
         ),
       )}
-      {}
+
       {open !== null && subAt && items[open]?.sub && createPortal(<List items={items[open].sub!} x={subAt.x} y={subAt.y} nested />, document.body)}
     </motion.div>
   );

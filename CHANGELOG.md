@@ -2,6 +2,24 @@
 
 All notable changes to Glint are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-02
+
+### Added
+- **Automatic updates**: Glint checks GitHub for new versions, shows what's new and updates itself in one click.
+- **Spotify import**: paste a Spotify playlist or album link and Glint rebuilds it with its name and cover.
+- **Profile page**: your top tracks and artists, listening time, recent songs and playlists.
+- **Recent searches** and **filter tabs** (Songs, Artists, Albums, Playlists) on the Search page.
+- New Liked songs cover.
+
+### Changed
+- Delete and clear confirmations now use Glint's own dialog.
+- Cleaner playlist headers.
+- Playlist adds show a toast with the song's artwork (thanks @javareed).
+
+### Fixed
+- Taskbar buttons (Previous, Play, Next, Like) no longer disappear.
+- Library selection outline and Radio hover (thanks @javareed).
+
 ## [1.0.0] - 2026-12-02
 
 ### Added
@@ -17,4 +35,5 @@ All notable changes to Glint are listed here. The format follows [Keep a Changel
 - Share pages with a preview player and embeddable cards.
 - Signing in to YouTube (TV-style code) for age-restricted songs; the token is encrypted with Windows DPAPI.
 
+[1.1.0]: https://github.com/bytezlol/Glint/releases/tag/v1.1.0
 [1.0.0]: https://github.com/bytezlol/Glint/releases/tag/v1.0.0

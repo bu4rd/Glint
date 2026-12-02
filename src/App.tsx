@@ -9,6 +9,7 @@ import { ShareDialog } from "./components/ShareDialog";
 import { ContextMenu } from "./components/ContextMenu";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { SpotifyImportDialog } from "./components/SpotifyImport";
+import { UpdateDialog } from "./components/UpdateDialog";
 import { PlayerBar } from "./components/PlayerBar";
 import { NowPlaying } from "./components/NowPlaying";
 import { Welcome } from "./components/Welcome";
@@ -18,6 +19,7 @@ import { Library } from "./pages/Library";
 import { Radio } from "./pages/Radio";
 import { Discover } from "./pages/Discover";
 import { Settings } from "./pages/Settings";
+import { Profile } from "./pages/Profile";
 import { LikedPage, LocalAlbumPage, LocalPage, PlaylistPage, RecentPage, RemoteItemPage } from "./pages/Collection";
 import { useSettings, type Route } from "./lib/settings";
 import { next, prev, seek, getTime, toggle, usePlayer, setVolume, toggleMute, setNowPlayingOpen } from "./lib/player";
@@ -47,6 +49,8 @@ function Page({ route }: { route: Route }) {
       return <Radio />;
     case "settings":
       return <Settings />;
+    case "profile":
+      return <Profile />;
     default:
       return <Home />;
   }
@@ -105,6 +109,7 @@ export default function App() {
       <ContextMenu />
       <ConfirmDialog />
       <SpotifyImportDialog />
+      <UpdateDialog />
       <NowPlaying />
       <Welcome />
     </div>

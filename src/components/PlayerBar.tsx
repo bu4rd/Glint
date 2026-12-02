@@ -47,7 +47,7 @@ export function PlayerBar() {
   return (
     <div className="relative z-30 px-4 pb-4">
       <div className="relative grid h-[80px] grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] items-center gap-6 rounded-[22px] bg-[#111114] px-3 pr-4 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] ring-1 ring-inset ring-white/[0.07]">
-        {}
+
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px]">
           <div className="absolute -left-10 -top-16 h-48 w-[45%] opacity-[0.22] blur-3xl transition-[background] duration-700" style={{ background: `radial-gradient(closest-side, ${color}, transparent)` }} />
           <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />

@@ -64,7 +64,7 @@ export function PlaylistEditor() {
             transition={{ type: "spring", bounce: 0.25, duration: 0.5 }}
             className="flex max-h-[92vh] w-[760px] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#121214] shadow-2xl shadow-black/70"
           >
-            {}
+
             <div className="relative h-56 shrink-0 overflow-hidden" style={{ background: d.color ? `linear-gradient(160deg, ${d.color}, #121214 85%)` : undefined }}>
               {d.banner && <img src={media(d.banner)} alt="" className="absolute inset-0 size-full object-cover" />}
               <div className="absolute inset-0 bg-gradient-to-t from-[#121214] via-[#121214]/40 to-transparent" />

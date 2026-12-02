@@ -12,6 +12,7 @@ mod share;
 mod sources;
 mod store;
 mod taskbar;
+mod updater;
 mod web;
 mod youtube;
 
@@ -103,6 +104,11 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Focused(true)) {
+                if let Some(w) = window.app_handle().get_webview_window("main") {
+                    taskbar::apply(&w);
+                }
+            }
             if let tauri::WindowEvent::Destroyed = event {
                 if window.label() == "main" {
                     store::flush();
@@ -149,6 +155,8 @@ pub fn run() {
             commands::share_create,
             commands::thumbar_icons,
             commands::thumbar_state,
+            updater::update_check,
+            updater::update_install,
             commands::yt_interpreter,
             web::web_reply,
             web::web_reply_bytes,

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Database, FolderOpen, Gamepad2, Heart, HardDrive, Info, Keyboard, Music4, Play, Search, SlidersHorizontal, Trash2, User, MonitorPlay as Youtube } from "lucide-react";
+import { Database, FolderOpen, Gamepad2, Heart, HardDrive, Info, Keyboard, Music4, Play, Search, SlidersHorizontal, Trash2, User, MonitorPlay as Youtube, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { GlintMark } from "../components/Logo";
@@ -14,6 +14,7 @@ import { forgetLyricsCache } from "../lib/lyrics";
 import { syncLikedDownloads } from "../lib/downloads";
 import { media } from "../lib/media";
 import { askConfirm } from "../components/ConfirmDialog";
+import { checkForUpdates } from "../components/UpdateDialog";
 
 type Section = "profile" | "playback" | "sound" | "shortcuts" | "youtube" | "discord" | "storage" | "about";
 const NAV: { group: string; items: { id: Section; label: string; icon: ReactNode; keywords: string }[] }[] = [
@@ -487,7 +488,13 @@ function StorageSection() {
 
 function AboutSection() {
   const [info, setInfo] = useState<{ version: string; runtime: string; webview: string; data: string } | null>(null);
+  const [checking, setChecking] = useState<"idle" | "busy" | "latest">("idle");
   useEffect(() => void window.glint?.appInfo().then(setInfo), []);
+  const check = async () => {
+    setChecking("busy");
+    const update = await checkForUpdates(true);
+    setChecking(update ? "idle" : "latest");
+  };
   return (
     <>
       <div className="relative mb-6 overflow-hidden rounded-3xl bg-white/[0.035] p-7 ring-1 ring-inset ring-white/[0.05]">
@@ -505,6 +512,11 @@ function AboutSection() {
         </div>
         <p className="mt-10 max-w-md text-sm text-white/55">Every song, one app: YouTube Music, SoundCloud and your own files, lyrics, 3D audio and friends listening along.</p>
         <div className="mt-5 flex flex-wrap gap-2">
+          <Small onClick={check}>
+            <span className="inline-flex items-center gap-2">
+              <RefreshCw className={checking === "busy" ? "size-4 animate-spin" : "size-4"} /> {checking === "latest" ? "You're up to date" : "Check for updates"}
+            </span>
+          </Small>
           <Small onClick={() => window.glint?.openDataFolder()}>
             <span className="inline-flex items-center gap-2">
               <FolderOpen className="size-4" /> Data folder

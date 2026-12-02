@@ -1,0 +1,241 @@
+import { useEffect, useMemo, useState } from "react";
+import clsx from "clsx";
+import { ListMusic, Pencil } from "lucide-react";
+import { Cover } from "../components/Cover";
+import { useLibrary, useTrackIndex } from "../lib/library";
+import { playTracks, usePlayer } from "../lib/player";
+import { go, useSettings } from "../lib/settings";
+import { openRef } from "../lib/collections";
+import { media } from "../lib/media";
+import { fmtTime, type Track } from "../lib/types";
+
+const MONTH = 30 * 24 * 3600_000;
+
+function ago(at: number) {
+  const m = Math.max(1, Math.round((Date.now() - at) / 60_000));
+  if (m < 60) return `${m} minute${m === 1 ? "" : "s"}`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} hour${h === 1 ? "" : "s"}`;
+  const d = Math.round(h / 24);
+  return `${d} day${d === 1 ? "" : "s"}`;
+}
+
+function listened(secs: number) {
+  const m = Math.round(secs / 60);
+  if (m < 60) return `${m} Min`;
+  return `${Math.floor(m / 60)}H ${m % 60} Min`;
+}
+
+const artistKey = (t: Track) => t.artistId ?? t.artist.split(/\s*,\s*/)[0].toLowerCase();
+
+function Card({ title, sub, right, children, className }: { title: string; sub?: string; right?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={clsx("rounded-2xl bg-white/[0.04] p-5 ring-1 ring-inset ring-white/[0.05]", className)}>
+      <div className="mb-4 flex items-baseline justify-between gap-4">
+        <h2 className="text-[19px] font-bold tracking-[-0.02em]">
+          {title} {sub && <span className="ml-1 text-sm font-semibold text-white/40">{sub}</span>}
+        </h2>
+        {right && <span className="text-[19px] font-bold tracking-[-0.02em]">{right}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function NowPlayingCard() {
+  const t = usePlayer((s) => s.current());
+  const playing = usePlayer((s) => s.playing);
+  const time = usePlayer((s) => s.time);
+  const duration = usePlayer((s) => s.duration);
+  if (!t) return null;
+  return (
+    <section className="flex items-center gap-4 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-inset ring-white/[0.05]">
+      <Cover src={t.cover} seed={t.album || t.title} className="size-16 shrink-0" rounded="rounded-lg" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="truncate font-semibold">{t.title}</p>
+          <span className="shrink-0 text-xs text-white/45">{playing ? "Playing" : "Paused"}</span>
+        </div>
+        <p className="truncate text-sm text-white/55">{t.artist}</p>
+        {t.kind !== "radio" && (
+          <div className="mt-2 flex items-center gap-3 text-[11px] tabular-nums text-white/55">
+            <span>{fmtTime(time)}</span>
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
+              <div className="h-full rounded-full bg-white" style={{ width: `${duration ? (time / duration) * 100 : 0}%` }} />
+            </div>
+            <span>{fmtTime(duration)}</span>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function Profile() {
+  const name = useSettings((s) => s.profileName) || "You";
+  const avatar = useSettings((s) => s.profileAvatar);
+  const plays = useLibrary((s) => s.plays);
+  const counts = useLibrary((s) => s.counts);
+  const history = useLibrary((s) => s.history);
+  const playlists = useLibrary((s) => s.playlists);
+  const saved = useLibrary((s) => s.saved);
+  const byId = useTrackIndex();
+  const [discord, setDiscord] = useState<string | null>(null);
+  useEffect(() => void window.glint?.discord?.status().then((s) => setDiscord(s.state === "connected" ? (s.user ?? null) : null)), []);
+
+  const stats = useMemo(() => {
+    const since = Date.now() - MONTH;
+    const month = (plays ?? []).filter((p) => p.at >= since);
+    const monthly = month.length >= 5;
+    const tally = new Map<string, number>();
+    if (monthly) for (const p of month) tally.set(p.id, (tally.get(p.id) ?? 0) + 1);
+    else for (const [id, n] of Object.entries(counts)) tally.set(id, n);
+    const ranked = [...tally.entries()].map(([id, n]) => ({ t: byId.get(id), n })).filter((x): x is { t: Track; n: number } => !!x.t).sort((a, b) => b.n - a.n);
+    const artists = new Map<string, { name: string; cover: string | null; id?: string; n: number }>();
+    for (const { t, n } of ranked) {
+      const k = artistKey(t);
+      const a = artists.get(k);
+      if (a) a.n += n;
+      else artists.set(k, { name: t.artist.split(/\s*,\s*/)[0], cover: t.cover, id: t.artistId, n });
+    }
+    const secs = monthly ? month.reduce((s, p) => s + (p.secs || byId.get(p.id)?.duration || 0), 0) : ranked.reduce((s, { t, n }) => s + (t.duration || 0) * n, 0);
+    return { monthly, tracks: ranked.slice(0, 5).map((x) => x.t), artists: [...artists.values()].sort((a, b) => b.n - a.n).slice(0, 5), secs };
+  }, [plays, counts, byId]);
+
+  const recent = useMemo(() => history.slice(0, 5).map((h) => ({ t: byId.get(h.id), at: h.at })).filter((x): x is { t: Track; at: number } => !!x.t), [history, byId]);
+  const period = stats.monthly ? "Month" : "All time";
+
+  return (
+    <div className="h-full overflow-y-auto px-10 pb-16 pt-24">
+      <div className="mx-auto max-w-5xl">
+        <header className="mb-8 flex items-start justify-between gap-6">
+          <div className="flex items-center gap-5">
+            <div className="relative shrink-0">
+              {avatar ? (
+                <img src={media(avatar)} alt="" className="size-24 rounded-2xl object-cover" />
+              ) : (
+                <span className="grid size-24 place-items-center rounded-2xl bg-white/15 text-4xl font-bold">{name.slice(0, 1).toUpperCase()}</span>
+              )}
+              <span className="absolute -bottom-1 -right-1 size-5 rounded-full border-[3px] border-bg bg-emerald-400" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="truncate text-[44px] font-bold leading-none tracking-[-0.04em]">{name}</h1>
+              <p className="mt-2 text-[15px] text-white/50">{listened(stats.secs)} listened{stats.monthly ? " this month" : ""}</p>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            {discord && (
+              <span className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-3.5 text-sm font-semibold">
+                <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
+                  <path d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.3 15.3 0 0 0-5.4 0L8.8 4a16.6 16.6 0 0 0-4.1 1.3C2.1 9.2 1.4 13 1.7 16.7a16.7 16.7 0 0 0 5 2.5l1.1-1.7-1.7-.8.4-.3a11.9 11.9 0 0 0 11 0l.4.3-1.7.8 1.1 1.7a16.6 16.6 0 0 0 5-2.5c.4-4.3-.7-8-2.9-11.4ZM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z" />
+                </svg>
+                @{discord}
+              </span>
+            )}
+            <button onClick={() => go({ page: "settings" })} className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-3.5 text-sm font-semibold transition hover:bg-white/[0.14]">
+              <Pencil className="size-4" /> Edit profile
+            </button>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-2 items-start gap-4">
+          <div className="space-y-4">
+            <NowPlayingCard />
+            <Card title="Top tracks" sub={period} right={listened(stats.secs)}>
+              {stats.tracks.length ? (
+                <ol className="space-y-1">
+                  {stats.tracks.map((t, i) => (
+                    <li key={t.id}>
+                      <button onDoubleClick={() => playTracks(stats.tracks, i)} onClick={() => playTracks(stats.tracks, i)} className="flex w-full items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]">
+                        <span className="w-5 text-center text-sm font-semibold text-white/50">{i + 1}</span>
+                        <Cover src={t.cover} seed={t.album || t.title} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold">{t.title}</span>
+                          <span className="block truncate text-sm text-white/50">{t.artist}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-sm text-white/45">Play some songs and they show up here.</p>
+              )}
+            </Card>
+            {saved.length > 0 && (
+              <Card title="Saved releases">
+                <div className="grid grid-cols-4 gap-3">
+                  {saved.slice(0, 8).map((r) => (
+                    <button key={r.id} onClick={() => openRef(r)} title={r.title} className="group">
+                      <Cover src={r.cover} seed={r.title} className="aspect-square w-full transition group-hover:brightness-110" rounded={r.type === "artist" ? "rounded-full" : "rounded-lg"} />
+                    </button>
+                  ))}
+                </div>
+              </Card>
+            )}
+          </div>
+
+          <div className="space-y-4">
+            {recent.length > 0 && (
+              <Card title="Recent">
+                <div className="space-y-1">
+                  {recent.map(({ t, at }, i) => (
+                    <button key={t.id} onClick={() => playTracks(recent.map((x) => x.t), i)} className="flex w-full items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]">
+                      <Cover src={t.cover} seed={t.album || t.title} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold">{t.title}</span>
+                        <span className="block truncate text-sm text-white/50">{t.artist}</span>
+                      </span>
+                      <span className="shrink-0 text-sm text-white/45">{ago(at)}</span>
+                    </button>
+                  ))}
+                </div>
+              </Card>
+            )}
+            <Card title="Top artists" sub={period}>
+              {stats.artists.length ? (
+                <div className="flex flex-wrap gap-2">
+                  {stats.artists.map((a, i) => (
+                    <button
+                      key={a.name}
+                      onClick={() => a.id && go({ page: "item", id: a.id })}
+                      className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-3 pr-1 ring-1 ring-inset ring-white/[0.06] transition hover:bg-white/[0.1]"
+                    >
+                      <span className="text-sm font-bold text-white/50">{i + 1}</span>
+                      <Cover src={a.cover} seed={a.name} className="size-7" rounded="rounded-full" mark={false} />
+                      <span className="pr-2 text-sm font-semibold">{a.name}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-white/45">Your most played artists show up here.</p>
+              )}
+            </Card>
+            <Card title="Playlists">
+              {playlists.length ? (
+                <div className="space-y-1">
+                  {playlists.slice(0, 4).map((p) => (
+                    <button key={p.id} onClick={() => go({ page: "playlist", id: p.id })} className="flex w-full items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]">
+                      {p.cover ? (
+                        <Cover src={p.cover} seed={p.name} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
+                      ) : (
+                        <span className="grid size-11 shrink-0 place-items-center rounded-md bg-white/[0.08]">
+                          <ListMusic className="size-5 text-white/60" />
+                        </span>
+                      )}
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold">{p.name}</span>
+                        <span className="block text-sm text-white/50">{p.trackIds.length} songs</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-white/45">Your playlists show up here.</p>
+              )}
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

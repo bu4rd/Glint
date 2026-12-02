@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CollectionRef } from "./library";
 
-export type Page = "home" | "search" | "library" | "liked" | "recent" | "local" | "discover" | "radio" | "settings";
+export type Page = "home" | "search" | "library" | "liked" | "recent" | "local" | "discover" | "radio" | "settings" | "profile";
 
 export type Route =
   | { page: Page }

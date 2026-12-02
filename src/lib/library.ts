@@ -34,6 +34,7 @@ interface LibraryState {
   history: { id: string; at: number }[];
 
   counts: Record<string, number>;
+  plays: { id: string; at: number; secs: number }[];
 
   recent: CollectionRef[];
 
@@ -73,6 +74,7 @@ export const useLibrary = create<LibraryState>()(
       remote: {},
       history: [],
       counts: {},
+      plays: [],
       recent: [],
       saved: [],
       importing: null,
@@ -80,6 +82,7 @@ export const useLibrary = create<LibraryState>()(
         set((s) => ({
           history: [{ id: t.id, at: Date.now() }, ...s.history.filter((h) => h.id !== t.id)].slice(0, 300),
           counts: { ...s.counts, [t.id]: (s.counts[t.id] ?? 0) + 1 },
+          plays: [{ id: t.id, at: Date.now(), secs: Math.round(t.duration || 0) }, ...(s.plays ?? [])].slice(0, 5000),
           remote: remember(s.remote, [t], true),
         })),
       touch: (c) => set((s) => ({ recent: [{ ...c, at: Date.now() }, ...s.recent.filter((r) => r.id !== c.id)].slice(0, 40) })),
@@ -130,7 +133,7 @@ export const useLibrary = create<LibraryState>()(
       name: "glint-library",
       partialize: (s) => ({
         tracks: s.tracks.filter((t) => !t.ephemeral), playlists: s.playlists, liked: s.liked, remote: s.remote,
-        history: s.history, counts: s.counts, recent: s.recent, saved: s.saved,
+        history: s.history, counts: s.counts, plays: s.plays, recent: s.recent, saved: s.saved,
       }),
     },
   ),

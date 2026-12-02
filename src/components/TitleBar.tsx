@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { Logo } from "./Logo";
 import { SearchBox } from "./SearchBox";
 import { useSettings, type Page } from "../lib/settings";
+import { media } from "../lib/media";
 
 const NAV: { page: Page; label: string }[] = [
   { page: "home", label: "Home" },
@@ -77,6 +78,7 @@ export function TitleBar() {
         >
           <Settings2 className="size-[18px]" />
         </button>
+        <ProfileButton active={route.page === "profile"} onClick={() => go({ page: "profile" })} />
         <div className="ml-2 flex items-center">
           <WinBtn label="Minimize" onClick={() => window.glint?.minimize()}>
             <Minus className="size-4" />
@@ -105,6 +107,16 @@ export function Switch({ on, onChange }: { on: boolean; onChange(v: boolean): vo
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className={clsx("relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition", on ? "bg-white" : "bg-white/15")}>
       <span className={clsx("absolute top-0.5 size-4 rounded-full transition-all", on ? "left-[18px] bg-black" : "left-0.5 bg-white/80")} />
+    </button>
+  );
+}
+
+function ProfileButton({ active, onClick }: { active: boolean; onClick(): void }) {
+  const name = useSettings((s) => s.profileName) || "You";
+  const avatar = useSettings((s) => s.profileAvatar);
+  return (
+    <button onClick={onClick} aria-label="Your profile" title="Your profile" className={clsx("ml-1 rounded-full ring-2 transition", active ? "ring-white" : "ring-transparent hover:ring-white/30")}>
+      {avatar ? <img src={media(avatar)} alt="" className="size-8 rounded-full object-cover" /> : <span className="grid size-8 place-items-center rounded-full bg-white/15 text-sm font-bold">{name.slice(0, 1).toUpperCase()}</span>}
     </button>
   );
 }

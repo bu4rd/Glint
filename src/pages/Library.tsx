@@ -5,11 +5,12 @@ import { Bookmark, BookmarkCheck, Clock3, ExternalLink, FolderPlus, Heart, HardD
 import { useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { Cover } from "../components/Cover";
+import { CardPlayButton } from "../components/Shelf";
 import { TrackList } from "../components/TrackList";
 import { groupAlbums, importMusic, useLibrary, useTrackIndex } from "../lib/library";
 import { playTracks, toggle, usePlayer } from "../lib/player";
 import { useSettings } from "../lib/settings";
-import { openRef, tracksOf, type Ref } from "../lib/collections";
+import { openRef, playRef, tracksOf, warmRef, type Ref } from "../lib/collections";
 import { hiRes, sourceLabel, useQuery } from "../lib/sources";
 import { fmtLong, plural, type Track } from "../lib/types";
 import { askConfirm } from "../components/ConfirmDialog";
@@ -180,48 +181,60 @@ function Art({ item, className, rounded = "rounded-2xl", big }: { item: Item; cl
 function Cards({ items, view, sel, onSelect }: { items: Item[]; view: "grid" | "list"; sel?: string; onSelect(k: string): void }) {
   const go = useSettings((s) => s.go);
   const open = (i: Item) => (i.key === "liked" ? go({ page: "liked" }) : i.key === "recent" ? go({ page: "recent" }) : i.key === "local" ? go({ page: "local" }) : i.ref && openRef(i.ref));
-  if (view === "list")
-    return (
-      <div className="flex flex-col gap-1">
-        {items.map((i) => (
-          <button key={i.key} onClick={() => onSelect(i.key)} onDoubleClick={() => open(i)}
-          onContextMenu={(e) => i.ref?.source === "glint" && openMenu(e, playlistMenu(i.ref.id, i.tracks ?? []))} className={clsx("flex items-center gap-4 rounded-xl p-2 pr-4 text-left transition", sel === i.key ? "bg-white/[0.08]" : "hover:bg-white/[0.04]")}>
-            <Art item={i} className="size-12 shrink-0" rounded="rounded-lg" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{i.title}</p>
-              <p className="truncate text-xs text-muted">{i.sub}</p>
-            </div>
-          </button>
-        ))}
-      </div>
-    );
+  const list = view === "list";
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
-      {items.map((i) => (
-        <button
-          key={i.key}
-          onClick={() => onSelect(i.key)}
-          onDoubleClick={() => open(i)}
-          onContextMenu={(e) => i.ref?.source === "glint" && openMenu(e, playlistMenu(i.ref.id, i.tracks ?? []))}
-          aria-pressed={sel === i.key}
-          className="group relative h-[150px] overflow-hidden rounded-2xl text-left"
-        >
-          {i.tile ? (
-            <Art item={i} className="absolute inset-0 size-full" rounded="" />
-          ) : (
-            <>
-              <Cover src={i.cover} seed={i.title} className="absolute inset-0 size-full scale-110 blur-[2px] transition duration-500 group-hover:scale-125" rounded="" mark={false} />
-              <Cover src={i.cover} seed={i.title} className="absolute right-3 top-3 size-[88px] shadow-xl shadow-black/50" rounded={i.type === "artist" ? "rounded-full" : "rounded-lg"} />
-            </>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10" />
-          <div className="absolute inset-x-3.5 bottom-3">
-            <p className="truncate text-[19px] font-bold tracking-tight">{i.title}</p>
-            <p className="truncate text-xs text-white/60">{i.sub}</p>
+    <div className={list ? "flex flex-col gap-1" : "grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3"}>
+      {items.map((i) => {
+        const canPlay = i.tracks ? i.tracks.length > 0 : !!i.ref;
+        const selected = sel === i.key;
+        return (
+          <div key={i.key} className="group relative min-w-0" onMouseEnter={() => i.ref && warmRef(i.ref)}>
+            <button
+              onClick={() => onSelect(i.key)}
+              onDoubleClick={() => open(i)}
+              onContextMenu={(e) => i.ref?.source === "glint" && openMenu(e, playlistMenu(i.ref.id, i.tracks ?? []))}
+              aria-pressed={selected}
+              className={clsx(
+                "w-full cursor-pointer text-left",
+                list ? "focus-ring flex items-center gap-4 rounded-xl p-2 transition" : "relative block h-[150px] overflow-hidden rounded-2xl",
+                list && (canPlay ? "pr-16" : "pr-4"),
+                list && (selected ? "bg-white/[0.08]" : "group-hover:bg-white/[0.04]"),
+              )}
+            >
+              {list ? (
+                <>
+                  <Art item={i} className="size-12 shrink-0" rounded="rounded-lg" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{i.title}</p>
+                    <p className="truncate text-xs text-muted">{i.sub}</p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {i.tile ? (
+                    <Art item={i} className="absolute inset-0 size-full" rounded="" />
+                  ) : (
+                    <>
+                      <Cover src={i.cover} seed={i.title} className="absolute inset-0 size-full scale-110 blur-[2px] transition duration-500 group-hover:scale-125" rounded="" mark={false} />
+                      <Cover src={i.cover} seed={i.title} className="absolute right-3 top-3 size-[88px] shadow-xl shadow-black/50" rounded={i.type === "artist" ? "rounded-full" : "rounded-lg"} />
+                    </>
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10" />
+                  <div className={clsx("absolute bottom-3 left-3.5", canPlay ? "right-16" : "right-3.5")}>
+                    <p className="truncate text-[19px] font-bold tracking-tight">{i.title}</p>
+                    <p className="truncate text-xs text-white/60">{i.sub}</p>
+                  </div>
+                  <span aria-hidden="true" className={clsx("pointer-events-none absolute inset-0 rounded-[inherit] transition-shadow", selected ? "inset-ring-2 inset-ring-white" : "inset-ring-1 inset-ring-white/[0.08] group-hover:inset-ring-white/25 group-focus-within:inset-ring-white/60")} />
+                </>
+              )}
+            </button>
+            {canPlay && (
+              <CardPlayButton title={i.title} className={list ? "bottom-2.5 right-2" : "bottom-3 right-3"}
+                onPlay={() => i.tracks ? playTracks(i.tracks, 0, { shuffle: false }) : i.ref && playRef(i.ref)} />
+            )}
           </div>
-          <span aria-hidden="true" className={clsx("pointer-events-none absolute inset-0 rounded-[inherit] transition-shadow", sel === i.key ? "inset-ring-2 inset-ring-white" : "inset-ring-1 inset-ring-white/[0.08] group-hover:inset-ring-white/25 group-focus-visible:inset-ring-white/60")} />
-        </button>
-      ))}
+        );
+      })}
     </div>
   );
 }

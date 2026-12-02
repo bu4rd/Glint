@@ -51,11 +51,32 @@ export function Explicit() {
   return <span className="mr-1 inline-grid size-3.5 shrink-0 place-items-center rounded-[3px] bg-white/25 text-[9px] font-bold leading-none text-black">E</span>;
 }
 
+export function CardPlayButton({ title, onPlay, className, playing, active }: { title: string; onPlay(): void | Promise<void>; className: string; playing?: boolean; active?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={`${playing ? "Pause" : "Play"} ${title}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        void onPlay()?.catch(() => usePlayer.setState({ error: `Couldn't play ${title}.` }));
+      }}
+      onDoubleClick={(e) => e.stopPropagation()}
+      className={clsx(
+        "focus-ring absolute grid size-11 cursor-pointer place-items-center rounded-full bg-white text-black shadow-xl shadow-black/50 transition hover:scale-105 motion-reduce:transition-none",
+        !active && "pointer-events-none translate-y-1 opacity-0 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:translate-y-0 focus-visible:opacity-100",
+        className,
+      )}
+    >
+      {playing ? <Pause className="size-4 fill-black" /> : <Play className="ml-0.5 size-4 fill-black" />}
+    </button>
+  );
+}
+
 export function MediaCard({
   cover, seed, title, sub, explicit, round, active, onOpen, onPlay, icon, onHover,
 }: {
   cover: string | null; seed: string; title: string; sub: string; explicit?: boolean; round?: boolean; active?: boolean;
-  onOpen(): void; onPlay?(): void; icon?: ReactNode; onHover?(): void;
+  onOpen(): void; onPlay?(): void | Promise<void>; icon?: ReactNode; onHover?(): void;
 }) {
   const playing = usePlayer((s) => s.playing);
   return (
@@ -63,20 +84,7 @@ export function MediaCard({
       <div className="relative">
         {icon ?? <Cover src={cover} seed={seed} className="aspect-square w-full" rounded={round ? "rounded-full" : "rounded-lg"} />}
         {onPlay && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              if (active) toggle();
-              else onPlay();
-            }}
-            aria-label={active && playing ? "Pause" : "Play"}
-            className={clsx(
-              "absolute bottom-2 right-2 grid size-11 place-items-center rounded-full bg-white text-black shadow-xl shadow-black/50 transition hover:scale-105",
-              active ? "opacity-100" : "translate-y-1 opacity-0 group-hover:translate-y-0 group-hover:opacity-100",
-            )}
-          >
-            {active && playing ? <Pause className="size-4 fill-black" /> : <Play className="ml-0.5 size-4 fill-black" />}
-          </button>
+          <CardPlayButton title={title} onPlay={() => active ? toggle() : onPlay()} className="bottom-2 right-2" active={active} playing={active && playing} />
         )}
       </div>
       <p className={clsx("mt-2.5 truncate text-[15px] font-semibold", round && "text-center")}>{title}</p>

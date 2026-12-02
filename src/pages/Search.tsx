@@ -93,7 +93,7 @@ export function Search() {
             {show("artists") && r.artists.length > 0 && (
               <Shelf title="Artists">
                 {r.artists.map((a) => (
-                  <MediaCard key={a.id} cover={a.cover} seed={a.title} title={a.title} sub="Artist" round onOpen={() => openRef(refOf(a))} onHover={() => warmRef(a)} />
+                  <MediaCard key={a.id} cover={a.cover} seed={a.title} title={a.title} sub="Artist" round onOpen={() => openRef(refOf(a))} onHover={() => warmRef(a)} onPlay={() => playRef(refOf(a))} />
                 ))}
               </Shelf>
             )}

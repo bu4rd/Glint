@@ -127,7 +127,7 @@ export function HomeMore() {
           <Shelf title="Your top" accent="artists">
             {topArtists.map((a) => {
               const ref = { id: a.id, source: a.source, type: "artist" as const, title: a.name, sub: "Artist", cover: a.cover };
-              return <MediaCard key={a.id} cover={a.cover} seed={a.name} title={a.name} sub={`${a.plays} plays`} round onOpen={() => go({ page: "item", id: a.id, ref })} onHover={() => warmRef(ref)} />;
+              return <MediaCard key={a.id} cover={a.cover} seed={a.name} title={a.name} sub={`${a.plays} plays`} round onOpen={() => go({ page: "item", id: a.id, ref })} onPlay={() => playRef(ref)} onHover={() => warmRef(ref)} />;
             })}
           </Shelf>
       )}

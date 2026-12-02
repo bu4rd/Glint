@@ -1,0 +1,127 @@
+use crate::error::{Error, Result};
+use crate::http::client;
+use serde::Serialize;
+use serde_json::Value;
+use std::time::Duration;
+use tauri::{AppHandle, Emitter};
+
+const LATEST: &str = "https://api.github.com/repos/bytezlol/Glint/releases/latest";
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Update {
+    version: String,
+    current: String,
+    notes: String,
+    date: Option<String>,
+    url: String,
+    size: u64,
+}
+
+#[derive(Clone, Serialize)]
+struct Progress {
+    done: u64,
+    total: u64,
+}
+
+fn parse(v: &str) -> Vec<u64> {
+    v.trim_start_matches('v').split(['.', '-']).take(3).map(|p| p.parse().unwrap_or(0)).collect()
+}
+
+fn newer(latest: &str, current: &str) -> bool {
+    parse(latest) > parse(current)
+}
+
+async fn latest() -> Result<Value> {
+    let res = client().get(LATEST).header("accept", "application/vnd.github+json").timeout(Duration::from_secs(15)).send().await?;
+    if !res.status().is_success() {
+        return Err(Error::msg(format!("GitHub answered HTTP {}", res.status().as_u16())));
+    }
+    Ok(res.json().await?)
+}
+
+#[tauri::command]
+pub async fn update_check(app: AppHandle) -> Result<Option<Update>> {
+    let current = app.package_info().version.to_string();
+    let release = latest().await?;
+    let tag = release["tag_name"].as_str().unwrap_or_default();
+    if release["draft"] == true || release["prerelease"] == true || !newer(tag, &current) {
+        return Ok(None);
+    }
+    let asset = crate::json::arr(&release["assets"])
+        .iter()
+        .find(|a| a["name"].as_str().is_some_and(|n| n.ends_with("-setup.exe")))
+        .ok_or_else(|| Error::msg("The new version has no installer yet."))?;
+    let notes = release["body"].as_str().unwrap_or_default();
+    let notes = notes.split("**Download**").next().unwrap_or(notes).trim().to_owned();
+    Ok(Some(Update {
+        version: tag.trim_start_matches('v').to_owned(),
+        current,
+        notes,
+        date: release["published_at"].as_str().map(str::to_owned),
+        url: asset["browser_download_url"].as_str().unwrap_or_default().to_owned(),
+        size: asset["size"].as_u64().unwrap_or(0),
+    }))
+}
+
+#[tauri::command]
+pub async fn update_install(app: AppHandle, url: String) -> Result<()> {
+    let parsed = url::Url::parse(&url).map_err(|_| Error::msg("bad download link"))?;
+    let trusted = parsed.scheme() == "https"
+        && parsed.host_str() == Some("github.com")
+        && parsed.path().starts_with("/bytezlol/Glint/releases/download/")
+        && parsed.path().ends_with("-setup.exe");
+    if !trusted {
+        return Err(Error::msg("Updates only come from Glint's GitHub releases."));
+    }
+    let mut res = client().get(parsed).send().await?.error_for_status()?;
+    let total = res.content_length().unwrap_or(0);
+    let mut bytes = Vec::with_capacity(total as usize);
+    let mut last = 0;
+    while let Some(chunk) = res.chunk().await? {
+        bytes.extend_from_slice(&chunk);
+        let done = bytes.len() as u64;
+        if done - last > 256 * 1024 || done == total {
+            last = done;
+            let _ = app.emit("update:progress", Progress { done, total });
+        }
+    }
+    if bytes.len() < 1_000_000 || !bytes.starts_with(b"MZ") {
+        return Err(Error::msg("The download looks broken. Try again later."));
+    }
+    let installer = std::env::temp_dir().join("glint-update-setup.exe");
+    std::fs::write(&installer, &bytes)?;
+    let exe = std::env::current_exe()?;
+    launch(&installer, &exe)?;
+    app.exit(0);
+    Ok(())
+}
+
+#[cfg(windows)]
+fn launch(installer: &std::path::Path, exe: &std::path::Path) -> Result<()> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let q = |p: &std::path::Path| p.to_string_lossy().replace('\'', "''");
+    let script =
+        format!("Start-Sleep -Milliseconds 800; Start-Process -FilePath '{}' -ArgumentList '/P' -Wait; Start-Process -FilePath '{}'", q(installer), q(exe));
+    std::process::Command::new("powershell").args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script]).creation_flags(CREATE_NO_WINDOW).spawn()?;
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn launch(_installer: &std::path::Path, _exe: &std::path::Path) -> Result<()> {
+    Err(Error::msg("Updating is only supported on Windows."))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::newer;
+
+    #[test]
+    fn versions() {
+        assert!(newer("v1.1.0", "1.0.0"));
+        assert!(newer("v1.0.10", "1.0.9"));
+        assert!(!newer("v1.0.0", "1.0.0"));
+        assert!(!newer("v0.9.0", "1.0.0"));
+    }
+}

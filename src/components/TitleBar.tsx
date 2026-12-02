@@ -1,0 +1,112 @@
+import { motion } from "framer-motion";
+import { ChevronLeft, Copy, Minus, Settings2, Square, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import clsx from "clsx";
+import { Logo } from "./Logo";
+import { SearchBox } from "./SearchBox";
+import { useSettings, type Page } from "../lib/settings";
+
+const NAV: { page: Page; label: string }[] = [
+  { page: "home", label: "Home" },
+  { page: "search", label: "Search" },
+  { page: "library", label: "Library" },
+  { page: "discover", label: "Discover" },
+  { page: "radio", label: "Radio" },
+];
+
+/** Logo, page tabs in the middle, search + settings + window buttons on the right. Drag anywhere else. */
+export function TitleBar() {
+  const route = useSettings((s) => s.route);
+  const canBack = useSettings((s) => s.back.length > 0);
+  const goBack = useSettings((s) => s.goBack);
+  const goForward = useSettings((s) => s.goForward);
+  const go = useSettings((s) => s.go);
+  const [maxed, setMaxed] = useState(false);
+  useEffect(() => window.glint?.onMaximized(setMaxed), []);
+
+  useEffect(() => {
+    // mouse back / forward buttons and Alt+←/→
+    const onMouse = (e: MouseEvent) => {
+      if (e.button === 3) goBack();
+      if (e.button === 4) goForward();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey) return;
+      if (e.key === "ArrowLeft") goBack();
+      if (e.key === "ArrowRight") goForward();
+    };
+    window.addEventListener("mouseup", onMouse);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("mouseup", onMouse);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [goBack, goForward]);
+
+  // which tab is lit: detail pages belong to Library
+  const tab: Page = route.page === "item" || route.page === "album" || route.page === "playlist" || ["liked", "recent", "local"].includes(route.page) ? "library" : (route.page as Page);
+  const showSearch = route.page !== "home" && route.page !== "search";
+
+  return (
+    <header className="drag relative z-40 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-5" onDoubleClick={(e) => e.target === e.currentTarget && window.glint?.toggleMaximize()}>
+      <div className="no-drag flex w-fit items-center gap-1">
+        <button onClick={() => go({ page: "home" })} className="focus-ring rounded-lg p-1">
+          <Logo />
+        </button>
+        {canBack && route.page !== "home" && (
+          <button onClick={goBack} aria-label="Back" title="Back (Alt+←)" className="ml-2 grid size-8 place-items-center rounded-lg text-white/60 transition hover:bg-white/[0.08] hover:text-white">
+            <ChevronLeft className="size-5" />
+          </button>
+        )}
+      </div>
+
+      <nav className="no-drag flex items-center gap-1">
+        {NAV.map((n) => (
+          <button key={n.page} onClick={() => go({ page: n.page })} className={clsx("focus-ring relative h-9 rounded-xl px-4 text-sm font-medium transition-colors", tab === n.page ? "text-white" : "text-white/55 hover:text-white/90")}>
+            {tab === n.page && <motion.span layoutId="nav-pill" transition={{ type: "spring", bounce: 0.18, duration: 0.45 }} className="absolute inset-0 rounded-xl bg-white/[0.09] ring-1 ring-inset ring-white/[0.1]" />}
+            <span className="relative">{n.label}</span>
+          </button>
+        ))}
+      </nav>
+
+      <div className="no-drag flex items-center justify-end gap-1">
+        {showSearch && <SearchBox />}
+        <button
+          onClick={() => go({ page: "settings" })}
+          aria-label="Settings"
+          title="Settings"
+          className={clsx("ml-1 grid size-9 place-items-center rounded-xl transition hover:bg-white/[0.07] hover:text-white", route.page === "settings" ? "text-white" : "text-white/70")}
+        >
+          <Settings2 className="size-[18px]" />
+        </button>
+        <div className="ml-2 flex items-center">
+          <WinBtn label="Minimize" onClick={() => window.glint?.minimize()}>
+            <Minus className="size-4" />
+          </WinBtn>
+          <WinBtn label={maxed ? "Restore" : "Maximize"} onClick={() => window.glint?.toggleMaximize()}>
+            {maxed ? <Copy className="size-3.5 -scale-x-100" /> : <Square className="size-3.5" />}
+          </WinBtn>
+          <WinBtn label="Close" danger onClick={() => window.glint?.close()}>
+            <X className="size-4" />
+          </WinBtn>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function WinBtn({ label, onClick, danger, children }: { label: string; onClick(): void; danger?: boolean; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} aria-label={label} title={label} className={clsx("grid size-9 place-items-center rounded-lg text-white/60 transition hover:text-white", danger ? "hover:bg-red-500/80" : "hover:bg-white/[0.07]")}>
+      {children}
+    </button>
+  );
+}
+
+export function Switch({ on, onChange }: { on: boolean; onChange(v: boolean): void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className={clsx("relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition", on ? "bg-white" : "bg-white/15")}>
+      <span className={clsx("absolute top-0.5 size-4 rounded-full transition-all", on ? "left-[18px] bg-black" : "left-0.5 bg-white/80")} />
+    </button>
+  );
+}

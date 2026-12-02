@@ -1,0 +1,89 @@
+import { Disc3, FolderOpen, Heart, HeartOff, Link2, ListEnd, ListMinus, ListPlus, Palette, Play, Plus, Radio, Share2, Shuffle, Trash2, User, Code2 } from "lucide-react";
+import type { MenuItem } from "../components/ContextMenu";
+import { editPlaylist } from "../components/PlaylistEditor";
+import { useLibrary } from "./library";
+import { addToQueue, playNext, playSong, playTracks } from "./player";
+import { go } from "./settings";
+import { sharePlaylist, shareTrack, useShareDialog } from "./share";
+import type { Track } from "./types";
+
+const streamed = (t: Track) => t.kind === "youtube" || t.kind === "soundcloud";
+
+/** Right-click on a song (rows, tiles, the player bar). In a playlist: also "Remove from this playlist". */
+export function trackMenu(t: Track, ctx: { playlistId?: string } = {}): MenuItem[] {
+  const lib = useLibrary.getState();
+  const liked = lib.liked.includes(t.id);
+  const artists = (t.artists?.length ? t.artists : [{ id: t.artistId ?? null, name: t.artist }]).filter((a) => a.id);
+  const items: MenuItem[] = [
+    {
+      label: "Add to playlist",
+      icon: <Plus />,
+      hint: "P",
+      sub: [
+        { label: "New playlist", icon: <Plus />, run: () => go({ page: "playlist", id: lib.createPlaylist(t.title, [t]) }) },
+        ...(lib.playlists.length ? [{ divider: true } as MenuItem] : []),
+        ...lib.playlists.map((p) => ({ label: p.name, run: () => lib.addToPlaylist(p.id, [t]) })),
+      ],
+    },
+  ];
+  if (ctx.playlistId) items.push({ label: "Remove from this playlist", icon: <ListMinus />, run: () => lib.removeFromPlaylist(ctx.playlistId!, t.id) });
+  if (t.kind !== "radio") items.push({ label: liked ? "Remove from Liked songs" : "Save to Liked songs", icon: liked ? <HeartOff /> : <Heart />, hint: "L", run: () => lib.toggleLike(t) });
+  items.push({ label: "Add to queue", icon: <ListEnd />, hint: "Q", run: () => addToQueue(t) }, { label: "Play next", icon: <ListPlus />, run: () => playNext(t) }, { divider: true });
+  if (streamed(t)) items.push({ label: "Go to song radio", icon: <Radio />, hint: "R", run: () => playSong(t) });
+  if (streamed(t) && artists.length === 1) items.push({ label: "Go to artist", icon: <User />, run: () => go({ page: "item", id: artists[0].id! }) });
+  if (streamed(t) && artists.length > 1) items.push({ label: "Go to artist", icon: <User />, sub: artists.map((a) => ({ label: a.name, run: () => go({ page: "item", id: a.id! }) })) });
+  if (streamed(t) && t.albumId) items.push({ label: "Go to album", icon: <Disc3 />, run: () => go({ page: "item", id: t.albumId! }) });
+  if (streamed(t))
+    items.push(
+      { divider: true },
+      {
+        label: "Share",
+        icon: <Share2 />,
+        hint: "S",
+        sub: [
+          { label: "Copy link to song", icon: <Link2 />, run: () => copyLink(t) },
+          { label: "Embed track", icon: <Code2 />, run: () => shareTrack(t) },
+        ],
+      },
+    );
+  if (t.kind === "local") {
+    items.push({ divider: true });
+    if (t.path && window.glint) items.push({ label: "Show in folder", icon: <FolderOpen />, run: () => window.glint!.reveal(t.path!) });
+    items.push({ label: "Remove from library", icon: <Trash2 />, danger: true, run: () => lib.removeTracks([t.id]) });
+  }
+  return items;
+}
+
+/** "Copy link to song": makes the share and copies its link, no popup. */
+async function copyLink(t: Track) {
+  await shareTrack(t);
+  const open = useShareDialog.getState().open;
+  if (!open) return;
+  await navigator.clipboard.writeText(open.url).catch(() => {});
+  useShareDialog.setState({ open: null });
+  const { usePlayer } = await import("./player");
+  usePlayer.setState({ notice: "Link copied." });
+  setTimeout(() => usePlayer.getState().notice === "Link copied." && usePlayer.setState({ notice: null }), 2500);
+}
+
+/** Right-click on one of your playlists. */
+export function playlistMenu(pid: string, tracks: Track[]): MenuItem[] {
+  const lib = useLibrary.getState();
+  return [
+    { label: "Play", icon: <Play />, run: () => playTracks(tracks, 0, { shuffle: false }) },
+    { label: "Shuffle", icon: <Shuffle />, run: () => playTracks(tracks, 0, { shuffle: true }) },
+    { divider: true },
+    { label: "Customize", icon: <Palette />, hint: "E", run: () => editPlaylist(pid) },
+    { label: "Share", icon: <Share2 />, hint: "S", run: () => sharePlaylist(pid) },
+    { divider: true },
+    {
+      label: "Delete playlist",
+      icon: <Trash2 />,
+      danger: true,
+      run: () => {
+        const p = lib.playlists.find((x) => x.id === pid);
+        if (p && confirm(`Delete “${p.name}”?`)) lib.removePlaylist(pid);
+      },
+    },
+  ];
+}

@@ -1,0 +1,528 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { Database, FolderOpen, Gamepad2, Heart, HardDrive, Info, Keyboard, Music4, Play, Search, SlidersHorizontal, Trash2, User, MonitorPlay as Youtube } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import clsx from "clsx";
+import { GlintMark } from "../components/Logo";
+import { openYoutubeSignIn, useYoutube } from "../components/YoutubeSignIn";
+import { useSettings } from "../lib/settings";
+import { useLibrary } from "../lib/library";
+import { getAutoplay, setAutoplay, setOutputDevice, toggleSpatial, usePlayer } from "../lib/player";
+import { discordOn, setDiscordOn } from "../lib/discord";
+import { useFx } from "../lib/effects";
+import { pickImage } from "../lib/images";
+import { forgetLyricsCache } from "../lib/lyrics";
+import { syncLikedDownloads } from "../lib/downloads";
+import { media } from "../lib/media";
+
+type Section = "profile" | "playback" | "sound" | "shortcuts" | "youtube" | "discord" | "storage" | "about";
+const NAV: { group: string; items: { id: Section; label: string; icon: ReactNode; keywords: string }[] }[] = [
+  { group: "You", items: [{ id: "profile", label: "Profile", icon: <User />, keywords: "account name picture avatar profile" }] },
+  {
+    group: "Player",
+    items: [
+      { id: "playback", label: "Playback", icon: <Play />, keywords: "autoplay double click queue resume output device speakers headphones lyrics" },
+      { id: "sound", label: "Sound", icon: <SlidersHorizontal />, keywords: "equalizer eq 3d audio reverb speed pitch" },
+      { id: "shortcuts", label: "Shortcuts", icon: <Keyboard />, keywords: "keyboard keys hotkeys volume step" },
+    ],
+  },
+  {
+    group: "Integrations",
+    items: [
+      { id: "youtube", label: "YouTube", icon: <Youtube />, keywords: "sign in account age restricted" },
+      { id: "discord", label: "Discord", icon: <Gamepad2 />, keywords: "rich presence status activity listening" },
+    ],
+  },
+  {
+    group: "Application",
+    items: [
+      { id: "storage", label: "Cache & Storage", icon: <Database />, keywords: "cache storage downloads offline disk space clear liked" },
+      { id: "about", label: "About", icon: <Info />, keywords: "version about update data folder" },
+    ],
+  },
+];
+const TITLES: Record<Section, [string, string]> = {
+  profile: ["Profile", "Your name and picture, shown on your playlists and shares."],
+  playback: ["Playback", "Queue behavior, click actions and audio output."],
+  sound: ["Sound", "Equalizer, 3D audio and effects."],
+  shortcuts: ["Shortcuts", "Keyboard shortcuts in Glint."],
+  youtube: ["YouTube", "Sign in so age-restricted songs play."],
+  discord: ["Discord", "Show what you're listening to on your Discord status."],
+  storage: ["Cache & Storage", "What Glint keeps on this computer, and how much."],
+  about: ["About", "Glint, a clean desktop music player."],
+};
+
+export function Settings() {
+  const [section, setSection] = useState<Section>("playback");
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const groups = useMemo(
+    () => NAV.map((g) => ({ ...g, items: g.items.filter((i) => !needle || `${i.label} ${i.keywords}`.toLowerCase().includes(needle)) })).filter((g) => g.items.length),
+    [needle],
+  );
+  useEffect(() => {
+    const first = groups[0]?.items[0];
+    if (needle && first && !groups.some((g) => g.items.some((i) => i.id === section))) setSection(first.id);
+  }, [groups, needle, section]);
+  const [title, sub] = TITLES[section];
+
+  return (
+    <div className="flex h-full gap-4 px-6 pb-4">
+      <aside className="flex w-60 shrink-0 flex-col">
+        <label className="flex h-10 items-center gap-2 rounded-xl bg-white/[0.06] px-3 ring-1 ring-inset ring-white/[0.08] focus-within:ring-white/25">
+          <Search className="size-4 text-white/40" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search settings…" className="w-full bg-transparent text-sm outline-none placeholder:text-white/35" />
+        </label>
+        <nav className="mt-4 flex-1 overflow-y-auto">
+          {groups.map((g) => (
+            <div key={g.group} className="mb-4">
+              <p className="mb-1 px-3 text-xs font-semibold text-white/35">{g.group}</p>
+              {g.items.map((i) => (
+                <button
+                  key={i.id}
+                  onClick={() => setSection(i.id)}
+                  className={clsx("flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition [&_svg]:size-4", section === i.id ? "bg-white/[0.08] text-white" : "text-white/60 hover:bg-white/[0.04] hover:text-white")}
+                >
+                  {i.icon}
+                  {i.label}
+                </button>
+              ))}
+            </div>
+          ))}
+          {!groups.length && <p className="px-3 text-sm text-white/40">Nothing matches “{q}”.</p>}
+        </nav>
+        <ProfileChip onClick={() => setSection("profile")} />
+      </aside>
+
+      <main className="min-w-0 flex-1 overflow-hidden rounded-3xl border border-white/[0.06] bg-[#111113]">
+        <AnimatePresence mode="wait">
+          <motion.div key={section} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="h-full overflow-y-auto p-7">
+            <h1 className="text-2xl font-bold tracking-[-0.02em]">{title}</h1>
+            <p className="mt-1 text-sm text-white/45">{sub}</p>
+            <div className="mt-6">
+              {section === "profile" && <ProfileSection />}
+              {section === "playback" && <PlaybackSection />}
+              {section === "sound" && <SoundSection />}
+              {section === "shortcuts" && <ShortcutsSection />}
+              {section === "youtube" && <YoutubeSection />}
+              {section === "discord" && <DiscordSection />}
+              {section === "storage" && <StorageSection />}
+              {section === "about" && <AboutSection />}
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </main>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- building blocks
+
+function Card({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="mb-6">
+      {title && (
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-[15px] font-bold">{title}</h2>
+          {action}
+        </div>
+      )}
+      <div className="divide-y divide-white/[0.05] rounded-2xl bg-white/[0.035] ring-1 ring-inset ring-white/[0.05]">{children}</div>
+    </section>
+  );
+}
+
+function Row({ icon, title, hint, children }: { icon?: ReactNode; title: ReactNode; hint?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex min-h-[64px] items-center gap-4 px-5 py-3">
+      {icon && <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-white/75 [&_svg]:size-[18px]">{icon}</span>}
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold">{title}</p>
+        {hint && <p className="mt-0.5 text-xs text-white/45">{hint}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Toggle({ on, onChange }: { on: boolean; onChange(v: boolean): void }) {
+  return (
+    <button role="switch" aria-checked={on} onClick={() => onChange(!on)} className={clsx("relative h-7 w-12 shrink-0 rounded-full transition", on ? "bg-white" : "bg-white/15")}>
+      <span className={clsx("absolute top-1 size-5 rounded-full transition-all", on ? "left-6 bg-black" : "left-1 bg-white/70")} />
+    </button>
+  );
+}
+
+function Segmented<T extends string | number>({ value, options, onChange }: { value: T; options: { value: T; label: string }[]; onChange(v: T): void }) {
+  return (
+    <div className="flex shrink-0 gap-1 rounded-xl bg-black/30 p-1 ring-1 ring-inset ring-white/[0.06]">
+      {options.map((o) => (
+        <button key={String(o.value)} onClick={() => onChange(o.value)} className={clsx("h-8 rounded-lg px-3 text-[13px] font-semibold transition", value === o.value ? "bg-white/[0.14] text-white" : "text-white/50 hover:text-white")}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const Pill = ({ children }: { children: ReactNode }) => <span className="shrink-0 rounded-full bg-white/[0.08] px-3 py-1.5 text-xs font-semibold tabular-nums">{children}</span>;
+const Small = ({ onClick, children, danger }: { onClick(): void; children: ReactNode; danger?: boolean }) => (
+  <button onClick={onClick} className={clsx("h-9 shrink-0 rounded-xl bg-white/[0.08] px-4 text-[13px] font-semibold transition hover:bg-white/[0.14]", danger && "text-red-300")}>
+    {children}
+  </button>
+);
+
+function fmtBytes(n: number) {
+  if (!n) return "0 B";
+  const u = ["B", "KB", "MB", "GB", "TB"];
+  const i = Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
+  return `${(n / 1024 ** i).toFixed(i >= 2 ? 1 : 0)} ${u[i]}`;
+}
+
+// ---------------------------------------------------------------- sections
+
+function ProfileChip({ onClick }: { onClick(): void }) {
+  const name = useSettings((s) => s.profileName) || "You";
+  const avatar = useSettings((s) => s.profileAvatar);
+  return (
+    <button onClick={onClick} className="mt-2 flex items-center gap-3 rounded-2xl bg-white/[0.04] p-2.5 text-left ring-1 ring-inset ring-white/[0.06] hover:bg-white/[0.07]">
+      {avatar ? <img src={media(avatar)} alt="" className="size-10 rounded-full object-cover" /> : <span className="grid size-10 place-items-center rounded-full bg-white/15 font-bold">{name.slice(0, 1).toUpperCase()}</span>}
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-bold">{name}</span>
+        <span className="block text-xs text-white/40">Glint profile</span>
+      </span>
+    </button>
+  );
+}
+
+function ProfileSection() {
+  const name = useSettings((s) => s.profileName);
+  const avatar = useSettings((s) => s.profileAvatar);
+  const set = useSettings((s) => s.set);
+  const liked = useLibrary((s) => s.liked.length);
+  const playlists = useLibrary((s) => s.playlists.length);
+  const yt = useYoutube((s) => s.status);
+  return (
+    <>
+      <div className="mb-7 flex items-center gap-5">
+        <button
+          onClick={async () => {
+            const url = await pickImage(400);
+            if (url) set({ profileAvatar: url });
+          }}
+          className="group relative size-20 shrink-0 overflow-hidden rounded-2xl bg-white/10"
+          title="Change picture"
+        >
+          {avatar ? <img src={media(avatar)} alt="" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-3xl font-bold">{(name || "You").slice(0, 1).toUpperCase()}</span>}
+          <span className="absolute inset-0 grid place-items-center bg-black/50 text-xs font-semibold opacity-0 transition group-hover:opacity-100">Change</span>
+        </button>
+        <div className="min-w-0 flex-1">
+          <input value={name} onChange={(e) => set({ profileName: e.target.value.slice(0, 40) })} placeholder="Your name" className="w-full bg-transparent text-3xl font-bold tracking-[-0.02em] outline-none placeholder:text-white/25" />
+          <p className="mt-1 text-sm text-white/45">
+            {liked} liked songs · {playlists} playlists
+          </p>
+        </div>
+        {avatar && <Small onClick={() => set({ profileAvatar: null })}>Remove picture</Small>}
+      </div>
+      <Card title="Connected">
+        <Row icon={<Youtube />} title="YouTube" hint={yt.state === "signed-in" ? `Signed in${yt.name ? ` as ${yt.name}` : ""}` : "Not signed in"}>
+          {yt.state === "signed-in" ? <Small onClick={() => window.glint?.youtube?.signOut()}>Sign out</Small> : <Small onClick={openYoutubeSignIn}>Sign in</Small>}
+        </Row>
+        <DiscordRow />
+      </Card>
+    </>
+  );
+}
+
+function PlaybackSection() {
+  const s = useSettings();
+  const [autoplay, setAuto] = useState(getAutoplay);
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  useEffect(() => {
+    navigator.mediaDevices?.enumerateDevices().then((d) => setDevices(d.filter((x) => x.kind === "audiooutput" && x.deviceId !== "default" && x.deviceId !== "communications")));
+  }, []);
+  return (
+    <Card>
+      <Row title="Autoplay similar tracks" hint="When your queue ends, keep playing songs with the same vibe.">
+        <Toggle on={autoplay} onChange={(v) => (setAutoplay(v), setAuto(v))} />
+      </Row>
+      <Row title="Double-click on track" hint="What double-clicking a song does.">
+        <Segmented value={s.doubleClick} onChange={(v) => s.set({ doubleClick: v })} options={[{ value: "play", label: "Play instantly" }, { value: "queue", label: "Add to queue" }]} />
+      </Row>
+      <Row title="When Glint starts" hint="Pick up your last queue, or start empty.">
+        <Segmented value={s.startEmpty ? "empty" : "resume"} onChange={(v) => s.set({ startEmpty: v === "empty" })} options={[{ value: "resume", label: "Resume last queue" }, { value: "empty", label: "Start empty" }]} />
+      </Row>
+      <Row title="Welcome when Glint opens" hint="Say welcome back and start a song picked from what you played recently.">
+        <Toggle on={s.welcome} onChange={(v) => s.set({ welcome: v })} />
+      </Row>
+      <Row title="Start Glint when your PC starts" hint="Opens Glint after you sign in to Windows (the installed app).">
+        <Toggle on={s.openAtLogin} onChange={(v) => (s.set({ openAtLogin: v }), void window.glint?.autostart(v))} />
+      </Row>
+      <Row title="Audio output device" hint="Where Glint plays.">
+        <select
+          value={s.outputDevice}
+          onChange={(e) => (s.set({ outputDevice: e.target.value }), void setOutputDevice(e.target.value))}
+          className="h-9 max-w-64 truncate rounded-xl bg-white/[0.08] px-3 text-[13px] font-semibold outline-none"
+        >
+          <option value="">System default</option>
+          {devices.map((d) => (
+            <option key={d.deviceId} value={d.deviceId}>
+              {d.label || "Output device"}
+            </option>
+          ))}
+        </select>
+      </Row>
+      <Row title="Pause on device change" hint="Pause when headphones are unplugged or the output changes.">
+        <Toggle on={s.pauseOnDeviceChange} onChange={(v) => s.set({ pauseOnDeviceChange: v })} />
+      </Row>
+      <Row title="Find lyrics online" hint="LRCLIB first, Genius when it has none. Your .lrc files always win.">
+        <Toggle on={s.onlineLyrics} onChange={s.setOnlineLyrics} />
+      </Row>
+    </Card>
+  );
+}
+
+function SoundSection() {
+  const fx = useFx();
+  const spatial = usePlayer((p) => p.spatial);
+  return (
+    <Card>
+      <Row title="Equalizer" hint={fx.eqOn ? `On${fx.preset ? ` · ${fx.preset}` : " · custom"}. Tune it from the sound button in the player.` : "Off. Tune it from the sound button in the player."}>
+        <Toggle on={fx.eqOn} onChange={(v) => useFx.setState({ eqOn: v })} />
+      </Row>
+      <Row title="3D audio" hint="The song circles your head. Best with headphones.">
+        <Toggle on={spatial} onChange={() => toggleSpatial()} />
+      </Row>
+      <Row title="Reverb" hint="Atmospheric space and ambient depth.">
+        <Toggle on={fx.reverb} onChange={(v) => useFx.setState({ reverb: v })} />
+      </Row>
+      <Row title="Speed & pitch" hint={`x${fx.speed.toFixed(2)} · ${fx.pitch > 0 ? "+" : ""}${fx.pitch.toFixed(1)} st${fx.link ? " · linked" : ""}`}>
+        <Small onClick={() => useFx.setState({ speed: 1, pitch: 0 })}>Reset</Small>
+      </Row>
+      <Row title="Keep across tracks" hint="Keep speed and pitch for the next songs.">
+        <Toggle on={fx.keep} onChange={(v) => useFx.setState({ keep: v })} />
+      </Row>
+    </Card>
+  );
+}
+
+const SHORTCUTS: [string, string[]][] = [
+  ["Play / Pause", ["Space"]],
+  ["Next track", ["Ctrl", "→"]],
+  ["Previous track", ["Ctrl", "←"]],
+  ["Seek forward (+5 s)", ["→"]],
+  ["Seek back (−5 s)", ["←"]],
+  ["Volume up", ["↑"]],
+  ["Volume down", ["↓"]],
+  ["Mute / Unmute", ["M"]],
+  ["Search", ["Ctrl", "K"]],
+  ["Queue", ["Q"]],
+  ["Full player / lyrics", ["F"]],
+  ["Back / Forward", ["Alt", "← / →"]],
+];
+
+function ShortcutsSection() {
+  const step = useSettings((s) => s.volumeStep);
+  const set = useSettings((s) => s.set);
+  return (
+    <>
+      <div className="mb-6 grid grid-cols-2 gap-2">
+        {SHORTCUTS.map(([label, keys]) => (
+          <div key={label} className="flex items-center justify-between rounded-2xl bg-white/[0.035] px-4 py-3 ring-1 ring-inset ring-white/[0.05]">
+            <span className="text-sm font-semibold">{label}</span>
+            <span className="flex gap-1">
+              {keys.map((k) => (
+                <kbd key={k} className="grid h-8 min-w-8 place-items-center rounded-lg bg-black/40 px-2 text-xs font-bold ring-1 ring-inset ring-white/10">
+                  {k}
+                </kbd>
+              ))}
+            </span>
+          </div>
+        ))}
+      </div>
+      <Card title="Volume keys">
+        <Row title="Volume step" hint="How much one press of ↑ / ↓ changes the volume.">
+          <Segmented value={step} onChange={(v) => set({ volumeStep: v })} options={[0.01, 0.02, 0.05, 0.1].map((v) => ({ value: v, label: `${Math.round(v * 100)}%` }))} />
+        </Row>
+      </Card>
+    </>
+  );
+}
+
+function YoutubeSection() {
+  const yt = useYoutube((s) => s.status);
+  return (
+    <Card>
+      <Row
+        icon={yt.state === "signed-in" && yt.photo ? <img src={yt.photo} alt="" className="size-10 rounded-xl object-cover" /> : <Youtube />}
+        title={yt.state === "signed-in" ? `Signed in${yt.name ? ` as ${yt.name}` : ""}` : "Not signed in"}
+        hint="You enter a short code on Google's device page; Glint never sees your password."
+      >
+        {yt.state === "signed-in" ? <Small onClick={() => window.glint?.youtube?.signOut()}>Sign out</Small> : <Small onClick={openYoutubeSignIn}>Sign in</Small>}
+      </Row>
+    </Card>
+  );
+}
+
+function DiscordRow() {
+  const [on, setOn] = useState(discordOn);
+  const [status, setStatus] = useState("");
+  useEffect(() => {
+    const read = () =>
+      window.glint?.discord?.status().then((s) =>
+        setStatus(s.state === "connected" ? `Connected${s.user ? ` as ${s.user}` : ""}` : s.state === "no-discord" ? "Discord isn't open" : s.state === "connecting" ? "Connecting…" : s.state === "no-app-id" ? "No app ID" : "Off"),
+      );
+    read();
+    const t = setInterval(read, 3000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <Row icon={<Gamepad2 />} title="Discord" hint={`“Listening to Glint” on your status · ${status}`}>
+      <Toggle on={on} onChange={(v) => (setDiscordOn(v), setOn(v))} />
+    </Row>
+  );
+}
+
+function DiscordSection() {
+  return (
+    <Card>
+      <DiscordRow />
+      <Row title="Hidden while paused" hint="Your status clears the moment you pause, and comes back when you play." />
+      <Row title="Play on Glint" hint="Friends get a button that opens the song in their Glint." />
+    </Card>
+  );
+}
+
+const GB = 1024 ** 3;
+
+function StorageSection() {
+  const [st, setSt] = useState<CacheStats | null>(null);
+  const liked = useLibrary((s) => s.liked.filter((id) => /^(yt:|sc:)/.test(id)).length);
+  const refresh = () => window.glint?.cache?.stats().then(setSt);
+  useEffect(() => {
+    void refresh();
+    const t = setInterval(refresh, 4000);
+    return () => clearInterval(t);
+  }, []);
+  if (!window.glint?.cache) return <p className="text-sm text-white/45">Storage settings need the Glint desktop app.</p>;
+  if (!st) return null;
+  const used = st.cache + st.downloads;
+  const [num, unit] = fmtBytes(used).split(" ");
+  const set = async (patch: Partial<CacheStats["settings"]>) => {
+    await window.glint!.cache.set(patch);
+    if ("downloadLiked" in patch) syncLikedDownloads(true);
+    void refresh();
+  };
+  const songs = (bytes: number) => (bytes ? `About ${Math.round(bytes / (4.2 * 1024 ** 2)).toLocaleString()} songs` : "As much as fits");
+  const share = (n: number) => (st.disk ? Math.max(n ? 1 : 0, (n / st.disk) * 100) : 0);
+  const folder = (
+    <button onClick={() => window.glint!.cache.open()} title="Open folder" className="grid size-8 place-items-center rounded-lg text-white/50 hover:bg-white/[0.08] hover:text-white">
+      <FolderOpen className="size-4" />
+    </button>
+  );
+  return (
+    <>
+      <div className="mb-7">
+        <div className="flex items-end justify-between">
+          <p className="text-[40px] font-bold leading-none tracking-[-0.03em]">
+            {num}
+            <span className="ml-1.5 text-lg font-semibold text-white/50">{unit}</span>
+          </p>
+          {st.free > 0 && <p className="text-sm text-white/45">{fmtBytes(st.free)} free</p>}
+        </div>
+        <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-white/[0.08]">
+          <div className="bg-white" style={{ width: `${share(st.downloads)}%` }} />
+          <div className="bg-white/40" style={{ width: `${share(st.cache)}%` }} />
+        </div>
+        <div className="mt-2.5 flex gap-5 text-xs text-white/55">
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-white" /> Downloads {fmtBytes(st.downloads)}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="size-2 rounded-full bg-white/40" /> Cache {fmtBytes(st.cache)}
+          </span>
+        </div>
+      </div>
+
+      <Card title="Downloads" action={folder}>
+        <Row icon={<Heart />} title="Liked songs" hint={`${liked} songs · ${st.settings.downloadLiked ? `${st.downloadSongs} downloaded · new likes download too` : "keep them for offline listening"}`}>
+          <Pill>{fmtBytes(st.downloads)}</Pill>
+          <Toggle on={st.settings.downloadLiked} onChange={(v) => set({ downloadLiked: v })} />
+        </Row>
+        <Row icon={<HardDrive />} title="Music on this computer" hint="Files you added stay where they are; nothing is copied." />
+        <Row title="Space for downloads" hint={`${songs(st.settings.maxDownloads)}. Downloading pauses when full.`}>
+          <Segmented value={st.settings.maxDownloads} onChange={(v) => set({ maxDownloads: v })} options={[{ value: 2 * GB, label: "2 GB" }, { value: 5 * GB, label: "5 GB" }, { value: 20 * GB, label: "20 GB" }, { value: 0, label: "No limit" }]} />
+        </Row>
+      </Card>
+
+      <Card title="Cache" action={folder}>
+        <Row icon={<Music4 />} title="Songs, lyrics and artwork" hint={`${st.cacheSongs} songs saved while you listen, so they start at once next time.`}>
+          <Pill>{fmtBytes(st.cache)}</Pill>
+          <Small
+            onClick={async () => {
+              await window.glint!.cache.clear(false);
+              forgetLyricsCache();
+              void refresh();
+            }}
+          >
+            Clear
+          </Small>
+        </Row>
+        <Row title="Maximum cache size" hint={`${songs(st.settings.maxCache)}. Oldest are removed first.`}>
+          <Segmented value={st.settings.maxCache} onChange={(v) => set({ maxCache: v })} options={[{ value: 1 * GB, label: "1 GB" }, { value: 3 * GB, label: "3 GB" }, { value: 10 * GB, label: "10 GB" }, { value: 0, label: "No limit" }]} />
+        </Row>
+        <Row icon={<Trash2 />} title="Remove everything" hint="Cache and downloads. Your library, likes and playlists stay.">
+          <Small
+            danger
+            onClick={async () => {
+              if (!confirm("Remove all cached and downloaded songs?")) return;
+              await window.glint!.cache.clear(true);
+              forgetLyricsCache();
+              void refresh();
+            }}
+          >
+            Remove
+          </Small>
+        </Row>
+      </Card>
+    </>
+  );
+}
+
+function AboutSection() {
+  const [info, setInfo] = useState<{ version: string; runtime: string; webview: string; data: string } | null>(null);
+  useEffect(() => void window.glint?.appInfo().then(setInfo), []);
+  return (
+    <>
+      <div className="relative mb-6 overflow-hidden rounded-3xl bg-white/[0.035] p-7 ring-1 ring-inset ring-white/[0.05]">
+        <GlintMark className="pointer-events-none absolute -right-10 -top-6 size-72 text-white/[0.04]" />
+        <div className="flex items-start justify-between">
+          <div>
+            <GlintMark className="size-10 text-white" />
+            <p className="mt-3 text-3xl font-bold tracking-[-0.03em]">Glint</p>
+          </div>
+          {info && (
+            <span className="flex items-center gap-2 rounded-full bg-white/[0.08] px-3 py-1.5 text-sm font-bold">
+              <span className="size-2 rounded-full bg-emerald-400" /> v{info.version}
+            </span>
+          )}
+        </div>
+        <p className="mt-10 max-w-md text-sm text-white/55">Every song, one app: YouTube Music, SoundCloud and your own files, lyrics, 3D audio and friends listening along.</p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Small onClick={() => window.glint?.openDataFolder()}>
+            <span className="inline-flex items-center gap-2">
+              <FolderOpen className="size-4" /> Data folder
+            </span>
+          </Small>
+        </div>
+      </div>
+      {info && (
+        <Card>
+          <Row title="Engine" hint={`WebView2 ${info.webview}`}>
+            <Pill>{info.runtime}</Pill>
+          </Row>
+          <Row title="Data folder" hint={info.data} />
+        </Card>
+      )}
+    </>
+  );
+}

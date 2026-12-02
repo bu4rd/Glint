@@ -1,0 +1,108 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect } from "react";
+import { TitleBar } from "./components/TitleBar";
+import { Toasts } from "./components/ImportToast";
+import { LikeToast } from "./components/LikeToast";
+import { YoutubeSignIn } from "./components/YoutubeSignIn";
+import { PlaylistEditor } from "./components/PlaylistEditor";
+import { ShareDialog } from "./components/ShareDialog";
+import { ContextMenu } from "./components/ContextMenu";
+import { PlayerBar } from "./components/PlayerBar";
+import { NowPlaying } from "./components/NowPlaying";
+import { Welcome } from "./components/Welcome";
+import { Home } from "./pages/Home";
+import { Search } from "./pages/Search";
+import { Library } from "./pages/Library";
+import { Radio } from "./pages/Radio";
+import { Discover } from "./pages/Discover";
+import { Settings } from "./pages/Settings";
+import { LikedPage, LocalAlbumPage, LocalPage, PlaylistPage, RecentPage, RemoteItemPage } from "./pages/Collection";
+import { useSettings, type Route } from "./lib/settings";
+import { next, prev, seek, getTime, toggle, usePlayer, setVolume, toggleMute, setNowPlayingOpen } from "./lib/player";
+import { useRadioNowPlaying } from "./lib/radio";
+
+function Page({ route }: { route: Route }) {
+  switch (route.page) {
+    case "item":
+      return <RemoteItemPage id={route.id} initial={route.ref} />;
+    case "album":
+      return <LocalAlbumPage id={route.id} />;
+    case "playlist":
+      return <PlaylistPage id={route.id} />;
+    case "search":
+      return <Search />;
+    case "library":
+      return <Library />;
+    case "liked":
+      return <LikedPage />;
+    case "recent":
+      return <RecentPage />;
+    case "local":
+      return <LocalPage />;
+    case "discover":
+      return <Discover />;
+    case "radio":
+      return <Radio />;
+    case "settings":
+      return <Settings />;
+    default:
+      return <Home />;
+  }
+}
+
+export default function App() {
+  const route = useSettings((s) => s.route);
+  const hasTrack = usePlayer((s) => s.index >= 0);
+  useRadioNowPlaying();
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement).tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.altKey) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        toggle();
+      } else if (e.key === "ArrowRight" && e.ctrlKey) next();
+      else if (e.key === "ArrowLeft" && e.ctrlKey) prev();
+      else if (e.key === "ArrowRight") seek(getTime() + 5);
+      else if (e.key === "ArrowLeft") seek(getTime() - 5);
+      else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const step = useSettings.getState().volumeStep;
+        setVolume(usePlayer.getState().volume + (e.key === "ArrowUp" ? step : -step));
+      } else if (e.key.toLowerCase() === "m" && !e.ctrlKey) toggleMute();
+      else if (e.key.toLowerCase() === "q" && !e.ctrlKey) window.dispatchEvent(new Event("glint-toggle-queue"));
+      else if (e.key.toLowerCase() === "f" && !e.ctrlKey) setNowPlayingOpen(!usePlayer.getState().nowPlayingOpen);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const key = `${route.page}:${"id" in route ? route.id : ""}`;
+  return (
+    <div className="relative flex h-full flex-col overflow-hidden bg-bg">
+      {route.page !== "home" && <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(255,255,255,0.045),transparent)]" />}
+      <div className={route.page === "home" ? "absolute inset-x-0 top-0 z-40" : "relative z-40"}>
+        <TitleBar />
+      </div>
+      <div className="flex min-h-0 flex-1">
+        <main className="relative min-w-0 flex-1 overflow-hidden">
+          <AnimatePresence mode="wait">
+            <motion.div key={key} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} className="absolute inset-0">
+              <Page route={route} />
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+      {hasTrack && <PlayerBar />}
+      <Toasts />
+      <LikeToast />
+      <YoutubeSignIn />
+      <PlaylistEditor />
+      <ShareDialog />
+      <ContextMenu />
+      <NowPlaying />
+      <Welcome />
+    </div>
+  );
+}

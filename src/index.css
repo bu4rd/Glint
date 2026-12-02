@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/playfair-display";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/unbounded";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource/pixelify-sans";
+@import "@fontsource-variable/caveat";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: #0a0a0c;
+  --color-panel: #0e0e10;
+  --color-surface: #111114;
+  --color-surface-2: #17171b;
+  --color-line: rgb(255 255 255 / 0.07);
+  --color-line-strong: rgb(255 255 255 / 0.12);
+  --color-fg: #f4f4f6;
+  --color-muted: #8b8b95;
+  --color-faint: #5c5c66;
+  --color-accent: #a6e46c;
+}
+
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+input, textarea { user-select: text; }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+.drag { -webkit-app-region: drag; }
+
+/* while a page scrolls, what's under the pointer doesn't react (hover styles, song look-ups) */
+.scrolling > * { pointer-events: none; }
+.no-drag { -webkit-app-region: no-drag; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.08); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: rgb(255 255 255 / 0.16); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* no browser focus outline on clickable things (it showed up yellow after a key press);
+   Tab navigation still gets the soft ring from .focus-ring */
+button:focus, a:focus, [role="link"]:focus, [role="switch"]:focus, [tabindex]:focus { outline: none; }
+/* titles cut off after 2 lines: room for the bottoms of g / y / p, so no stray pixels show */
+.title-clamp { padding-bottom: 0.12em; line-height: 1.08; }
+.focus-ring { outline: none; }
+.focus-ring:focus-visible { box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 4px rgb(255 255 255 / 0.5); }
+
+
+@keyframes eq {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+[style*="animation: eq"] { transform-origin: bottom; }
+
+/* equalizer bands: vertical sliders */
+.eq-slider { writing-mode: vertical-lr; direction: rtl; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; }
+.eq-slider::-webkit-slider-runnable-track { width: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.12); }
+.eq-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 10px; margin-left: -7px; border-radius: 4px; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 0.5); }

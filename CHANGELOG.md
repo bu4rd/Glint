@@ -2,6 +2,14 @@
 
 All notable changes to Glint are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-02
+
+### Changed
+- New player controls: cleaner shuffle, previous, play, next and repeat icons.
+- Library buttons are tidier and never wrap; the Spotify button has the proper logo.
+- The Liked songs cover shows its full gradient with a crisp white heart.
+- Smaller fixes can now arrive as updates without a new version number.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added
@@ -35,5 +43,6 @@ All notable changes to Glint are listed here. The format follows [Keep a Changel
 - Share pages with a preview player and embeddable cards.
 - Signing in to YouTube (TV-style code) for age-restricted songs; the token is encrypted with Windows DPAPI.
 
+[1.1.1]: https://github.com/bytezlol/Glint/releases/tag/v1.1.1
 [1.1.0]: https://github.com/bytezlol/Glint/releases/tag/v1.1.0
 [1.0.0]: https://github.com/bytezlol/Glint/releases/tag/v1.0.0

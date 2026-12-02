@@ -150,23 +150,20 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
         </div>
       ) : (
         <div ref={header} className="relative overflow-hidden">
-          {}
+
           {coverSrc && (
             <div className="absolute inset-0 scale-125 opacity-70 blur-[70px] saturate-150">
               <img src={media(hiRes(coverSrc))} alt="" className="size-full object-cover" />
             </div>
           )}
           <div className="absolute -right-[10%] -top-1/3 size-[60vh] rounded-full opacity-40 blur-[120px]" style={{ background: color }} />
-          {}
+
           {look?.color && <div className="absolute inset-0 opacity-60" style={{ background: `linear-gradient(180deg, ${look.color}, transparent 85%)` }} />}
           <div className="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/55 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
 
           <div className={clsx("relative flex items-center justify-between gap-12 px-12 pb-12 pt-10", center && "flex-col-reverse justify-center text-center")}>
             <div className={clsx("min-w-0", center ? "max-w-3xl" : "max-w-2xl")}>
-              <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/[0.08] px-3 py-1 text-xs font-medium text-white/80 ring-1 ring-inset ring-white/10 backdrop-blur">
-                <span className="size-1.5 rounded-full bg-white" /> {kind}
-              </p>
               {name}
               <div className={clsx("mt-4 line-clamp-2 text-sm leading-relaxed text-white/60", center ? "mx-auto max-w-2xl" : "max-w-xl")}>
                 {look?.owner ? <div className={clsx("mb-1.5", center && "flex justify-center")}>{look.owner}</div> : null}
@@ -377,7 +374,7 @@ export function LikedPage() {
       kind="Playlist"
       title="Liked songs"
       sub="Everything you hearted"
-      cover={<Tile bg="bg-gradient-to-br from-[#6d5dfc] to-[#2a2266]"><Heart className="size-20 fill-white text-white" /></Tile>}
+      cover={<Tile bg="bg-gradient-to-br from-[#3a12ff] via-[#7a6cf0] to-[#b9f2dd]"><Heart className="size-24 fill-white text-white" strokeWidth={1.5} strokeLinejoin="round" /></Tile>}
       coverSrc={null}
       tracks={tracks}
       empty="Tap the heart on any song to keep it here."

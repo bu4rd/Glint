@@ -60,7 +60,7 @@ export function Library() {
     const likedTracks = pick(liked);
     const recentTracks = pick(history.map((h) => h.id)).slice(0, 100);
     const pinned: Item[] = [
-      { key: "liked", type: "playlist", title: "Liked songs", sub: plural(likedTracks.length, "song"), cover: null, tracks: likedTracks, tile: { bg: "from-[#6d5dfc] to-[#241d5c]", icon: <Heart className="size-10 fill-white" /> } },
+      { key: "liked", type: "playlist", title: "Liked songs", sub: plural(likedTracks.length, "song"), cover: null, tracks: likedTracks, tile: { bg: "from-[#3a12ff] via-[#7a6cf0] to-[#b9f2dd]", icon: <Heart className="size-10 fill-white text-white" strokeWidth={1.5} strokeLinejoin="round" /> } },
       { key: "recent", type: "playlist", title: "Recently played", sub: plural(recentTracks.length, "song"), cover: null, tracks: recentTracks, tile: { bg: "from-[#c2612f] to-[#3d1a0b]", icon: <Clock3 className="size-10" /> } },
       { key: "local", type: "playlist", title: "On this computer", sub: plural(tracks.length, "song"), cover: null, local: true, tracks: [...tracks].sort((a, b) => a.artist.localeCompare(b.artist) || a.album.localeCompare(b.album) || (a.trackNo ?? 0) - (b.trackNo ?? 0)), tile: { bg: "from-[#1f8f8a] to-[#0b3238]", icon: <HardDrive className="size-10" /> } },
     ];

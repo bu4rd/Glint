@@ -1,7 +1,7 @@
 import { openMenu } from "./ContextMenu";
 import { trackMenu } from "../lib/menus";
 import { ArtistLinks } from "./ArtistLinks";
-import { Heart, ListMusic, Orbit, SlidersHorizontal, Loader2, Maximize2, Mic2, Pause, Play, Radio, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume1, Volume2, VolumeX, X } from "lucide-react";
+import { Heart, ListMusic, Orbit, SlidersHorizontal, Loader2, Maximize2, Mic2, Radio, Volume1, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Cover } from "./Cover";
@@ -15,6 +15,7 @@ import { useLibrary } from "../lib/library";
 import { fmtTime } from "../lib/types";
 import { go } from "../lib/settings";
 import { useCoverColor } from "../lib/color";
+import { NextIcon, PauseIcon, PlayIcon, PrevIcon, RepeatIcon, ShuffleIcon } from "./PlayerIcons";
 
 export function PlayerBar() {
   const t = usePlayer((s) => s.current());
@@ -76,20 +77,20 @@ export function PlayerBar() {
         <div className="flex flex-col items-center gap-1.5">
           <div className="flex items-center gap-4">
             <Ctl label={shuffle === "smart" ? "Smart shuffle (click to turn off)" : shuffle === "on" ? "Shuffle (click for smart shuffle)" : "Shuffle"} on={shuffle !== "off"} onClick={toggleShuffle} disabled={radio}>
-              <Shuffle className="size-4" />
+              <ShuffleIcon className="size-[17px]" />
               {shuffle === "smart" && <GlintMark className="absolute -right-0.5 top-0 size-2.5 text-white" />}
             </Ctl>
             <Ctl label="Previous" onClick={prev}>
-              <SkipBack className="size-5 fill-current" />
+              <PrevIcon className="size-4" />
             </Ctl>
-            <button onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="focus-ring grid size-9 place-items-center rounded-full bg-white text-black transition hover:scale-105 active:scale-95">
-              {buffering ? <Loader2 className="size-4 animate-spin" /> : playing ? <Pause className="size-4 fill-black stroke-[2.5]" /> : <Play className="ml-0.5 size-4 fill-black" />}
+            <button onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="focus-ring mx-1 grid size-9 place-items-center rounded-full bg-white text-black transition hover:scale-105 active:scale-95">
+              {buffering ? <Loader2 className="size-4 animate-spin" /> : playing ? <PauseIcon className="size-4" /> : <PlayIcon className="size-4" />}
             </button>
             <Ctl label="Next" onClick={() => next()}>
-              <SkipForward className="size-5 fill-current" />
+              <NextIcon className="size-4" />
             </Ctl>
             <Ctl label={`Repeat: ${repeat}`} on={repeat !== "off"} onClick={cycleRepeat} disabled={radio}>
-              {repeat === "one" ? <Repeat1 className="size-4" /> : <Repeat className="size-4" />}
+              <RepeatIcon className="size-[17px]" one={repeat === "one"} />
             </Ctl>
           </div>
           {radio ? (

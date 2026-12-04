@@ -58,7 +58,7 @@ jobs:
             $old = (gh release view $tag --json body --jq .body) -join "`n"
             $old = [regex]::Replace($old, "<!--\s*glint-build:\s*\d+\s*-->", "")
             $old = ($old -split [regex]::Escape("**Download**"))[0].Trim()
-            $items = ($env:UPDATE_NOTES -split "`r?`n" | Where-Object { $_.Trim() } | ForEach-Object { "- " + ($_.Trim() -replace '^[-*]\s*', '') }) -join "`n"
+            $items = ($env:UPDATE_NOTES -split "`r?`n" | Where-Object { $_.Trim() } | ForEach-Object { $l = $_.Trim() -replace '^[-*]\s*', ''; if ($l -match '^[^.]{1,30}:$') { "`n**$l**" } else { "- $l" } }) -join "`n"
             $date = Get-Date -Format "d MMM yyyy"
             $notes = "### Update · $date`n$items`n`n$old"
           }

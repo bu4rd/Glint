@@ -2,15 +2,17 @@
 
 All notable changes to Glint are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-04
 
 ### Added
 - **Import from anywhere**: Spotify, Apple Music, YouTube Music, YouTube (playlists and video tracklists), SoundCloud, Deezer, TIDAL, TikTok sounds, Bandcamp, any music page, a pasted song list or a file.
-- **Spotify Liked Songs from this PC**: copy them in the Spotify app and import in one click, or use your Spotify data export.
+- **Spotify Liked Songs from this PC**: copy them in the Spotify app and import in one click, or use your Spotify data export. They go straight into your Liked songs.
 - **Themes**: Match song (follows the cover art), Modern, Spotify style, Midnight, AMOLED, Sunset, Ocean, Rose, Forest, Retro and Christmas with snowfall.
+- **Sidebar**: quick links to your pages, Liked songs, Recently played and playlists. Turn it on with the button in the top left corner.
 - **Play when Glint opens**: continue your last song, start something new, or stay quiet.
 - Quick play buttons on cards, playlists and the queue.
 - New installer with rules to accept and an optional step to join the Glint Discord.
+- Join the Glint Discord from the app, or skip it if you don't use Discord.
 
 ### Changed
 - Updates swap Glint in place and restart it, without the installer.
@@ -58,6 +60,7 @@ All notable changes to Glint are listed here. The format follows [Keep a Changel
 - Share pages with a preview player and embeddable cards.
 - Signing in to YouTube (TV-style code) for age-restricted songs; the token is encrypted with Windows DPAPI.
 
+[1.2.0]: https://github.com/bytezlol/Glint/releases/tag/v1.2.0
 [1.1.1]: https://github.com/bytezlol/Glint/releases/tag/v1.1.1
 [1.1.0]: https://github.com/bytezlol/Glint/releases/tag/v1.1.0
 [1.0.0]: https://github.com/bytezlol/Glint/releases/tag/v1.0.0

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect } from "react";
 import { TitleBar } from "./components/TitleBar";
 import { ThemeLayer } from "./components/ThemeLayer";
+import { Sidebar } from "./components/Sidebar";
 import { Toasts } from "./components/ImportToast";
 import { TrackToasts } from "./components/TrackToasts";
 import { YoutubeSignIn } from "./components/YoutubeSignIn";
@@ -61,6 +62,7 @@ function Page({ route }: { route: Route }) {
 export default function App() {
   const route = useSettings((s) => s.route);
   const hasTrack = usePlayer((s) => s.index >= 0);
+  const sidebar = useSettings((s) => s.sidebar);
   useRadioNowPlaying();
 
   useEffect(() => {
@@ -95,6 +97,11 @@ export default function App() {
         <TitleBar />
       </div>
       <div className="flex min-h-0 flex-1">
+        {sidebar && (
+          <div className={route.page === "home" ? "flex pt-16" : "flex"}>
+            <Sidebar />
+          </div>
+        )}
         <main className="relative min-w-0 flex-1 overflow-hidden">
           <AnimatePresence mode="wait">
             <motion.div key={key} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} className="absolute inset-0">

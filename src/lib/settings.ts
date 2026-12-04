@@ -28,6 +28,7 @@ interface Settings {
   startPlay: "last" | "new" | "off";
   theme: ThemeId;
   snow: boolean;
+  sidebar: boolean;
 
   openAtLogin: boolean;
 
@@ -38,7 +39,7 @@ interface Settings {
 
   profileName: string;
   profileAvatar: string | null;
-  set(patch: Partial<Pick<Settings, "doubleClick" | "startEmpty" | "welcome" | "startPlay" | "theme" | "snow" | "openAtLogin" | "outputDevice" | "pauseOnDeviceChange" | "volumeStep" | "profileName" | "profileAvatar">>): void;
+  set(patch: Partial<Pick<Settings, "doubleClick" | "startEmpty" | "welcome" | "startPlay" | "theme" | "snow" | "sidebar" | "openAtLogin" | "outputDevice" | "pauseOnDeviceChange" | "volumeStep" | "profileName" | "profileAvatar">>): void;
   go(r: Route): void;
 
   setPage(p: Page): void;
@@ -66,6 +67,7 @@ export const useSettings = create<Settings>()(
       startPlay: "last",
       theme: "glint",
       snow: true,
+      sidebar: false,
       openAtLogin: true,
       outputDevice: "",
       pauseOnDeviceChange: true,
@@ -94,7 +96,7 @@ export const useSettings = create<Settings>()(
       setSearchSource: (searchSource) => set({ searchSource }),
     }),
     { name: "glint-settings", partialize: (s) => ({
-        onlineLyrics: s.onlineLyrics, view: s.view, searchSource: s.searchSource, doubleClick: s.doubleClick, startEmpty: s.startEmpty, welcome: s.welcome, startPlay: s.startPlay, theme: s.theme, snow: s.snow, openAtLogin: s.openAtLogin,
+        onlineLyrics: s.onlineLyrics, view: s.view, searchSource: s.searchSource, doubleClick: s.doubleClick, startEmpty: s.startEmpty, welcome: s.welcome, startPlay: s.startPlay, theme: s.theme, snow: s.snow, sidebar: s.sidebar, openAtLogin: s.openAtLogin,
         outputDevice: s.outputDevice, pauseOnDeviceChange: s.pauseOnDeviceChange, volumeStep: s.volumeStep, profileName: s.profileName, profileAvatar: s.profileAvatar,
       }) },
   ),

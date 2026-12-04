@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ChevronLeft, Copy, Minus, Settings2, Square, X } from "lucide-react";
+import { ChevronLeft, Copy, Minus, PanelLeftClose, PanelLeftOpen, Settings2, Square, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Logo } from "./Logo";
@@ -21,6 +21,8 @@ export function TitleBar() {
   const goBack = useSettings((s) => s.goBack);
   const goForward = useSettings((s) => s.goForward);
   const go = useSettings((s) => s.go);
+  const sidebar = useSettings((s) => s.sidebar);
+  const set = useSettings((s) => s.set);
   const [maxed, setMaxed] = useState(false);
   useEffect(() => window.glint?.onMaximized(setMaxed), []);
 
@@ -49,6 +51,14 @@ export function TitleBar() {
   return (
     <header className="drag relative z-40 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-5" onDoubleClick={(e) => e.target === e.currentTarget && window.glint?.toggleMaximize()}>
       <div className="no-drag flex w-fit items-center gap-1">
+        <button
+          onClick={() => set({ sidebar: !sidebar })}
+          aria-label={sidebar ? "Hide sidebar" : "Show sidebar"}
+          title={sidebar ? "Hide sidebar" : "Show sidebar"}
+          className={clsx("mr-1 grid size-9 place-items-center rounded-xl transition hover:bg-white/[0.08] hover:text-white", sidebar ? "text-white" : "text-white/60")}
+        >
+          {sidebar ? <PanelLeftClose className="size-[18px]" /> : <PanelLeftOpen className="size-[18px]" />}
+        </button>
         <button onClick={() => go({ page: "home" })} className="focus-ring rounded-lg p-1">
           <Logo />
         </button>

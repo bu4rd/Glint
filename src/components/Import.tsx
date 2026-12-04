@@ -38,7 +38,7 @@ type Step =
   | { kind: "pick" }
   | { kind: "ask"; service: Service }
   | { kind: "working"; done: number; total: number }
-  | { kind: "done"; pid: string; result: Imported; liked: boolean }
+  | { kind: "done"; pid: string | null; result: Imported; liked: boolean }
   | { kind: "error"; service: Service; message: string };
 
 export function BrandIcon({ brand, className }: { brand: Brand; className?: string }) {
@@ -120,10 +120,13 @@ export function ImportDialog() {
       if (!result.tracks.length) throw new Error("None of its songs could be found.");
       const lib = useLibrary.getState();
       const tracks = result.tracks.map(toTrack);
+      if (liked) {
+        lib.likeMany(tracks);
+        return setStep({ kind: "done", pid: null, result, liked });
+      }
       const pid = lib.createPlaylist(result.name, tracks);
       const from = result.service === "text" || result.service === "web" ? "" : ` from ${BRAND_NAMES[result.service as Brand] ?? result.service}`;
       lib.updatePlaylist(pid, { cover: result.cover ?? null, owner: result.owner ?? undefined, description: `Imported${from}${result.owner ? ` · by ${result.owner}` : ""}` });
-      if (liked) lib.likeMany(tracks);
       setStep({ kind: "done", pid, result, liked });
     } catch (e) {
       setStep({ kind: "error", service, message: String(e instanceof Error ? e.message : e).replace(/^Error: /, "") });
@@ -224,7 +227,7 @@ export function ImportDialog() {
                   <div className="min-w-0">
                     <p className="truncate font-bold">{step.result.name}</p>
                     <p className="mt-0.5 flex items-center gap-1.5 text-sm text-white/55">
-                      <Check className="size-4 text-white" /> {step.result.tracks.length} songs added{step.liked && " and liked"}
+                      <Check className="size-4 text-white" /> {step.result.tracks.length} songs {step.liked ? "added to your Liked songs" : "added"}
                       {step.result.missing.length > 0 && ` · ${step.result.missing.length} not found`}
                     </p>
                   </div>
@@ -240,11 +243,11 @@ export function ImportDialog() {
                 <button
                   onClick={() => {
                     useImport.setState({ open: false });
-                    go({ page: "playlist", id: step.pid });
+                    go(step.pid ? { page: "playlist", id: step.pid } : { page: "liked" });
                   }}
                   className="mt-4 h-11 w-full rounded-xl bg-white text-sm font-semibold text-black transition hover:bg-white/90"
                 >
-                  Open playlist
+                  {step.pid ? "Open playlist" : "Open Liked songs"}
                 </button>
               </div>
             )}
@@ -286,7 +289,7 @@ function SpotifyLiked({ likeThem, setLikeThem, onClipboard, onFile }: { likeThem
         </button>
       </div>
       <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-white/55">
-        <input type="checkbox" checked={likeThem} onChange={(e) => setLikeThem(e.target.checked)} className="accent-[#1ED760]" /> Also add them to my Liked songs in Glint
+        <input type="checkbox" checked={likeThem} onChange={(e) => setLikeThem(e.target.checked)} className="accent-[#1ED760]" /> Add them to my Liked songs (no extra playlist)
       </label>
     </div>
   );

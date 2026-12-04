@@ -23,7 +23,7 @@ const NAV: { group: string; items: { id: Section; label: string; icon: ReactNode
     group: "You",
     items: [
       { id: "profile", label: "Profile", icon: <User />, keywords: "account name picture avatar profile" },
-      { id: "appearance", label: "Appearance", icon: <Palette />, keywords: "theme style look colors christmas snow dark modern spotify" },
+      { id: "appearance", label: "Appearance", icon: <Palette />, keywords: "theme style look colors christmas snow dark modern spotify sidebar" },
     ],
   },
   {
@@ -243,6 +243,7 @@ function ProfileSection() {
 function AppearanceSection() {
   const theme = useSettings((s) => s.theme);
   const snow = useSettings((s) => s.snow);
+  const sidebar = useSettings((s) => s.sidebar);
   const set = useSettings((s) => s.set);
   return (
     <>
@@ -273,6 +274,11 @@ function AppearanceSection() {
           </button>
         ))}
       </div>
+      <Card>
+        <Row title="Sidebar" hint="Quick links to your pages, Liked songs and playlists on the left. You can also use the button in the top left corner.">
+          <Toggle on={sidebar} onChange={(v) => set({ sidebar: v })} />
+        </Row>
+      </Card>
       {themeOf(theme).snow && (
         <Card>
           <Row title="Snowfall" hint="Gentle snow drifting over Glint.">

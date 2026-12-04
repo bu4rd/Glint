@@ -2,6 +2,21 @@
 
 All notable changes to Glint are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-04
+
+### Added
+- **Top Albums** on Home for everyone.
+- **Search, sort and Add to queue** on Liked songs and every playlist.
+- Right-click menus on albums, artists and playlists.
+- Glint keeps track of your listening for a **Glint Wrapped** at the end of the year.
+
+### Changed
+- Liked songs and playlists have a cleaner, more compact layout.
+- Tooltips match Glint and wait a moment before showing.
+- The browser right-click menu is gone.
+- Age-restricted songs ask you to sign in with YouTube instead of skipping, then play right away.
+- Everyone who installed 1.2.0 gets updates again.
+
 ## [1.1.2] - 2026-12-04
 
 ### Added
@@ -62,6 +77,7 @@ All notable changes to Glint are listed here. The format follows [Keep a Changel
 - Share pages with a preview player and embeddable cards.
 - Signing in to YouTube (TV-style code) for age-restricted songs; the token is encrypted with Windows DPAPI.
 
+[1.2.1]: https://github.com/bytezlol/Glint/releases/tag/v1.2.1
 [1.1.2]: https://github.com/bytezlol/Glint/releases/tag/v1.1.2
 [1.1.1]: https://github.com/bytezlol/Glint/releases/tag/v1.1.1
 [1.1.0]: https://github.com/bytezlol/Glint/releases/tag/v1.1.0

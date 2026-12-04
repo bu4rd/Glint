@@ -1,5 +1,5 @@
 import { sources } from "../lib/sources";
-import { openMenu } from "./ContextMenu";
+import { openMenu, type MenuItem } from "./ContextMenu";
 import { trackMenu } from "../lib/menus";
 import { ArtistLinks } from "./ArtistLinks";
 import { ChevronLeft, ChevronRight, MoreVertical, Pause, Play } from "lucide-react";
@@ -73,14 +73,14 @@ export function CardPlayButton({ title, onPlay, className, playing, active }: { 
 }
 
 export function MediaCard({
-  cover, seed, title, sub, explicit, round, active, onOpen, onPlay, icon, onHover,
+  cover, seed, title, sub, explicit, round, active, onOpen, onPlay, icon, onHover, menu,
 }: {
   cover: string | null; seed: string; title: string; sub: string; explicit?: boolean; round?: boolean; active?: boolean;
-  onOpen(): void; onPlay?(): void | Promise<void>; icon?: ReactNode; onHover?(): void;
+  onOpen(): void; onPlay?(): void | Promise<void>; icon?: ReactNode; onHover?(): void; menu?(): MenuItem[];
 }) {
   const playing = usePlayer((s) => s.playing);
   return (
-    <div onClick={onOpen} onMouseEnter={onHover} className="group w-[190px] shrink-0 cursor-pointer rounded-xl p-2 transition hover:bg-white/[0.05]">
+    <div onClick={onOpen} onMouseEnter={onHover} onContextMenu={menu && ((e) => openMenu(e, menu()))} className="group w-[190px] shrink-0 cursor-pointer rounded-xl p-2 transition hover:bg-white/[0.05]">
       <div className="relative">
         {icon ?? <Cover src={cover} seed={seed} className="aspect-square w-full" rounded={round ? "rounded-full" : "rounded-lg"} />}
         {onPlay && (

@@ -9,6 +9,7 @@ import { YoutubeSignIn } from "./components/YoutubeSignIn";
 import { PlaylistEditor } from "./components/PlaylistEditor";
 import { ShareDialog } from "./components/ShareDialog";
 import { ContextMenu } from "./components/ContextMenu";
+import { Tooltips } from "./components/Tooltips";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { ImportDialog } from "./components/Import";
 import { UpdateDialog } from "./components/UpdateDialog";
@@ -27,6 +28,7 @@ import { LikedPage, LocalAlbumPage, LocalPage, PlaylistPage, RecentPage, RemoteI
 import { useSettings, type Route } from "./lib/settings";
 import { next, prev, seek, getTime, toggle, usePlayer, setVolume, toggleMute, setNowPlayingOpen } from "./lib/player";
 import { useRadioNowPlaying } from "./lib/radio";
+import { startStats } from "./lib/stats";
 
 function Page({ route }: { route: Route }) {
   switch (route.page) {
@@ -84,8 +86,15 @@ export default function App() {
       else if (e.key.toLowerCase() === "q" && !e.ctrlKey) window.dispatchEvent(new Event("glint-toggle-queue"));
       else if (e.key.toLowerCase() === "f" && !e.ctrlKey) setNowPlayingOpen(!usePlayer.getState().nowPlayingOpen);
     };
+    const onMenu = (e: MouseEvent) => !(e.target as HTMLElement).closest?.("input, textarea, [contenteditable=true]") && e.preventDefault();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("contextmenu", onMenu);
+    const stopStats = startStats();
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("contextmenu", onMenu);
+      stopStats();
+    };
   }, []);
 
   const key = `${route.page}:${"id" in route ? route.id : ""}`;
@@ -117,6 +126,7 @@ export default function App() {
       <PlaylistEditor />
       <ShareDialog />
       <ContextMenu />
+      <Tooltips />
       <ConfirmDialog />
       <ImportDialog />
       <UpdateDialog />

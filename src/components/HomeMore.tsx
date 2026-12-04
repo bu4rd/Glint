@@ -3,11 +3,14 @@ import { Heading, MediaCard, Shelf, TrackTile } from "./Shelf";
 import { useLibrary, useTrackIndex } from "../lib/library";
 import { playTracks, usePlayer } from "../lib/player";
 import { isStreamed, sources, sourcesAvailable, toTrack, useQuery } from "../lib/sources";
-import { openRef, playRef, warmRef } from "../lib/collections";
+import { openRef, playRef, warmRef, type Ref } from "../lib/collections";
+import { refMenu } from "../lib/menus";
 import { recentSearches } from "../lib/searches";
 import { go } from "../lib/settings";
 import { useFrozenWhileHidden } from "../lib/visible";
 import type { Track } from "../lib/types";
+
+const CHART = "PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i";
 
 const artistKey = (t: Track) => (t.artistId ?? t.artist).toLowerCase();
 
@@ -72,6 +75,15 @@ export function HomeMore() {
     return [...by.values()].sort((a, b) => b.plays - a.plays).slice(0, 12);
   }, [counts, remote]);
 
+  const chart = useQuery(online ? "home:chart" : null, () => sources.page(CHART));
+  const topAlbums = useMemo(() => {
+    const seen = new Set<string>();
+    return (chart.data?.tracks ?? [])
+      .filter((t) => t.albumId && t.album && !seen.has(t.albumId) && !!seen.add(t.albumId))
+      .slice(0, 16)
+      .map((t): Ref => ({ id: t.albumId!, source: t.source, type: "album", title: t.album!, sub: t.artist, cover: t.cover }));
+  }, [chart.data]);
+
   const top = topArtists[0];
   const topPage = useQuery(online && top ? `page:${top.id}` : null, () => sources.page(top!.id));
 
@@ -103,6 +115,14 @@ export function HomeMore() {
         </section>
       )}
 
+      {topAlbums.length > 0 && (
+        <Shelf title="Top" accent="Albums">
+          {topAlbums.map((r) => (
+            <MediaCard key={r.id} cover={r.cover} seed={r.title} title={r.title} sub={r.sub} onOpen={() => openRef(r)} onPlay={() => playRef(r)} onHover={() => warmRef(r)} menu={() => refMenu(r)} />
+          ))}
+        </Shelf>
+      )}
+
       {rows.because.length > 0 && seeds[0] && (
           <Shelf title="Because you played" accent={seeds[0].title}>{songCards(rows.because)}</Shelf>
       )}
@@ -118,7 +138,7 @@ export function HomeMore() {
       {recent.length > 0 && (
           <Shelf title="Jump back" accent="in">
             {recent.slice(0, 14).map((r) => (
-              <MediaCard key={r.id} cover={r.cover} seed={r.title} title={r.title} sub={r.sub} round={r.type === "artist"} onOpen={() => openRef(r)} onPlay={() => void playRef(r)} onHover={() => warmRef(r)} />
+              <MediaCard key={r.id} cover={r.cover} seed={r.title} title={r.title} sub={r.sub} round={r.type === "artist"} onOpen={() => openRef(r)} onPlay={() => void playRef(r)} onHover={() => warmRef(r)} menu={() => refMenu(r)} />
             ))}
           </Shelf>
       )}
@@ -127,7 +147,7 @@ export function HomeMore() {
           <Shelf title="Your top" accent="artists">
             {topArtists.map((a) => {
               const ref = { id: a.id, source: a.source, type: "artist" as const, title: a.name, sub: "Artist", cover: a.cover };
-              return <MediaCard key={a.id} cover={a.cover} seed={a.name} title={a.name} sub={`${a.plays} plays`} round onOpen={() => go({ page: "item", id: a.id, ref })} onPlay={() => playRef(ref)} onHover={() => warmRef(ref)} />;
+              return <MediaCard key={a.id} cover={a.cover} seed={a.name} title={a.name} sub={`${a.plays} plays`} round onOpen={() => go({ page: "item", id: a.id, ref })} onPlay={() => playRef(ref)} onHover={() => warmRef(ref)} menu={() => refMenu(ref)} />;
             })}
           </Shelf>
       )}

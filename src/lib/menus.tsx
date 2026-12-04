@@ -1,4 +1,4 @@
-import { Disc3, FolderOpen, Heart, HeartOff, Link2, ListEnd, ListMinus, ListPlus, Palette, Play, Plus, Radio, Share2, Shuffle, Trash2, User, Code2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, Disc3, FolderOpen, Heart, HeartOff, Link2, ListEnd, ListMinus, ListPlus, Palette, Play, Plus, Radio, Share2, Shuffle, Trash2, User, Code2 } from "lucide-react";
 import type { MenuItem } from "../components/ContextMenu";
 import { editPlaylist } from "../components/PlaylistEditor";
 import { useLibrary } from "./library";
@@ -7,6 +7,7 @@ import { go } from "./settings";
 import { sharePlaylist, shareTrack, useShareDialog } from "./share";
 import type { Track } from "./types";
 import { askConfirm } from "../components/ConfirmDialog";
+import { openRef, playRef, type Ref } from "./collections";
 
 const streamed = (t: Track) => t.kind === "youtube" || t.kind === "soundcloud";
 
@@ -83,5 +84,16 @@ export function playlistMenu(pid: string, tracks: Track[]): MenuItem[] {
         if (p) void askConfirm({ title: `Delete “${p.name}”?`, body: "This can't be undone.", action: "Delete", danger: true }).then((ok) => ok && lib.removePlaylist(pid));
       },
     },
+  ];
+}
+
+export function refMenu(r: Ref): MenuItem[] {
+  const lib = useLibrary.getState();
+  const saved = lib.saved.some((x) => x.id === r.id);
+  return [
+    { label: "Play", icon: <Play />, run: () => void playRef(r) },
+    { label: saved ? "Remove from library" : "Add to library", icon: saved ? <BookmarkCheck /> : <Bookmark />, run: () => lib.toggleSave(r) },
+    { divider: true },
+    { label: r.type === "artist" ? "Go to artist" : r.type === "album" ? "Go to album" : "Open playlist", icon: r.type === "artist" ? <User /> : <Disc3 />, run: () => openRef(r) },
   ];
 }

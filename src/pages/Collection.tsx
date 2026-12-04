@@ -1,13 +1,13 @@
 import { openMenu } from "../components/ContextMenu";
 import { playlistMenu } from "../lib/menus";
-import { Bookmark, BookmarkCheck, Clock3, Copy, FolderPlus, Heart, ImageDown, Loader2, Pause, Pencil, Play, Plus, Shuffle, Trash2, Palette, Share2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowDownUp, Bookmark, BookmarkCheck, Check, Clock3, ListEnd, Search, Copy, FolderPlus, Heart, ImageDown, Loader2, Pause, Pencil, Play, Plus, Shuffle, Trash2, Palette, Share2 } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { Cover } from "../components/Cover";
 import { TrackList } from "../components/TrackList";
 import { MediaCard, Shelf } from "../components/Shelf";
 import { groupAlbums, importMusic, useLibrary, useTrackIndex } from "../lib/library";
-import { playSong, playTracks, toggle, usePlayer } from "../lib/player";
+import { addToQueue, playSong, playTracks, toggle, usePlayer } from "../lib/player";
 import { useSettings } from "../lib/settings";
 import { hiRes, sourceLabel, sources, toTrack, useQuery } from "../lib/sources";
 import { openRef, playRef, type Ref, warmRef } from "../lib/collections";
@@ -18,6 +18,16 @@ import { sharePlaylist } from "../lib/share";
 import { exportCard } from "../lib/cards";
 import { media } from "../lib/media";
 import { askConfirm } from "../components/ConfirmDialog";
+
+type SortId = "custom" | "title" | "artist" | "album" | "duration";
+
+const SORTS: { id: SortId; label: string; by?(a: Track, b: Track): number }[] = [
+  { id: "custom", label: "Custom order" },
+  { id: "title", label: "Title", by: (a, b) => a.title.localeCompare(b.title) },
+  { id: "artist", label: "Artist", by: (a, b) => a.artist.localeCompare(b.artist) },
+  { id: "album", label: "Album", by: (a, b) => a.album.localeCompare(b.album) },
+  { id: "duration", label: "Duration", by: (a, b) => a.duration - b.duration },
+];
 
 interface ViewProps {
   kind: string;
@@ -82,8 +92,41 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
 
   const artist = kind.startsWith("Artist");
   const [bioOpen, setBioOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<SortId>("custom");
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = q ? tracks.filter((t) => `${t.title} ${t.artist} ${t.album}`.toLowerCase().includes(q)) : tracks;
+    const by = SORTS.find((s) => s.id === sort)?.by;
+    return by ? [...list].sort(by) : list;
+  }, [tracks, query, sort]);
+
+  const tools = !artist && tracks.length > 0 && (
+    <div className="flex items-center gap-2">
+      <label className="flex h-11 w-60 items-center gap-2.5 rounded-xl bg-white/[0.06] px-3.5 ring-1 ring-inset ring-white/[0.06] transition focus-within:bg-white/[0.09] focus-within:ring-white/20">
+        <Search className="size-4 shrink-0 text-white/45" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search songs" spellCheck={false} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/40" />
+      </label>
+      <button
+        onClick={() => shown.forEach(addToQueue)}
+        className="focus-ring inline-flex h-11 items-center gap-2 rounded-xl bg-white/[0.06] px-4 text-sm font-semibold text-white/85 ring-1 ring-inset ring-white/[0.06] transition hover:bg-white/[0.12] hover:text-white"
+      >
+        <ListEnd className="size-4" />
+        Add to queue
+      </button>
+      <RoundBtn
+        label="Sort"
+        on={sort !== "custom"}
+        onClick={() => {}}
+        onPress={(e) => openMenu(e, SORTS.map((s) => ({ label: s.label, icon: sort === s.id ? <Check /> : undefined, run: () => setSort(s.id) })))}
+      >
+        <ArrowDownUp className="size-[18px]" />
+      </RoundBtn>
+    </div>
+  );
+  const meta = [look?.owner, sub, tracks.length > 0 && !artist ? plural(tracks.length, "song") : null, tracks.length > 0 && !artist ? fmtLong(total) : null].filter(Boolean);
   const buttons = (
-    <div className={clsx("mt-6 flex items-center gap-2", center && "justify-center")}>
+    <div className="flex items-center gap-2">
       <button
         disabled={!tracks.length}
         onClick={() => (isCur ? toggle() : start(false))}
@@ -144,39 +187,43 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
               {name}
               <div className={clsx("mt-2 text-lg font-medium text-white/85", center && "flex justify-center")}>{look?.owner ?? sub}</div>
               {about}
-              {buttons}
             </div>
           </div>
         </div>
       ) : (
         <div ref={header} className="relative overflow-hidden">
-
           {coverSrc && (
-            <div className="absolute inset-0 scale-125 opacity-70 blur-[70px] saturate-150">
+            <div className="absolute inset-0 scale-125 opacity-40 blur-[80px] saturate-150">
               <img src={media(hiRes(coverSrc))} alt="" className="size-full object-cover" />
             </div>
           )}
-          <div className="absolute -right-[10%] -top-1/3 size-[60vh] rounded-full opacity-40 blur-[120px]" style={{ background: color }} />
+          <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, color-mix(in oklab, ${color} 55%, transparent), color-mix(in oklab, ${color} 14%, transparent) 70%, transparent)` }} />
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-bg to-transparent" />
 
-          {look?.color && <div className="absolute inset-0 opacity-60" style={{ background: `linear-gradient(180deg, ${look.color}, transparent 85%)` }} />}
-          <div className="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/55 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
-
-          <div className={clsx("relative flex items-center justify-between gap-12 px-12 pb-12 pt-10", center && "flex-col-reverse justify-center text-center")}>
-            <div className={clsx("min-w-0", center ? "max-w-3xl" : "max-w-2xl")}>
+          <div className={clsx("relative flex items-end gap-7 px-10 pb-8 pt-10", center && "flex-col items-center text-center")}>
+            <div className={clsx("size-[168px] shrink-0 overflow-hidden shadow-2xl shadow-black/50 ring-1 ring-white/10", artist ? "rounded-full" : "rounded-2xl")}>{cover}</div>
+            <div className={"min-w-0 max-w-3xl pb-1"}>
               {name}
-              <div className={clsx("mt-4 line-clamp-2 text-sm leading-relaxed text-white/60", center ? "mx-auto max-w-2xl" : "max-w-xl")}>
-                {look?.owner ? <div className={clsx("mb-1.5", center && "flex justify-center")}>{look.owner}</div> : null}
-                {sub}
-                {tracks.length > 0 && !artist && <span className="text-white/45">{sub ? " · " : ""}{plural(tracks.length, "song")}, {fmtLong(total)}</span>}
-              </div>
+              {meta.length > 0 && (
+                <div className={clsx("mt-3 flex flex-wrap items-center gap-x-2 text-sm text-white/60", center && "justify-center")}>
+                  {meta.map((m, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && <span className="text-white/30">·</span>}
+                      <span className={clsx("truncate", i === 0 && look?.owner && "text-white/85")}>{m}</span>
+                    </Fragment>
+                  ))}
+                </div>
+              )}
               {about}
-              {buttons}
             </div>
-            <div className={clsx("hidden size-[min(34vh,300px)] shrink-0 overflow-hidden shadow-2xl shadow-black/60 ring-1 ring-white/10 lg:block", artist ? "rounded-full" : "rounded-3xl")}>{cover}</div>
           </div>
         </div>
       )}
+
+      <div className={clsx("flex flex-wrap items-center justify-between gap-3 px-10 pb-5", banner && "pt-2")}>
+        {buttons}
+        {tools}
+      </div>
 
       <div className="px-10 pb-10">
         {loading ? (
@@ -187,8 +234,10 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
           <p className="py-16 text-center text-sm text-muted">Couldn't load this: {error}</p>
         ) : tracks.length ? (
           <>
-            <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-[0.12em] text-white/35">{artist ? "Popular" : "Songs"}</p>
-            <TrackList tracks={tracks} showCover showAlbum={showAlbum} playlistId={playlistId} />
+            {artist && <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-[0.12em] text-white/35">Popular</p>}
+            <div className="rounded-2xl bg-white/[0.025] p-2 ring-1 ring-inset ring-white/[0.05]">
+              {shown.length ? <TrackList tracks={shown} showCover showAlbum={showAlbum} playlistId={playlistId} /> : <p className="py-10 text-center text-sm text-muted">No songs match “{query.trim()}”.</p>}
+            </div>
           </>
         ) : (
           <div className="py-16 text-center text-sm text-muted">{empty ?? "No songs here yet."}</div>
@@ -367,13 +416,15 @@ const Tile = ({ bg, children }: { bg: string; children: ReactNode }) => <div cla
 
 export function LikedPage() {
   const liked = useLibrary((s) => s.liked);
+  const profileName = useSettings((s) => s.profileName);
   const byId = useTrackIndex();
   const tracks = liked.map((id) => byId.get(id)).filter((t): t is Track => !!t);
   return (
     <CollectionView
       kind="Playlist"
       title="Liked songs"
-      sub="Everything you hearted"
+      sub={profileName || "Everything you hearted"}
+      look={{ color: "#3a2bd8" }}
       cover={<Tile bg="bg-gradient-to-br from-[#3a12ff] via-[#7a6cf0] to-[#b9f2dd]"><Heart className="size-24 fill-white text-white" strokeWidth={1.5} strokeLinejoin="round" /></Tile>}
       coverSrc={null}
       tracks={tracks}

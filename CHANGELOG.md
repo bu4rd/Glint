@@ -2,6 +2,21 @@
 
 All notable changes to Glint are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Import from anywhere**: Spotify, Apple Music, YouTube Music, YouTube (playlists and video tracklists), SoundCloud, Deezer, TIDAL, TikTok sounds, Bandcamp, any music page, a pasted song list or a file.
+- **Spotify Liked Songs from this PC**: copy them in the Spotify app and import in one click, or use your Spotify data export.
+- **Themes**: Match song (follows the cover art), Modern, Spotify style, Midnight, AMOLED, Sunset, Ocean, Rose, Forest, Retro and Christmas with snowfall.
+- **Play when Glint opens**: continue your last song, start something new, or stay quiet.
+- Quick play buttons on cards, playlists and the queue.
+- New installer with rules to accept and an optional step to join the Glint Discord.
+
+### Changed
+- Updates swap Glint in place and restart it, without the installer.
+- Glint remembers exactly where you were in a song when you close it.
+- Lighter on slower laptops: the playback clock no longer re-renders the whole app.
+
 ## [1.1.1] - 2026-12-02
 
 ### Changed

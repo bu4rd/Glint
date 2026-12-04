@@ -9,6 +9,7 @@ import { SoundPanel } from "./SoundPanel";
 import { useFx } from "../lib/effects";
 import { GlintMark } from "./Logo";
 import { Slider } from "./Slider";
+import { Progress } from "./Progress";
 import { Popover } from "./Popover";
 import { TrackPlayCover } from "./TrackList";
 import { cycleRepeat, next, playAt, prev, removeFromQueue, seek, setNowPlayingOpen, setVolume, toggle, toggleMute, toggleShuffle, toggleSpatial, usePlayer } from "../lib/player";
@@ -22,7 +23,6 @@ export function PlayerBar() {
   const t = usePlayer((s) => s.current());
   const playing = usePlayer((s) => s.playing);
   const buffering = usePlayer((s) => s.buffering);
-  const time = usePlayer((s) => s.time);
   const duration = usePlayer((s) => s.duration);
   const volume = usePlayer((s) => s.volume);
   const muted = usePlayer((s) => s.muted);
@@ -48,7 +48,7 @@ export function PlayerBar() {
 
   return (
     <div className="relative z-30 px-4 pb-4">
-      <div className="relative grid h-[80px] grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] items-center gap-6 rounded-[22px] bg-[#111114] px-3 pr-4 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] ring-1 ring-inset ring-white/[0.07]">
+      <div className="relative grid h-[80px] grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] items-center gap-6 rounded-[22px] bg-surface px-3 pr-4 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] ring-1 ring-inset ring-white/[0.07]">
 
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px]">
           <div className="absolute -left-10 -top-16 h-48 w-[45%] opacity-[0.22] blur-3xl transition-[background] duration-700" style={{ background: `radial-gradient(closest-side, ${color}, transparent)` }} />
@@ -99,11 +99,7 @@ export function PlayerBar() {
               <span className="size-1.5 rounded-full bg-red-400" /> Live
             </p>
           ) : (
-            <div className="flex w-full max-w-[640px] items-center gap-2 text-[11px] tabular-nums text-white/60">
-              <span className="w-10 text-right">{fmtTime(time)}</span>
-              <Slider value={time} max={duration || 1} onCommit={seek} className="flex-1" hint={fmtTime} fill={`linear-gradient(90deg, color-mix(in oklab, ${color} 70%, white), white)`} />
-              <span className="w-10">{fmtTime(duration)}</span>
-            </div>
+            <Progress duration={duration} className="flex w-full max-w-[640px] items-center gap-2 text-[11px] tabular-nums text-white/60" label="w-10" hint={fmtTime} fill={`linear-gradient(90deg, color-mix(in oklab, ${color} 70%, white), white)`} />
           )}
         </div>
 

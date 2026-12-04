@@ -1,4 +1,5 @@
 use crate::error::{Error, Result};
+use crate::sources::import::{self, Imported};
 use crate::sources::{self, RemotePage, RemoteTrack, Scope, SearchAnswer};
 use crate::{cache, discord, library, playback, share, store, taskbar, youtube};
 use serde::Serialize;
@@ -95,8 +96,36 @@ pub async fn sources_song_version(title: String, artist: String, length: f64, no
 }
 
 #[tauri::command]
-pub async fn spotify_import(app: AppHandle, url: String) -> Result<sources::spotify::SpotifyImport> {
-    sources::spotify::import(&app, &clip(&url, 300)).await
+pub async fn import_link(app: AppHandle, input: String) -> Result<Imported> {
+    import::import(&app, &clip(&input, 2_000_000)).await
+}
+
+#[tauri::command]
+pub async fn import_clipboard(app: AppHandle) -> Result<Imported> {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    let copied = app.clipboard().read_text().unwrap_or_default();
+    if copied.trim().is_empty() {
+        return Err(Error::msg("Your clipboard is empty. Copy the songs in Spotify first."));
+    }
+    import::import(&app, &copied).await
+}
+
+#[tauri::command]
+pub async fn import_file(app: AppHandle) -> Result<Option<Imported>> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let mut dialog = app.dialog().file().set_title("Import songs").add_filter("Song lists", &["json", "csv", "txt"]);
+    if let Some(downloads) = dirs_downloads() {
+        dialog = dialog.set_directory(downloads);
+    }
+    dialog.pick_file(move |p| {
+        let _ = tx.send(p);
+    });
+    let Some(path) = rx.await.ok().flatten().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    import::import_file(&app, &path).await.map(Some)
+}
+
+fn dirs_downloads() -> Option<PathBuf> {
+    std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join("Downloads")).filter(|p| p.is_dir())
 }
 
 #[tauri::command]
@@ -188,7 +217,7 @@ pub struct Autostart {
 #[tauri::command]
 pub fn app_autostart(app: AppHandle, on: Option<bool>) -> Autostart {
     use tauri_plugin_autostart::ManagerExt;
-    let available = !cfg!(debug_assertions);
+    let available = !cfg!(debug_assertions) && !crate::paths::PREVIEW;
     if available {
         let launcher = app.autolaunch();
         match on {

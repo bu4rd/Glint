@@ -72,6 +72,12 @@ jobs:
           releaseDraft: false
           prerelease: false
 
+      - name: In-place update
+        shell: pwsh
+        run: |
+          Copy-Item src-tauri/target/release/glint.exe Glint-x64.exe
+          gh release upload "${{ steps.meta.outputs.tag }}" Glint-x64.exe --clobber
+
       - name: Release notes
         shell: pwsh
         run: gh release edit "${{ steps.meta.outputs.tag }}" --notes-file notes.md

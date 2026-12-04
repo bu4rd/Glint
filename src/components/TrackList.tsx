@@ -8,7 +8,7 @@ import clsx from "clsx";
 import { Cover } from "./Cover";
 import { Popover } from "./Popover";
 import { addToQueue, playNext, playSong, playTracks, toggle, usePlayer } from "../lib/player";
-import { useLibrary } from "../lib/library";
+import { likedSet, useLibrary } from "../lib/library";
 import { fmtTime, type Track } from "../lib/types";
 import { go } from "../lib/settings";
 import { isStreamed, sources } from "../lib/sources";
@@ -25,8 +25,8 @@ export function TrackList({ tracks, showCover = false, showAlbum = false, compac
 
 function Row({ t, i, tracks, showCover, showAlbum, compact, playlistId }: { t: Track; i: number; tracks: Track[]; showCover: boolean; showAlbum: boolean; compact: boolean; playlistId?: string }) {
   const isCur = usePlayer((s) => s.current()?.id === t.id);
-  const playing = usePlayer((s) => s.playing);
-  const liked = useLibrary((s) => s.liked.includes(t.id));
+  const playing = usePlayer((s) => s.playing && s.current()?.id === t.id);
+  const liked = useLibrary((s) => likedSet(s.liked).has(t.id));
   const toggleLike = useLibrary((s) => s.toggleLike);
   const [menu, setMenu] = useState(false);
 

@@ -5,7 +5,7 @@ import { Cover } from "../components/Cover";
 import { CardPlayButton } from "../components/Shelf";
 import { TrackNumber, TrackPlayCover } from "../components/TrackList";
 import { useLibrary, useTrackIndex } from "../lib/library";
-import { playTracks, toggle, usePlayer } from "../lib/player";
+import { playTracks, toggle, usePlayer, usePlayhead } from "../lib/player";
 import { go, useSettings } from "../lib/settings";
 import { openRef, playRef, warmRef } from "../lib/collections";
 import { media } from "../lib/media";
@@ -47,7 +47,7 @@ function Card({ title, sub, right, children, className }: { title: string; sub?:
 function NowPlayingCard() {
   const t = usePlayer((s) => s.current());
   const playing = usePlayer((s) => s.playing);
-  const time = usePlayer((s) => s.time);
+  const time = usePlayhead((s) => s.time);
   const duration = usePlayer((s) => s.duration);
   if (!t) return null;
   return (

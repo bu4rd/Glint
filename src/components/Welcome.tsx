@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Cover } from "./Cover";
 import { useLibrary } from "../lib/library";
 import { useSettings } from "../lib/settings";
-import { playTracks, usePlayer } from "../lib/player";
+import { play, playTracks, usePlayer } from "../lib/player";
 import { recommend } from "../lib/smart";
 import { hiRes } from "../lib/sources";
 import type { Track } from "../lib/types";
@@ -40,13 +40,18 @@ export function Welcome() {
     if (!open) return;
     sessionStorage.setItem(SEEN, "1");
     let alive = true;
-    const picked = returning ? pickSongs() : Promise.resolve([]);
-    picked.then((tracks) => {
-
-      if (!alive || !tracks.length || usePlayer.getState().playing) return;
-      setSong(tracks[0]);
-      playTracks(tracks, 0);
-    });
+    const mode = useSettings.getState().startPlay;
+    const last = usePlayer.getState().current();
+    if (returning && mode === "last" && last) {
+      setSong(last);
+      play();
+    } else if (returning && mode !== "off") {
+      pickSongs().then((tracks) => {
+        if (!alive || !tracks.length || usePlayer.getState().playing) return;
+        setSong(tracks[0]);
+        playTracks(tracks, 0);
+      });
+    }
     const timers = lines.map((_, i) => setTimeout(() => alive && setLit(i + 1), 350 + i * 1100));
     const close = setTimeout(() => alive && setOpen(false), returning ? 6200 : 2600);
     const skip = () => setOpen(false);

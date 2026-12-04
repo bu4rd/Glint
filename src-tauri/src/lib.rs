@@ -2,6 +2,7 @@ mod cache;
 mod commands;
 mod discord;
 mod error;
+mod gate;
 mod http;
 mod json;
 mod library;
@@ -81,7 +82,9 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
             #[cfg(not(debug_assertions))]
-            let _ = app.deep_link().register_all();
+            if !paths::PREVIEW {
+                let _ = app.deep_link().register_all();
+            }
             {
                 let h = handle.clone();
                 app.deep_link().on_open_url(move |event| {
@@ -90,6 +93,7 @@ pub fn run() {
                     }
                 });
             }
+            std::thread::spawn(updater::cleanup);
             discord::start(handle.clone());
             share::start();
             youtube::tv::init(handle.clone());
@@ -130,7 +134,9 @@ pub fn run() {
             commands::sources_track,
             commands::sources_song_version,
             commands::sources_why,
-            commands::spotify_import,
+            commands::import_link,
+            commands::import_clipboard,
+            commands::import_file,
             commands::sources_warm,
             commands::sources_prefetch,
             commands::lyrics_genius,
@@ -155,6 +161,10 @@ pub fn run() {
             commands::share_create,
             commands::thumbar_icons,
             commands::thumbar_state,
+            gate::gate_status,
+            gate::gate_check,
+            gate::gate_start,
+            gate::gate_invite,
             updater::update_check,
             updater::update_install,
             commands::yt_interpreter,

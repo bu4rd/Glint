@@ -40,9 +40,18 @@ function createBridge(): GlintBridge {
       track: (id) => invoke("sources_track", { id }),
       songVersion: (title, artist, length, not) => invoke("sources_song_version", { title, artist, length, not }),
     },
-    spotify: {
-      import: (url) => invoke("spotify_import", { url }),
-      onProgress: (cb) => on("spotify:progress", cb),
+    gate: {
+      status: () => invoke("gate_status"),
+      check: () => invoke("gate_check"),
+      start: () => invoke("gate_start"),
+      invite: () => invoke("gate_invite"),
+      onStatus: (cb) => on("gate:status", cb),
+    },
+    imports: {
+      link: (input) => invoke("import_link", { input }),
+      clipboard: () => invoke("import_clipboard"),
+      file: () => invoke("import_file"),
+      onProgress: (cb) => on("import:progress", cb),
     },
     updates: {
       check: () => invoke("update_check"),

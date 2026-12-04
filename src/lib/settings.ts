@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CollectionRef } from "./library";
+import type { ThemeId } from "./themes";
 
 export type Page = "home" | "search" | "library" | "liked" | "recent" | "local" | "discover" | "radio" | "settings" | "profile";
 
@@ -24,6 +25,9 @@ interface Settings {
   startEmpty: boolean;
 
   welcome: boolean;
+  startPlay: "last" | "new" | "off";
+  theme: ThemeId;
+  snow: boolean;
 
   openAtLogin: boolean;
 
@@ -34,7 +38,7 @@ interface Settings {
 
   profileName: string;
   profileAvatar: string | null;
-  set(patch: Partial<Pick<Settings, "doubleClick" | "startEmpty" | "welcome" | "openAtLogin" | "outputDevice" | "pauseOnDeviceChange" | "volumeStep" | "profileName" | "profileAvatar">>): void;
+  set(patch: Partial<Pick<Settings, "doubleClick" | "startEmpty" | "welcome" | "startPlay" | "theme" | "snow" | "openAtLogin" | "outputDevice" | "pauseOnDeviceChange" | "volumeStep" | "profileName" | "profileAvatar">>): void;
   go(r: Route): void;
 
   setPage(p: Page): void;
@@ -59,6 +63,9 @@ export const useSettings = create<Settings>()(
       doubleClick: "play",
       startEmpty: false,
       welcome: true,
+      startPlay: "last",
+      theme: "glint",
+      snow: true,
       openAtLogin: true,
       outputDevice: "",
       pauseOnDeviceChange: true,
@@ -87,7 +94,7 @@ export const useSettings = create<Settings>()(
       setSearchSource: (searchSource) => set({ searchSource }),
     }),
     { name: "glint-settings", partialize: (s) => ({
-        onlineLyrics: s.onlineLyrics, view: s.view, searchSource: s.searchSource, doubleClick: s.doubleClick, startEmpty: s.startEmpty, welcome: s.welcome, openAtLogin: s.openAtLogin,
+        onlineLyrics: s.onlineLyrics, view: s.view, searchSource: s.searchSource, doubleClick: s.doubleClick, startEmpty: s.startEmpty, welcome: s.welcome, startPlay: s.startPlay, theme: s.theme, snow: s.snow, openAtLogin: s.openAtLogin,
         outputDevice: s.outputDevice, pauseOnDeviceChange: s.pauseOnDeviceChange, volumeStep: s.volumeStep, profileName: s.profileName, profileAvatar: s.profileAvatar,
       }) },
   ),

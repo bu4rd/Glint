@@ -32,7 +32,7 @@ export function ShareDialog() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97 }}
               transition={{ type: "spring", bounce: 0.25, duration: 0.5 }}
-              className="w-[560px] rounded-3xl border border-white/10 bg-[#121214] p-6 shadow-2xl shadow-black/70"
+              className="w-[560px] rounded-3xl border border-white/10 bg-surface p-6 shadow-2xl shadow-black/70"
             >
               <div className="mb-4 flex items-center justify-between">
                 <div>

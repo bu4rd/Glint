@@ -4,7 +4,7 @@ import { ChevronDown, Copy, Flag, ImageDown, Loader2, Music2, Pause, Play, SkipB
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import { Cover } from "./Cover";
-import { Slider } from "./Slider";
+import { Progress } from "./Progress";
 import { getHeardTime, getLevels, next, prev, seek, setNowPlayingOpen, toggle, usePlayer } from "../lib/player";
 import { useVisible } from "../lib/visible";
 import { go } from "../lib/settings";
@@ -31,7 +31,6 @@ function Inner() {
   const t = usePlayer((s) => s.current())!;
   const playing = usePlayer((s) => s.playing);
   const buffering = usePlayer((s) => s.buffering);
-  const time = usePlayer((s) => s.time);
   const duration = usePlayer((s) => s.duration);
   const color = useCoverColor(t.cover, t.album);
   const { lyrics, loading } = useLyrics(t);
@@ -93,11 +92,7 @@ function Inner() {
                 )
               ) : null}
             </p>
-            <div className="mt-6 flex items-center gap-3 text-[11px] tabular-nums text-white/60">
-              <span className="w-9 text-right">{fmtTime(time)}</span>
-              <Slider value={time} max={duration || 1} onCommit={seek} className="flex-1" />
-              <span className="w-9">{fmtTime(duration)}</span>
-            </div>
+            <Progress duration={duration} className="mt-6 flex items-center gap-3 text-[11px] tabular-nums text-white/60" label="w-9" />
             <div className="mt-4 flex items-center justify-center gap-4">
               <button onClick={prev} className="grid size-11 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white" aria-label="Previous"><SkipBack className="size-5 fill-current" /></button>
               <button onClick={toggle} className="grid size-14 place-items-center rounded-full bg-white text-black transition hover:scale-105" aria-label={playing ? "Pause" : "Play"}>

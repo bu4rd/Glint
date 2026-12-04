@@ -14,7 +14,7 @@ import { openRef, playRef, tracksOf, warmRef, type Ref } from "../lib/collection
 import { hiRes, sourceLabel, useQuery } from "../lib/sources";
 import { fmtLong, plural, type Track } from "../lib/types";
 import { askConfirm } from "../components/ConfirmDialog";
-import { openSpotifyImport, SpotifyLogo } from "../components/SpotifyImport";
+import { BrandIcon, openImport } from "../components/Import";
 
 type Tab = "all" | "playlist" | "album" | "artist" | "local";
 const TABS: { value: Tab; label: string }[] = [
@@ -92,8 +92,8 @@ export function Library() {
             <p className="mt-1 text-sm text-muted">Your playlists, saved albums and artists, liked songs and the music on this computer.</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <button onClick={() => openSpotifyImport()} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-white/[0.07] pl-2.5 pr-4 text-[13px] font-semibold transition hover:bg-white/[0.12]">
-              <SpotifyLogo className="size-5" /> Import from Spotify
+            <button onClick={() => openImport()} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-white/[0.07] pl-2.5 pr-4 text-[13px] font-semibold transition hover:bg-white/[0.12]">
+              <span className="flex -space-x-1.5"><BrandIcon brand="spotify" className="size-5" /><BrandIcon brand="applemusic" className="size-5" /><BrandIcon brand="youtubemusic" className="size-5" /></span> Import playlists
             </button>
             <button onClick={() => importMusic("folder")} className="inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-white/[0.07] px-4 text-[13px] font-semibold transition hover:bg-white/[0.12]">
               <FolderPlus className="size-4" /> Add music

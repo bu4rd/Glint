@@ -61,3 +61,10 @@ button:focus, a:focus, [role="link"]:focus, [role="switch"]:focus, [tabindex]:fo
 .eq-slider { writing-mode: vertical-lr; direction: rtl; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; }
 .eq-slider::-webkit-slider-runnable-track { width: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.12); }
 .eq-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 10px; margin-left: -7px; border-radius: 4px; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / 0.5); }
+
+@keyframes snowfall {
+  from { transform: translate3d(0, -10vh, 0); }
+  to { transform: translate3d(var(--drift), 105vh, 0); }
+}
+.snowflake { position: absolute; top: 0; border-radius: 999px; background: #fff; box-shadow: 0 0 4px rgb(255 255 255 / 0.5); animation: snowfall linear infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } }

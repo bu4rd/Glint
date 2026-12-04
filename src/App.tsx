@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect } from "react";
 import { TitleBar } from "./components/TitleBar";
+import { ThemeLayer } from "./components/ThemeLayer";
 import { Toasts } from "./components/ImportToast";
 import { TrackToasts } from "./components/TrackToasts";
 import { YoutubeSignIn } from "./components/YoutubeSignIn";
@@ -8,11 +9,12 @@ import { PlaylistEditor } from "./components/PlaylistEditor";
 import { ShareDialog } from "./components/ShareDialog";
 import { ContextMenu } from "./components/ContextMenu";
 import { ConfirmDialog } from "./components/ConfirmDialog";
-import { SpotifyImportDialog } from "./components/SpotifyImport";
+import { ImportDialog } from "./components/Import";
 import { UpdateDialog } from "./components/UpdateDialog";
 import { PlayerBar } from "./components/PlayerBar";
 import { NowPlaying } from "./components/NowPlaying";
 import { Welcome } from "./components/Welcome";
+import { DiscordGate } from "./components/DiscordGate";
 import { Home } from "./pages/Home";
 import { Search } from "./pages/Search";
 import { Library } from "./pages/Library";
@@ -87,6 +89,7 @@ export default function App() {
   const key = `${route.page}:${"id" in route ? route.id : ""}`;
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-bg">
+      <ThemeLayer />
       {route.page !== "home" && <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(255,255,255,0.045),transparent)]" />}
       <div className={route.page === "home" ? "absolute inset-x-0 top-0 z-40" : "relative z-40"}>
         <TitleBar />
@@ -108,10 +111,11 @@ export default function App() {
       <ShareDialog />
       <ContextMenu />
       <ConfirmDialog />
-      <SpotifyImportDialog />
+      <ImportDialog />
       <UpdateDialog />
       <NowPlaying />
       <Welcome />
+      <DiscordGate />
     </div>
   );
 }

@@ -11,7 +11,8 @@ interface RemoteTrack {
 interface RemoteItem { id: string; source: StreamSource; type: "artist" | "album" | "playlist"; title: string; sub: string; cover: string | null; year?: number }
 interface RemotePage extends RemoteItem { tracks: RemoteTrack[]; albums: RemoteItem[]; singles: RemoteItem[]; description?: string; verified?: boolean; banner?: string | null; listeners?: string | null; followers?: number | null }
 interface LyricMatch { track: RemoteTrack; title: string; artist: string; cover: string | null; snippet: string }
-interface SpotifyImport { name: string; owner?: string | null; cover?: string | null; kind: string; tracks: RemoteTrack[]; missing: string[] }
+interface Imported { name: string; owner?: string | null; cover?: string | null; service: string; tracks: RemoteTrack[]; missing: string[] }
+interface GateStatus { verified: boolean; authorized: boolean; user?: string | null }
 interface AppUpdate { version: string; current: string; notes: string; date?: string | null; url: string; size: number; sameVersion: boolean; build: number }
 interface SearchAnswer { lyrics?: LyricMatch[]; tracks: RemoteTrack[]; artists: RemoteItem[]; albums: RemoteItem[]; playlists: RemoteItem[] }
 type YoutubeStatus =
@@ -43,8 +44,17 @@ interface GlintBridge {
     track(id: string): Promise<RemoteTrack>;
     songVersion(title: string, artist: string, length: number, not: string): Promise<string | null>;
   };
-  spotify: {
-    import(url: string): Promise<SpotifyImport>;
+  gate: {
+    status(): Promise<GateStatus>;
+    check(): Promise<GateStatus>;
+    start(): Promise<void>;
+    invite(): Promise<void>;
+    onStatus(cb: (s: GateStatus) => void): () => void;
+  };
+  imports: {
+    link(input: string): Promise<Imported>;
+    clipboard(): Promise<Imported>;
+    file(): Promise<Imported | null>;
     onProgress(cb: (p: { done: number; total: number }) => void): () => void;
   };
   updates: {

@@ -66,8 +66,9 @@ pub async fn update_check(app: AppHandle) -> Result<Option<Update>> {
     }
     let asset = crate::json::arr(&release["assets"])
         .iter()
-        .find(|a| a["name"].as_str().is_some_and(|n| n.ends_with("-setup.exe")))
-        .ok_or_else(|| Error::msg("The new version has no installer yet."))?;
+        .filter(|a| a["name"].as_str().is_some_and(|n| n.ends_with("-x64.exe") || n.ends_with("-setup.exe")))
+        .min_by_key(|a| a["name"].as_str().is_some_and(|n| n.ends_with("-setup.exe")))
+        .ok_or_else(|| Error::msg("The new version isn't ready yet."))?;
     let notes = BUILD_MARK.replace_all(body, "");
     let notes = notes.split("**Download**").next().unwrap_or(&notes).trim().to_owned();
     Ok(Some(Update {
@@ -88,10 +89,11 @@ pub async fn update_install(app: AppHandle, url: String) -> Result<()> {
     let trusted = parsed.scheme() == "https"
         && parsed.host_str() == Some("github.com")
         && parsed.path().starts_with("/bytezlol/Glint/releases/download/")
-        && parsed.path().ends_with("-setup.exe");
+        && parsed.path().ends_with(".exe");
     if !trusted {
         return Err(Error::msg("Updates only come from Glint's GitHub releases."));
     }
+    let setup = parsed.path().ends_with("-setup.exe");
     let mut res = client().get(parsed).send().await?.error_for_status()?;
     let total = res.content_length().unwrap_or(0);
     let mut bytes = Vec::with_capacity(total as usize);
@@ -107,27 +109,53 @@ pub async fn update_install(app: AppHandle, url: String) -> Result<()> {
     if bytes.len() < 1_000_000 || !bytes.starts_with(b"MZ") {
         return Err(Error::msg("The download looks broken. Try again later."));
     }
-    let installer = std::env::temp_dir().join("glint-update-setup.exe");
-    std::fs::write(&installer, &bytes)?;
     let exe = std::env::current_exe()?;
-    launch(&installer, &exe)?;
+    if setup {
+        let installer = std::env::temp_dir().join("glint-update-setup.exe");
+        std::fs::write(&installer, &bytes)?;
+        relaunch(&exe, Some(&installer))?;
+    } else {
+        swap(&exe, &bytes)?;
+        relaunch(&exe, None)?;
+    }
     app.exit(0);
     Ok(())
 }
 
+fn stale(exe: &std::path::Path) -> std::path::PathBuf {
+    exe.with_extension("exe.old")
+}
+
+fn swap(exe: &std::path::Path, bytes: &[u8]) -> Result<()> {
+    let old = stale(exe);
+    let _ = std::fs::remove_file(&old);
+    std::fs::rename(exe, &old)?;
+    if let Err(e) = std::fs::write(exe, bytes) {
+        let _ = std::fs::rename(&old, exe);
+        return Err(e.into());
+    }
+    Ok(())
+}
+
+pub fn cleanup() {
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = std::fs::remove_file(stale(&exe));
+    }
+}
+
 #[cfg(windows)]
-fn launch(installer: &std::path::Path, exe: &std::path::Path) -> Result<()> {
+fn relaunch(exe: &std::path::Path, installer: Option<&std::path::Path>) -> Result<()> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let q = |p: &std::path::Path| p.to_string_lossy().replace('\'', "''");
-    let script =
-        format!("Start-Sleep -Milliseconds 800; Start-Process -FilePath '{}' -ArgumentList '/P' -Wait; Start-Process -FilePath '{}'", q(installer), q(exe));
+    let install = installer.map(|i| format!("Start-Process -FilePath '{}' -ArgumentList '/S' -Wait; ", q(i))).unwrap_or_default();
+    let script = format!("Wait-Process -Id {} -ErrorAction SilentlyContinue; {install}Start-Process -FilePath '{}' -ArgumentList '--updated'", std::process::id(), q(exe));
     std::process::Command::new("powershell").args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script]).creation_flags(CREATE_NO_WINDOW).spawn()?;
     Ok(())
 }
 
 #[cfg(not(windows))]
-fn launch(_installer: &std::path::Path, _exe: &std::path::Path) -> Result<()> {
+fn relaunch(_exe: &std::path::Path, _installer: Option<&std::path::Path>) -> Result<()> {
     Err(Error::msg("Updating is only supported on Windows."))
 }
 

@@ -1,6 +1,8 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
+pub const PREVIEW: bool = option_env!("GLINT_PREVIEW").is_some();
+
 static DATA: OnceLock<PathBuf> = OnceLock::new();
 
 pub fn data_dir() -> &'static PathBuf {
@@ -9,7 +11,7 @@ pub fn data_dir() -> &'static PathBuf {
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
             .unwrap_or_else(|| PathBuf::from("."));
-        let dir = base.join("glint");
+        let dir = base.join(if PREVIEW { "glint-preview" } else { "glint" });
         let _ = std::fs::create_dir_all(&dir);
         dir
     })

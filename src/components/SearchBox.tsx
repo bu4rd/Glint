@@ -9,7 +9,7 @@ import { sources, sourcesAvailable, toTrack, useQuery } from "../lib/sources";
 import { openRef, refOf } from "../lib/collections";
 import { playSong } from "../lib/player";
 import { rememberPick, useRememberSearch } from "../lib/searches";
-import { isSpotifyLink, openSpotifyImport } from "./SpotifyImport";
+import { isImportLink, openImport } from "./Import";
 
 export function openSearch(q: string) {
   sessionStorage.setItem("glint-search", q);
@@ -120,8 +120,8 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
           onFocus={() => setOpen(true)}
           onChange={(e) => {
 
-            if (isSpotifyLink(e.target.value)) {
-              openSpotifyImport(e.target.value);
+            if (isImportLink(e.target.value)) {
+              openImport(e.target.value);
               setInput("");
               setOpen(false);
               return;
@@ -154,7 +154,7 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.12 }}
-            className={clsx("absolute z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#121214]/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl", hero ? "inset-x-0" : "right-0 w-[440px]")}
+            className={clsx("absolute z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-surface/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl", hero ? "inset-x-0" : "right-0 w-[440px]")}
           >
             {!sourcesAvailable() && <p className="p-3 text-sm text-muted">Search needs the Glint desktop app.</p>}
             {res.error && <p className="p-3 text-sm text-muted">Search failed: {res.error}</p>}

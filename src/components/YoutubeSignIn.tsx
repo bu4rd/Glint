@@ -85,7 +85,7 @@ export function YoutubeSignIn() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ type: "spring", bounce: 0.28, duration: 0.55 }}
-            className="relative w-[440px] overflow-hidden rounded-3xl border border-white/10 bg-[#121214]/95 p-8 text-center shadow-2xl shadow-black/70"
+            className="relative w-[440px] overflow-hidden rounded-3xl border border-white/10 bg-surface/95 p-8 text-center shadow-2xl shadow-black/70"
           >
             <div className="pointer-events-none absolute -top-24 left-1/2 size-72 -translate-x-1/2 rounded-full bg-white/[0.07] blur-3xl" />
             <button onClick={close} aria-label="Close" className="absolute right-4 top-4 grid size-8 place-items-center rounded-lg text-white/50 transition hover:bg-white/[0.08] hover:text-white">

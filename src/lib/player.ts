@@ -16,7 +16,6 @@ interface PlayerState {
   index: number;
   playing: boolean;
   buffering: boolean;
-  time: number;
   duration: number;
   volume: number;
   muted: boolean;
@@ -36,7 +35,6 @@ export const usePlayer = create<PlayerState>()((_set, get) => ({
   index: -1,
   playing: false,
   buffering: false,
-  time: 0,
   duration: 0,
   volume: Number(localStorage.getItem("glint-volume") ?? 0.8),
   muted: false,
@@ -51,6 +49,9 @@ export const usePlayer = create<PlayerState>()((_set, get) => ({
 
 const set = usePlayer.setState;
 const get = usePlayer.getState;
+
+export const usePlayhead = create<{ time: number }>(() => ({ time: 0 }));
+const setTime = (time: number) => usePlayhead.setState({ time });
 
 const local = new Audio();
 local.crossOrigin = "anonymous";
@@ -119,7 +120,7 @@ applyVolume();
 let hiddenSaved = 0;
 
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) set({ time: el().currentTime });
+  if (!document.hidden) setTime(el().currentTime);
 });
 
 for (const a of els) {
@@ -130,7 +131,7 @@ for (const a of els) {
       if (Math.floor(a.currentTime / 10) !== Math.floor(hiddenSaved / 10)) localStorage.setItem("glint-queue-time", String(Math.round((hiddenSaved = a.currentTime))));
       return;
     }
-    set({ time: a.currentTime });
+    setTime(a.currentTime);
   });
   a.addEventListener("durationchange", () => a === el() && set({ duration: isFinite(a.duration) ? a.duration : 0 }));
   a.addEventListener("playing", () => a === el() && set({ playing: true, buffering: false, error: null }));
@@ -169,7 +170,8 @@ function load(autoplay = true) {
   else if (t.kind !== "radio") a.currentTime = 0;
   onTrackChange();
   applySpeed(a);
-  set({ time: 0, duration: t.duration, error: null, buffering: autoplay });
+  setTime(0);
+  set({ duration: t.duration, error: null, buffering: autoplay });
   if (autoplay) play();
   updateMediaSession();
   if (!autoplay) return;
@@ -360,7 +362,7 @@ export function seek(t: number) {
   const a = el();
   if (!isFinite(a.duration)) return;
   a.currentTime = Math.max(0, Math.min(t, a.duration));
-  set({ time: a.currentTime });
+  setTime(a.currentTime);
 }
 
 export function setVolume(v: number) {
@@ -416,23 +418,26 @@ const SAVE_KEY = "glint-queue";
 
 const TIME_KEY = "glint-queue-time";
 let saveTimer = 0;
+const saveTime = () => get().index >= 0 && localStorage.setItem(TIME_KEY, String(Math.round(el().currentTime)));
+usePlayhead.subscribe((s, prev) => {
+  if (Math.floor(s.time / 10) !== Math.floor(prev.time / 10)) localStorage.setItem(TIME_KEY, String(Math.round(s.time)));
+});
+window.addEventListener("pagehide", saveTime);
+window.addEventListener("beforeunload", saveTime);
 usePlayer.subscribe((s, prev) => {
-  if (s.queue === prev.queue && s.index === prev.index) {
-    if (Math.floor(s.time / 10) !== Math.floor(prev.time / 10)) localStorage.setItem(TIME_KEY, String(Math.round(s.time)));
-    return;
-  }
+  if (s.playing !== prev.playing && !s.playing) saveTime();
+  if (s.queue === prev.queue && s.index === prev.index) return;
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
     const queue = s.queue.filter((t) => !t.ephemeral && t.kind !== "radio" && !t.src.startsWith("blob:"));
     const cur = s.queue[s.index];
     const index = cur ? queue.indexOf(cur) : -1;
     localStorage.setItem(SAVE_KEY, JSON.stringify({ queue: queue.slice(Math.max(0, index - 50), index + 150), index: Math.min(index, 50), time: 0 }));
-    localStorage.setItem(TIME_KEY, String(Math.round(s.time)));
+    saveTime();
   }, 500);
 });
 
 function restoreQueue() {
-
   if (useSettings.getState().startEmpty) return;
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? "null") as { queue: Track[]; index: number; time: number } | null;
@@ -442,8 +447,8 @@ function restoreQueue() {
     const a = el();
     a.preload = "metadata";
     const at = Number(localStorage.getItem(TIME_KEY)) || saved.time;
-    a.addEventListener("loadedmetadata", () => at > 0 && at < a.duration - 2 && ((a.currentTime = at), set({ time: at })), { once: true });
-    set({ time: at });
+    a.addEventListener("loadedmetadata", () => at > 0 && at < a.duration - 2 && ((a.currentTime = at), setTime(at)), { once: true });
+    setTime(at);
   } catch {
 
   }

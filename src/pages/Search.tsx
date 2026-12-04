@@ -12,7 +12,7 @@ import { clearPicks, forgetPick, recentPicks, rememberPick, useRememberSearch } 
 import { openMenu } from "../components/ContextMenu";
 import { trackMenu } from "../lib/menus";
 import { fmtTime } from "../lib/types";
-import { isSpotifyLink, openSpotifyImport } from "../components/SpotifyImport";
+import { isImportLink, openImport } from "../components/Import";
 
 export function Search() {
 
@@ -53,7 +53,7 @@ export function Search() {
       <div className="mb-8 flex flex-wrap items-center gap-3">
         <label className="flex h-12 w-full max-w-xl items-center gap-3 rounded-xl bg-white/[0.06] px-4 ring-1 ring-inset ring-white/10 focus-within:ring-white/25">
           {res.loading ? <Loader2 className="size-5 animate-spin text-faint" /> : <SearchIcon className="size-5 text-faint" />}
-          <input autoFocus value={input} onChange={(e) => (isSpotifyLink(e.target.value) ? (openSpotifyImport(e.target.value), setInput("")) : setInput(e.target.value))} placeholder="Songs, artists, a link, or a line of lyrics you heard" className="w-full bg-transparent text-[15px] outline-none placeholder:text-faint" />
+          <input autoFocus value={input} onChange={(e) => (isImportLink(e.target.value) ? (openImport(e.target.value), setInput("")) : setInput(e.target.value))} placeholder="Songs, artists, a link, or a line of lyrics you heard" className="w-full bg-transparent text-[15px] outline-none placeholder:text-faint" />
           {input && (
             <button onClick={() => setInput("")} aria-label="Clear search" className="text-faint hover:text-white">
               <X className="size-4" />

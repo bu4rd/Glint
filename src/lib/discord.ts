@@ -1,4 +1,4 @@
-import { usePlayer } from "./player";
+import { usePlayer, usePlayhead } from "./player";
 
 export const discordOn = () => localStorage.getItem("glint-discord") !== "0";
 export function setDiscordOn(on: boolean) {
@@ -20,9 +20,10 @@ function sync(force = false) {
     return;
   }
 
+  const time = usePlayhead.getState().time;
   const key = `${t.id}|${p.playing}|${t.title}`;
-  const jumped = Math.abs(p.time - lastTime) > 3;
-  lastTime = p.time;
+  const jumped = Math.abs(time - lastTime) > 3;
+  lastTime = time;
   if (key === last && !jumped && !force) return;
   last = key;
   const url = t.kind === "youtube" ? `https://music.youtube.com/watch?v=${t.id.slice(3)}` : t.kind === "audius" ? t.permalink : undefined;
@@ -33,7 +34,7 @@ function sync(force = false) {
     album: t.album,
     cover: t.cover?.startsWith("https://") ? t.cover : null,
     duration: t.kind === "radio" ? 0 : p.duration || t.duration,
-    position: p.time,
+    position: time,
     playing: p.playing,
     url,
   });
@@ -42,5 +43,6 @@ function sync(force = false) {
 export function initDiscord() {
   window.glint?.discord?.setEnabled(discordOn());
   usePlayer.subscribe(() => sync());
+  usePlayhead.subscribe(() => sync());
   sync(true);
 }

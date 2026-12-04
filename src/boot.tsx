@@ -9,6 +9,7 @@ import { initLinks } from "./lib/links";
 import { initShares } from "./lib/share";
 import { initDownloads } from "./lib/downloads";
 import { useSettings } from "./lib/settings";
+import { initThemes } from "./lib/themes";
 import { revealWindow } from "./platform/tauri";
 
 document.addEventListener(
@@ -21,6 +22,7 @@ document.addEventListener(
   true,
 );
 
+initThemes();
 initTaskbar();
 initDiscord();
 initLinks();

@@ -89,7 +89,7 @@ export function UpdateDialog() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97 }}
             transition={{ type: "spring", bounce: 0.25, duration: 0.45 }}
-            className="w-[460px] overflow-hidden rounded-3xl border border-white/10 bg-[#121214] shadow-2xl shadow-black/70"
+            className="w-[460px] overflow-hidden rounded-3xl border border-white/10 bg-surface shadow-2xl shadow-black/70"
           >
             <div className="relative px-6 pb-5 pt-6">
               <div className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-white/[0.06] blur-3xl" />
@@ -110,7 +110,7 @@ export function UpdateDialog() {
                 <div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="flex items-center gap-2 font-semibold">
-                      <Loader2 className="size-4 animate-spin" /> {pct >= 100 ? "Installing… Glint restarts by itself" : "Downloading…"}
+                      <Loader2 className="size-4 animate-spin" /> {pct >= 100 ? "Restarting Glint…" : "Downloading…"}
                     </span>
                     {progress.total > 0 && <span className="tabular-nums text-white/45">{mb(progress.done)} / {mb(progress.total)}</span>}
                   </div>

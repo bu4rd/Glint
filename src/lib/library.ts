@@ -46,6 +46,7 @@ interface LibraryState {
   addTracks(t: Track[]): void;
   removeTracks(ids: string[]): void;
   toggleLike(t: Track): void;
+  likeMany(tracks: Track[]): void;
   createPlaylist(name: string, tracks?: Track[]): string;
   addToPlaylist(pid: string, tracks: Track[]): void;
   removePlaylist(pid: string): void;
@@ -106,6 +107,12 @@ export const useLibrary = create<LibraryState>()(
           liked: s.liked.includes(t.id) ? s.liked.filter((i) => i !== t.id) : [t.id, ...s.liked],
           remote: remember(s.remote, [t]),
         })),
+      likeMany: (tracks) =>
+        set((s) => {
+          const have = new Set(s.liked);
+          const fresh = tracks.filter((t) => !have.has(t.id) && have.add(t.id));
+          return fresh.length ? { liked: [...fresh.map((t) => t.id), ...s.liked], remote: remember(s.remote, fresh) } : s;
+        }),
       createPlaylist: (name, tracks = []) => {
         const id = uid();
         set((s) => ({ playlists: [...s.playlists, { id, name, trackIds: tracks.map((t) => t.id), createdAt: Date.now() }], remote: remember(s.remote, tracks) }));
@@ -235,3 +242,10 @@ window.glint?.onImported((res) => useLibrary.getState().addTracks(res.map((r) =>
 window.glint?.onImportProgress((p) => useLibrary.getState().setImporting(p.done >= p.total ? null : p));
 
 if (import.meta.env.DEV) (window as unknown as { __glintImport: typeof importFiles }).__glintImport = importFiles;
+
+const likedSets = new WeakMap<string[], Set<string>>();
+export function likedSet(liked: string[]) {
+  let set = likedSets.get(liked);
+  if (!set) likedSets.set(liked, (set = new Set(liked)));
+  return set;
+}

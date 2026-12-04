@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Database, FolderOpen, Gamepad2, Heart, HardDrive, Info, Keyboard, Music4, Play, Search, SlidersHorizontal, Trash2, User, MonitorPlay as Youtube, RefreshCw } from "lucide-react";
+import { Database, FolderOpen, Gamepad2, Heart, HardDrive, Info, Keyboard, Music4, Play, Search, SlidersHorizontal, Trash2, User, MonitorPlay as Youtube, RefreshCw, Palette, Check } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { GlintMark } from "../components/Logo";
 import { openYoutubeSignIn, useYoutube } from "../components/YoutubeSignIn";
 import { useSettings } from "../lib/settings";
+import { THEMES, themeOf } from "../lib/themes";
 import { useLibrary } from "../lib/library";
 import { getAutoplay, setAutoplay, setOutputDevice, toggleSpatial, usePlayer } from "../lib/player";
 import { discordOn, setDiscordOn } from "../lib/discord";
@@ -16,9 +17,15 @@ import { media } from "../lib/media";
 import { askConfirm } from "../components/ConfirmDialog";
 import { checkForUpdates } from "../components/UpdateDialog";
 
-type Section = "profile" | "playback" | "sound" | "shortcuts" | "youtube" | "discord" | "storage" | "about";
+type Section = "profile" | "appearance" | "playback" | "sound" | "shortcuts" | "youtube" | "discord" | "storage" | "about";
 const NAV: { group: string; items: { id: Section; label: string; icon: ReactNode; keywords: string }[] }[] = [
-  { group: "You", items: [{ id: "profile", label: "Profile", icon: <User />, keywords: "account name picture avatar profile" }] },
+  {
+    group: "You",
+    items: [
+      { id: "profile", label: "Profile", icon: <User />, keywords: "account name picture avatar profile" },
+      { id: "appearance", label: "Appearance", icon: <Palette />, keywords: "theme style look colors christmas snow dark modern spotify" },
+    ],
+  },
   {
     group: "Player",
     items: [
@@ -44,6 +51,7 @@ const NAV: { group: string; items: { id: Section; label: string; icon: ReactNode
 ];
 const TITLES: Record<Section, [string, string]> = {
   profile: ["Profile", "Your name and picture, shown on your playlists and shares."],
+  appearance: ["Appearance", "Pick a style for Glint."],
   playback: ["Playback", "Queue behavior, click actions and audio output."],
   sound: ["Sound", "Equalizer, 3D audio and effects."],
   shortcuts: ["Shortcuts", "Keyboard shortcuts in Glint."],
@@ -95,13 +103,14 @@ export function Settings() {
         <ProfileChip onClick={() => setSection("profile")} />
       </aside>
 
-      <main className="min-w-0 flex-1 overflow-hidden rounded-3xl border border-white/[0.06] bg-[#111113]">
+      <main className="min-w-0 flex-1 overflow-hidden rounded-3xl border border-white/[0.06] bg-surface">
         <AnimatePresence mode="wait">
           <motion.div key={section} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="h-full overflow-y-auto p-7">
             <h1 className="text-2xl font-bold tracking-[-0.02em]">{title}</h1>
             <p className="mt-1 text-sm text-white/45">{sub}</p>
             <div className="mt-6">
               {section === "profile" && <ProfileSection />}
+              {section === "appearance" && <AppearanceSection />}
               {section === "playback" && <PlaybackSection />}
               {section === "sound" && <SoundSection />}
               {section === "shortcuts" && <ShortcutsSection />}
@@ -231,6 +240,50 @@ function ProfileSection() {
   );
 }
 
+function AppearanceSection() {
+  const theme = useSettings((s) => s.theme);
+  const snow = useSettings((s) => s.snow);
+  const set = useSettings((s) => s.set);
+  return (
+    <>
+      <div className="mb-6 grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
+        {THEMES.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => set({ theme: t.id })}
+            aria-pressed={theme === t.id}
+            className={clsx("focus-ring group overflow-hidden rounded-2xl text-left ring-1 ring-inset transition", theme === t.id ? "ring-2 ring-white" : "ring-white/[0.08] hover:ring-white/25")}
+          >
+            <div className="relative h-24 p-3" style={{ background: t.bg }}>
+              {t.glow && <div className="absolute inset-0" style={{ background: t.glow }} />}
+              <div className="relative flex h-full gap-2">
+                <div className="w-1/4 rounded-lg" style={{ background: t.panel }} />
+                <div className="flex flex-1 flex-col gap-1.5 rounded-lg p-2" style={{ background: t.surface }}>
+                  <div className="h-2 w-3/4 rounded-full" style={{ background: t.surface2 }} />
+                  <div className="h-2 w-1/2 rounded-full" style={{ background: t.surface2 }} />
+                  <div className="mt-auto size-4 rounded-full" style={{ background: t.accent }} />
+                </div>
+              </div>
+              {theme === t.id && <Check className="absolute right-2 top-2 size-4 rounded-full bg-white p-0.5 text-black" />}
+            </div>
+            <div className="bg-white/[0.035] px-3 py-2.5">
+              <p className="text-sm font-semibold" style={{ fontFamily: t.font }}>{t.name}</p>
+              <p className="truncate text-xs text-white/45">{t.hint}</p>
+            </div>
+          </button>
+        ))}
+      </div>
+      {themeOf(theme).snow && (
+        <Card>
+          <Row title="Snowfall" hint="Gentle snow drifting over Glint.">
+            <Toggle on={snow} onChange={(v) => set({ snow: v })} />
+          </Row>
+        </Card>
+      )}
+    </>
+  );
+}
+
 function PlaybackSection() {
   const s = useSettings();
   const [autoplay, setAuto] = useState(getAutoplay);
@@ -251,6 +304,9 @@ function PlaybackSection() {
       </Row>
       <Row title="Welcome when Glint opens" hint="Say welcome back and start a song picked from what you played recently.">
         <Toggle on={s.welcome} onChange={(v) => s.set({ welcome: v })} />
+      </Row>
+      <Row title="Play when Glint opens" hint="Keep listening to your last song, start something new you may like, or stay quiet.">
+        <Segmented value={s.startPlay} onChange={(v) => s.set({ startPlay: v })} options={[{ value: "last", label: "Last song" }, { value: "new", label: "Something new" }, { value: "off", label: "Off" }]} />
       </Row>
       <Row title="Start Glint when your PC starts" hint="Opens Glint after you sign in to Windows (the installed app).">
         <Toggle on={s.openAtLogin} onChange={(v) => (s.set({ openAtLogin: v }), void window.glint?.autostart(v))} />

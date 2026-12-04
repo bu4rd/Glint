@@ -7,6 +7,7 @@ import { createSpatial, type Spatial } from "./spatial";
 import { createEffects, applySpeed, onTrackChange } from "./effects";
 import { useSettings } from "./settings";
 import { media } from "./media";
+import { openYoutubeSignIn, useYoutube } from "../components/YoutubeSignIn";
 
 type Repeat = "off" | "all" | "one";
 export type ShuffleMode = "off" | "on" | "smart";
@@ -145,6 +146,12 @@ for (const a of els) {
 
     window.glint?.sources?.why(t.id).then((why) => {
       if (get().current()?.id !== t.id) return;
+      if (why && /sign in/i.test(why) && useYoutube.getState().status.state !== "signed-in") {
+        waitingForSignIn = t.id;
+        set({ error: null, notice: `Sign in with YouTube to play “${t.title}”. It's age-restricted.` });
+        openYoutubeSignIn();
+        return;
+      }
       const notice = `Skipped “${t.title}”: ${why ?? "it couldn't be streamed."}`;
       set({ error: null, notice });
       setTimeout(() => get().notice === notice && set({ notice: null }), 7000);
@@ -159,6 +166,18 @@ for (const a of els) {
     } else next(true);
   });
 }
+
+let waitingForSignIn: string | null = null;
+
+useYoutube.subscribe(({ status }) => {
+  if (status.state !== "signed-in" || !waitingForSignIn) return;
+  const id = waitingForSignIn;
+  waitingForSignIn = null;
+  if (get().current()?.id !== id) return;
+  set({ notice: null });
+  el().load();
+  load();
+});
 
 function load(autoplay = true) {
   const t = get().current();

@@ -315,10 +315,10 @@ fn friendly(m: &str) -> String {
         if signed_in {
             "It's age-restricted and your YouTube account couldn't play it."
         } else {
-            "It's age-restricted. Sign in to YouTube in Settings to play songs like this."
+            "It's age-restricted. Sign in with YouTube to play it."
         }
     } else if l.contains("sign in") || l.contains("bot") {
-        "YouTube wants a signed-in account for this one."
+        "YouTube wants you to sign in to play this one."
     } else if l.contains("not available in your country") || l.contains("region") {
         "It isn't available in your country."
     } else if l.contains("preview_only") {

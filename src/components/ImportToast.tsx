@@ -15,7 +15,7 @@ export function Toasts() {
           <Toast key="import" title="Importing music" sub={`${job.done} of ${job.total} files`} progress={job.total ? job.done / job.total : 0} />
         )}
         {error && <Toast key="err" title="Playback problem" sub={error} />}
-        {notice && <Toast key="notice" title={notice.startsWith("Skipped") ? "Song skipped" : "Glint"} sub={notice} action={/Sign in to YouTube/.test(notice) ? { label: "Sign in", run: openYoutubeSignIn } : undefined} />}
+        {notice && <Toast key="notice" title={notice.startsWith("Skipped") ? "Song skipped" : "Glint"} sub={notice} action={/Sign in/i.test(notice) ? { label: "Sign in", run: openYoutubeSignIn } : undefined} />}
       </AnimatePresence>
     </div>
   );

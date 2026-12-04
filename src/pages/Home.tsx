@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ExternalLink, LayoutGrid, Loader2, Pause, Play, Shuffle } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { HomeMore } from "../components/HomeMore";
+import { CardPlayButton } from "../components/Shelf";
 import { useFrozenWhileHidden } from "../lib/visible";
 import clsx from "clsx";
 import { Cover } from "../components/Cover";
@@ -167,31 +168,34 @@ export function Home() {
         <div className="flex gap-4">
           {items.map((i) => {
             const on = i.id === sel?.id;
+            const isPlaying = i.has(cur) && playing;
             return (
-              <button
-                key={i.id}
-                onClick={() => setSelId(i.id)}
-                onDoubleClick={() => start(i)}
-                className={clsx(
-                  "focus-ring group relative h-[150px] min-w-0 flex-1 overflow-hidden rounded-2xl text-left transition duration-300",
-                  on ? "shadow-2xl shadow-black/60 ring-2 ring-white" : "ring-1 ring-white/[0.08] hover:ring-white/25",
-                )}
-              >
-                <Cover
-                  src={i.cover}
-                  seed={i.seed}
-                  className={clsx("absolute inset-0 size-full transition duration-500 group-hover:scale-105", on ? "brightness-100" : "brightness-[0.7] group-hover:brightness-90")}
-                  rounded=""
-                  mark={false}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-                {i.has(cur) && playing && (
-                  <span className="absolute right-3 top-3 grid size-7 place-items-center rounded-full bg-black/60">
-                    <EqBars />
-                  </span>
-                )}
-                <p className="absolute inset-x-4 bottom-3.5 truncate text-[22px] font-bold tracking-[-0.02em] drop-shadow-lg">{i.title}</p>
-              </button>
+              <div key={i.id} className="group relative min-w-0 flex-1">
+                <button
+                  onClick={() => setSelId(i.id)}
+                  onDoubleClick={() => start(i)}
+                  className={clsx(
+                    "focus-ring relative block h-[150px] w-full cursor-pointer overflow-hidden rounded-2xl text-left transition duration-300",
+                    on ? "shadow-2xl shadow-black/60 ring-2 ring-white" : "ring-1 ring-white/[0.08] group-hover:ring-white/25",
+                  )}
+                >
+                  <Cover
+                    src={i.cover}
+                    seed={i.seed}
+                    className={clsx("absolute inset-0 size-full transition duration-500 group-hover:scale-105", on ? "brightness-100" : "brightness-[0.7] group-hover:brightness-90")}
+                    rounded=""
+                    mark={false}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+                  {isPlaying && (
+                    <span className="absolute right-3 top-3 grid size-7 place-items-center rounded-full bg-black/60">
+                      <EqBars />
+                    </span>
+                  )}
+                  <p className="absolute bottom-3.5 left-4 right-4 truncate text-[22px] font-bold tracking-[-0.02em] drop-shadow-lg group-hover:right-16 group-focus-within:right-16">{i.title}</p>
+                </button>
+                <CardPlayButton title={i.title} onPlay={() => start(i)} playing={isPlaying} className="bottom-3 right-3" />
+              </div>
             );
           })}
           {items.length === 0 && Array.from({ length: 5 }, (_, k) => <div key={k} className="h-[150px] flex-1 animate-pulse rounded-2xl bg-white/[0.04]" />)}

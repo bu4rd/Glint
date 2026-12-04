@@ -139,7 +139,7 @@ function MixCard({ a, big }: { a: TopArtist; big?: boolean }) {
         <p className={clsx("title-clamp mt-1 line-clamp-2 font-bold tracking-[-0.03em]", big ? "text-[32px]" : "text-2xl")}>{a.name}</p>
         <p className="mt-1.5 text-xs text-white/55">and songs like theirs</p>
       </div>
-      <span className="absolute left-5 top-5 grid size-11 place-items-center rounded-full bg-white text-black opacity-0 shadow-xl transition group-hover:opacity-100">
+      <span className="absolute bottom-4 right-4 grid size-11 place-items-center rounded-full bg-white text-black opacity-0 shadow-xl transition group-hover:opacity-100 group-focus-visible:opacity-100">
         {loading ? <Loader2 className="size-4 animate-spin" /> : <Play className="ml-0.5 size-4 fill-black" />}
       </span>
     </button>

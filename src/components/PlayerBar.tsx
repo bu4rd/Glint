@@ -10,6 +10,7 @@ import { useFx } from "../lib/effects";
 import { GlintMark } from "./Logo";
 import { Slider } from "./Slider";
 import { Popover } from "./Popover";
+import { TrackPlayCover } from "./TrackList";
 import { cycleRepeat, next, playAt, prev, removeFromQueue, seek, setNowPlayingOpen, setVolume, toggle, toggleMute, toggleShuffle, toggleSpatial, usePlayer } from "../lib/player";
 import { useLibrary } from "../lib/library";
 import { fmtTime } from "../lib/types";
@@ -152,8 +153,8 @@ function Queue({ open, onClose }: { open: boolean; onClose(): void }) {
       <div className="max-h-96 overflow-y-auto">
         {queue.map((q, i) => (
           <div key={`${q.id}-${i}`} className={clsx("group flex items-center gap-3 rounded-xl px-2 py-1.5", i === index ? "bg-white/[0.07]" : "hover:bg-white/[0.04]", i < index && "opacity-45")}>
-            <button onClick={() => playAt(i)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-              <Cover src={q.cover} seed={q.album} className="size-9" rounded="rounded-lg" mark={false} />
+            <button onClick={() => playAt(i)} className="focus-ring flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left">
+              <TrackPlayCover t={q} className="size-9" />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium">{q.title}</span>
                 <span className="flex items-center gap-1 truncate text-xs text-muted">

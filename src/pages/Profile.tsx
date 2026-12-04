@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { ListMusic, Pencil } from "lucide-react";
 import { Cover } from "../components/Cover";
+import { CardPlayButton } from "../components/Shelf";
+import { TrackNumber, TrackPlayCover } from "../components/TrackList";
 import { useLibrary, useTrackIndex } from "../lib/library";
-import { playTracks, usePlayer } from "../lib/player";
+import { playTracks, toggle, usePlayer } from "../lib/player";
 import { go, useSettings } from "../lib/settings";
-import { openRef } from "../lib/collections";
+import { openRef, playRef, warmRef } from "../lib/collections";
 import { media } from "../lib/media";
 import { fmtTime, type Track } from "../lib/types";
 
@@ -80,6 +82,8 @@ export function Profile() {
   const playlists = useLibrary((s) => s.playlists);
   const saved = useLibrary((s) => s.saved);
   const byId = useTrackIndex();
+  const curId = usePlayer((s) => s.current()?.id);
+  const playing = usePlayer((s) => s.playing);
   const [discord, setDiscord] = useState<string | null>(null);
   useEffect(() => void window.glint?.discord?.status().then((s) => setDiscord(s.state === "connected" ? (s.user ?? null) : null)), []);
 
@@ -146,8 +150,10 @@ export function Profile() {
                 <ol className="space-y-1">
                   {stats.tracks.map((t, i) => (
                     <li key={t.id}>
-                      <button onDoubleClick={() => playTracks(stats.tracks, i)} onClick={() => playTracks(stats.tracks, i)} className="flex w-full items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]">
-                        <span className="w-5 text-center text-sm font-semibold text-white/50">{i + 1}</span>
+                      <button onClick={() => curId === t.id ? toggle() : playTracks(stats.tracks, i)} aria-label={`${curId === t.id && playing ? "Pause" : "Play"} ${t.title}`} className="focus-ring group flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]">
+                        <span className="grid w-5 shrink-0 place-items-center text-sm font-semibold text-white/50">
+                          <TrackNumber number={i + 1} active={curId === t.id} playing={playing} />
+                        </span>
                         <Cover src={t.cover} seed={t.album || t.title} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
                         <span className="min-w-0">
                           <span className="block truncate font-semibold">{t.title}</span>
@@ -165,9 +171,12 @@ export function Profile() {
               <Card title="Saved releases">
                 <div className="grid grid-cols-4 gap-3">
                   {saved.slice(0, 8).map((r) => (
-                    <button key={r.id} onClick={() => openRef(r)} title={r.title} className="group">
-                      <Cover src={r.cover} seed={r.title} className="aspect-square w-full transition group-hover:brightness-110" rounded={r.type === "artist" ? "rounded-full" : "rounded-lg"} />
-                    </button>
+                    <div key={r.id} onMouseEnter={() => warmRef(r)} className="group relative">
+                      <button onClick={() => openRef(r)} aria-label={`Open ${r.title}`} title={r.title} className="focus-ring block w-full cursor-pointer rounded-lg">
+                        <Cover src={r.cover} seed={r.title} className="aspect-square w-full transition group-hover:brightness-110" rounded={r.type === "artist" ? "rounded-full" : "rounded-lg"} />
+                      </button>
+                      <CardPlayButton title={r.title} onPlay={() => playRef(r)} className="bottom-2 right-2" />
+                    </div>
                   ))}
                 </div>
               </Card>
@@ -179,8 +188,8 @@ export function Profile() {
               <Card title="Recent">
                 <div className="space-y-1">
                   {recent.map(({ t, at }, i) => (
-                    <button key={t.id} onClick={() => playTracks(recent.map((x) => x.t), i)} className="flex w-full items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]">
-                      <Cover src={t.cover} seed={t.album || t.title} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
+                    <button key={t.id} onClick={() => curId === t.id ? toggle() : playTracks(recent.map((x) => x.t), i)} aria-label={`${curId === t.id && playing ? "Pause" : "Play"} ${t.title}`} className="focus-ring group flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]">
+                      <TrackPlayCover t={t} className="size-11" playing={curId === t.id && playing} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold">{t.title}</span>
                         <span className="block truncate text-sm text-white/50">{t.artist}</span>
@@ -213,21 +222,27 @@ export function Profile() {
             <Card title="Playlists">
               {playlists.length ? (
                 <div className="space-y-1">
-                  {playlists.slice(0, 4).map((p) => (
-                    <button key={p.id} onClick={() => go({ page: "playlist", id: p.id })} className="flex w-full items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]">
-                      {p.cover ? (
-                        <Cover src={p.cover} seed={p.name} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
-                      ) : (
-                        <span className="grid size-11 shrink-0 place-items-center rounded-md bg-white/[0.08]">
-                          <ListMusic className="size-5 text-white/60" />
-                        </span>
-                      )}
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold">{p.name}</span>
-                        <span className="block text-sm text-white/50">{p.trackIds.length} songs</span>
-                      </span>
-                    </button>
-                  ))}
+                  {playlists.slice(0, 4).map((p) => {
+                    const tracks = p.trackIds.map((id) => byId.get(id)).filter((t): t is Track => !!t);
+                    return (
+                      <div key={p.id} className="group relative">
+                        <button onClick={() => go({ page: "playlist", id: p.id })} className={clsx("focus-ring flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition group-hover:bg-white/[0.05]", tracks.length > 0 && "pr-16")}>
+                          {p.cover ? (
+                            <Cover src={p.cover} seed={p.name} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
+                          ) : (
+                            <span className="grid size-11 shrink-0 place-items-center rounded-md bg-white/[0.08]">
+                              <ListMusic className="size-5 text-white/60" />
+                            </span>
+                          )}
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold">{p.name}</span>
+                            <span className="block text-sm text-white/50">{p.trackIds.length} songs</span>
+                          </span>
+                        </button>
+                        {tracks.length > 0 && <CardPlayButton title={p.name} onPlay={() => playTracks(tracks, 0, { shuffle: false })} className="bottom-1.5 right-2" />}
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="text-sm text-white/45">Your playlists show up here.</p>

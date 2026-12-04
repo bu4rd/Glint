@@ -99,7 +99,8 @@ async fn serve(app: AppHandle) {
                 if let Some(tx) = done.lock().take() {
                     let _ = tx.send(());
                 }
-                if status.verified { "You're in. Welcome to Glint!" } else { "Almost there: join the Glint Discord, then press Check again in Glint." }.to_owned()
+                if status.verified { "You're in. Welcome to Glint!" } else { "Almost there: join the Glint Discord, then press Check again in Glint." }
+                    .to_owned()
             }
         }),
     );

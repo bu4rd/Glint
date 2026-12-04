@@ -14,13 +14,15 @@ use tauri::{AppHandle, Emitter};
 
 const LIMIT: usize = 5000;
 const TIDAL_TOKEN: &str = "CzET4vdadNUFQ5JU";
-const SHORT_HOSTS: [&str; 8] = ["spotify.link", "deezer.page.link", "link.deezer.com", "vm.tiktok.com", "vt.tiktok.com", "on.soundcloud.com", "tidal.link", "amzn.to"];
+const SHORT_HOSTS: [&str; 8] =
+    ["spotify.link", "deezer.page.link", "link.deezer.com", "vm.tiktok.com", "vt.tiktok.com", "on.soundcloud.com", "tidal.link", "amzn.to"];
 
 fn re(pattern: &str) -> Regex {
     Regex::new(pattern).unwrap()
 }
 
-static SPOTIFY: LazyLock<Regex> = LazyLock::new(|| re(r"(?:open\.spotify\.com/(?:intl-[a-z-]+/)?(playlist|album|track)/|spotify:(playlist|album|track):)([A-Za-z0-9]{22})"));
+static SPOTIFY: LazyLock<Regex> =
+    LazyLock::new(|| re(r"(?:open\.spotify\.com/(?:intl-[a-z-]+/)?(playlist|album|track)/|spotify:(playlist|album|track):)([A-Za-z0-9]{22})"));
 static NEXT_DATA: LazyLock<Regex> = LazyLock::new(|| re(r#"(?s)<script id="__NEXT_DATA__" type="application/json">(.+?)</script>"#));
 static DEEZER: LazyLock<Regex> = LazyLock::new(|| re(r"deezer\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?(playlist|album|track)/(\d+)"));
 static TIDAL: LazyLock<Regex> = LazyLock::new(|| re(r"tidal\.com/(?:browse/)?(playlist|album|track)/([0-9a-fA-F-]+)"));
@@ -152,7 +154,12 @@ fn list_from_text(name: &str, text: &str) -> Listing {
 
 fn spotify_ids(input: &str) -> Vec<String> {
     let mut seen = HashSet::new();
-    SPOTIFY.captures_iter(input).filter(|c| c.get(1).or(c.get(2)).is_some_and(|k| k.as_str() == "track")).map(|c| c[3].to_owned()).filter(|id| seen.insert(id.clone())).collect()
+    SPOTIFY
+        .captures_iter(input)
+        .filter(|c| c.get(1).or(c.get(2)).is_some_and(|k| k.as_str() == "track"))
+        .map(|c| c[3].to_owned())
+        .filter(|id| seen.insert(id.clone()))
+        .collect()
 }
 
 async fn spotify_entity(kind: &str, id: &str) -> Result<Value> {
@@ -423,9 +430,17 @@ fn score(want: &Wanted, got: &RemoteTrack) -> f64 {
 async fn find(want: &Wanted) -> Option<RemoteTrack> {
     let query = format!("{} {}", want.title, want.artist);
     let need = if want.artist.is_empty() { 1.5 } else { 3.5 };
-    let best = |list: Vec<RemoteTrack>| list.into_iter().map(|t| (score(want, &t), t)).max_by(|a, b| a.0.total_cmp(&b.0)).filter(|(s, _)| *s >= need).map(|(_, t)| t);
-    let yt: Vec<RemoteTrack> =
-        ytmusic::search(&query, true).await.unwrap_or_default().iter().filter_map(|h| h.as_track()).filter(|t| t.playable()).take(8).map(|t| remote(t, Source::Youtube)).collect();
+    let best =
+        |list: Vec<RemoteTrack>| list.into_iter().map(|t| (score(want, &t), t)).max_by(|a, b| a.0.total_cmp(&b.0)).filter(|(s, _)| *s >= need).map(|(_, t)| t);
+    let yt: Vec<RemoteTrack> = ytmusic::search(&query, true)
+        .await
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|h| h.as_track())
+        .filter(|t| t.playable())
+        .take(8)
+        .map(|t| remote(t, Source::Youtube))
+        .collect();
     if let Some(t) = best(yt) {
         return Some(t);
     }
@@ -451,7 +466,8 @@ async fn resolve(app: &AppHandle, l: Listing) -> Imported {
                 };
                 let n = done.fetch_add(1, Ordering::Relaxed) + 1;
                 let _ = app.emit("import:progress", Progress { done: n, total });
-                let label = want.map(|w| if w.artist.is_empty() { w.title } else { format!("{} · {}", w.title, w.artist) }).unwrap_or_else(|| "Unknown song".into());
+                let label =
+                    want.map(|w| if w.artist.is_empty() { w.title } else { format!("{} · {}", w.title, w.artist) }).unwrap_or_else(|| "Unknown song".into());
                 (hit, label)
             }
         })
@@ -505,7 +521,11 @@ fn from_file(name: &str, ext: &str, body: &str) -> Listing {
         let items = if v["tracks"].is_array() { arr(&v["tracks"]) } else { arr(&v) };
         let mut seen = HashSet::new();
         for t in items {
-            let title = text(&t["track"]).or_else(|| text(&t["trackName"])).or_else(|| text(&t["master_metadata_track_name"])).or_else(|| text(&t["title"])).unwrap_or("");
+            let title = text(&t["track"])
+                .or_else(|| text(&t["trackName"]))
+                .or_else(|| text(&t["master_metadata_track_name"]))
+                .or_else(|| text(&t["title"]))
+                .unwrap_or("");
             let artist = text(&t["artist"]).or_else(|| text(&t["artistName"])).or_else(|| text(&t["master_metadata_album_artist_name"])).unwrap_or("");
             if seen.insert(format!("{title}|{artist}").to_lowercase()) {
                 l.want(title, artist, 0);
@@ -550,7 +570,7 @@ pub async fn import_file(app: &AppHandle, path: &std::path::Path) -> Result<Impo
 
 #[cfg(test)]
 mod tests {
-    use super::{from_file, list_from_text, spotify_ids, split_line};
+    use super::{from_file, list_from_text, split_line, spotify_ids};
 
     #[test]
     fn lines() {

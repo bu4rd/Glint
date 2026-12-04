@@ -149,7 +149,11 @@ fn relaunch(exe: &std::path::Path, installer: Option<&std::path::Path>) -> Resul
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let q = |p: &std::path::Path| p.to_string_lossy().replace('\'', "''");
     let install = installer.map(|i| format!("Start-Process -FilePath '{}' -ArgumentList '/S' -Wait; ", q(i))).unwrap_or_default();
-    let script = format!("Wait-Process -Id {} -ErrorAction SilentlyContinue; {install}Start-Process -FilePath '{}' -ArgumentList '--updated'", std::process::id(), q(exe));
+    let script = format!(
+        "Wait-Process -Id {} -ErrorAction SilentlyContinue; {install}Start-Process -FilePath '{}' -ArgumentList '--updated'",
+        std::process::id(),
+        q(exe)
+    );
     std::process::Command::new("powershell").args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &script]).creation_flags(CREATE_NO_WINDOW).spawn()?;
     Ok(())
 }

@@ -68,3 +68,8 @@ button:focus, a:focus, [role="link"]:focus, [role="switch"]:focus, [tabindex]:fo
 }
 .snowflake { position: absolute; top: 0; border-radius: 999px; background: #fff; box-shadow: 0 0 4px rgb(255 255 255 / 0.5); animation: snowfall linear infinite; will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+@keyframes dust {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(var(--dx), var(--dy), 0); }
+}
+.dust { position: absolute; border-radius: 999px; background: #fff; box-shadow: 0 0 6px rgb(255 255 255 / 0.6); animation: dust ease-in-out infinite alternate; will-change: transform; }

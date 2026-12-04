@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CollectionRef } from "./library";
-import type { ThemeId } from "./themes";
+import { DEFAULT_CUSTOM, type CustomTheme, type ThemeId } from "./themes";
 
 export type Page = "home" | "search" | "library" | "liked" | "recent" | "local" | "discover" | "radio" | "settings" | "profile";
 
@@ -29,6 +29,7 @@ interface Settings {
   theme: ThemeId;
   snow: boolean;
   sidebar: boolean;
+  custom: CustomTheme;
 
   openAtLogin: boolean;
 
@@ -39,7 +40,7 @@ interface Settings {
 
   profileName: string;
   profileAvatar: string | null;
-  set(patch: Partial<Pick<Settings, "doubleClick" | "startEmpty" | "welcome" | "startPlay" | "theme" | "snow" | "sidebar" | "openAtLogin" | "outputDevice" | "pauseOnDeviceChange" | "volumeStep" | "profileName" | "profileAvatar">>): void;
+  set(patch: Partial<Pick<Settings, "doubleClick" | "startEmpty" | "welcome" | "startPlay" | "theme" | "snow" | "sidebar" | "custom" | "openAtLogin" | "outputDevice" | "pauseOnDeviceChange" | "volumeStep" | "profileName" | "profileAvatar">>): void;
   go(r: Route): void;
 
   setPage(p: Page): void;
@@ -68,6 +69,7 @@ export const useSettings = create<Settings>()(
       theme: "glint",
       snow: true,
       sidebar: false,
+      custom: DEFAULT_CUSTOM,
       openAtLogin: true,
       outputDevice: "",
       pauseOnDeviceChange: true,
@@ -96,7 +98,7 @@ export const useSettings = create<Settings>()(
       setSearchSource: (searchSource) => set({ searchSource }),
     }),
     { name: "glint-settings", partialize: (s) => ({
-        onlineLyrics: s.onlineLyrics, view: s.view, searchSource: s.searchSource, doubleClick: s.doubleClick, startEmpty: s.startEmpty, welcome: s.welcome, startPlay: s.startPlay, theme: s.theme, snow: s.snow, sidebar: s.sidebar, openAtLogin: s.openAtLogin,
+        onlineLyrics: s.onlineLyrics, view: s.view, searchSource: s.searchSource, doubleClick: s.doubleClick, startEmpty: s.startEmpty, welcome: s.welcome, startPlay: s.startPlay, theme: s.theme, snow: s.snow, sidebar: s.sidebar, custom: s.custom, openAtLogin: s.openAtLogin,
         outputDevice: s.outputDevice, pauseOnDeviceChange: s.pauseOnDeviceChange, volumeStep: s.volumeStep, profileName: s.profileName, profileAvatar: s.profileAvatar,
       }) },
   ),

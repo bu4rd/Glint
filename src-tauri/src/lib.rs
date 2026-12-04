@@ -93,7 +93,6 @@ pub fn run() {
                     }
                 });
             }
-            std::thread::spawn(updater::cleanup);
             discord::start(handle.clone());
             share::start();
             youtube::tv::init(handle.clone());

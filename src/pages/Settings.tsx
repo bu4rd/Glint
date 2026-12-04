@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Database, FolderOpen, Gamepad2, Heart, HardDrive, Info, Keyboard, Music4, Play, Search, SlidersHorizontal, Trash2, User, MonitorPlay as Youtube, RefreshCw, Palette, Check } from "lucide-react";
+import { Database, FolderOpen, Gamepad2, Heart, HardDrive, Info, Keyboard, Music4, Play, Search, SlidersHorizontal, Trash2, User, MonitorPlay as Youtube, RefreshCw, Palette, Check, Plus, RotateCcw, X } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { GlintMark } from "../components/Logo";
 import { openYoutubeSignIn, useYoutube } from "../components/YoutubeSignIn";
 import { useSettings } from "../lib/settings";
-import { THEMES, themeOf } from "../lib/themes";
+import { DEFAULT_CUSTOM, FONTS, THEMES, themeOf, type CustomTheme } from "../lib/themes";
+import { ColorPicker } from "../components/ColorPicker";
 import { useLibrary } from "../lib/library";
 import { getAutoplay, setAutoplay, setOutputDevice, toggleSpatial, usePlayer } from "../lib/player";
 import { discordOn, setDiscordOn } from "../lib/discord";
@@ -274,6 +275,7 @@ function AppearanceSection() {
           </button>
         ))}
       </div>
+      {theme === "custom" && <CustomEditor />}
       <Card>
         <Row title="Sidebar" hint="Quick links to your pages, Liked songs and playlists on the left. You can also use the button in the top left corner.">
           <Toggle on={sidebar} onChange={(v) => set({ sidebar: v })} />
@@ -287,6 +289,104 @@ function AppearanceSection() {
         </Card>
       )}
     </>
+  );
+}
+
+const CUSTOM_COLORS: { key: Exclude<keyof CustomTheme, "font" | "glow">; label: string; hint: string }[] = [
+  { key: "bg", label: "Background", hint: "Behind everything" },
+  { key: "panel", label: "Panels", hint: "Sidebar and side areas" },
+  { key: "surface", label: "Cards", hint: "Player bar, dialogs and settings" },
+  { key: "surface2", label: "Raised cards", hint: "Things on top of cards" },
+  { key: "accent", label: "Accent", hint: "Highlights" },
+  { key: "text", label: "Text", hint: "Titles and labels" },
+];
+
+function CustomEditor() {
+  const custom = useSettings((s) => s.custom);
+  const set = useSettings((s) => s.set);
+  const [editing, setEditing] = useState<string | null>("bg");
+  const patch = (p: Partial<CustomTheme>) => set({ custom: { ...custom, ...p } });
+  const swatch = (color: string, key: string, label: string, onRemove?: () => void) => (
+    <div key={key} className="group relative">
+      <button
+        onClick={() => setEditing(editing === key ? null : key)}
+        aria-label={label}
+        title={label}
+        className={clsx("size-9 rounded-xl ring-2 ring-offset-2 ring-offset-surface transition", editing === key ? "ring-white" : "ring-transparent hover:ring-white/30")}
+        style={{ background: color }}
+      />
+      {onRemove && (
+        <button onClick={onRemove} aria-label={`Remove ${label}`} className="absolute -right-1.5 -top-1.5 hidden size-5 place-items-center rounded-full bg-white text-black group-hover:grid">
+          <X className="size-3" />
+        </button>
+      )}
+    </div>
+  );
+  const glowIndex = editing?.startsWith("glow:") ? Number(editing.slice(5)) : -1;
+  const editingColor = glowIndex >= 0 ? custom.glow[glowIndex] : editing && editing in custom ? (custom[editing as keyof CustomTheme] as string) : null;
+
+  return (
+    <div className="mb-6 grid grid-cols-[minmax(0,1fr)_280px] gap-4 rounded-2xl bg-white/[0.035] p-5 ring-1 ring-inset ring-white/[0.05]">
+      <div className="min-w-0 space-y-5">
+        <div>
+          <p className="mb-2 text-xs font-semibold text-white/45">Colors</p>
+          <div className="space-y-1">
+            {CUSTOM_COLORS.map((c) => (
+              <button key={c.key} onClick={() => setEditing(c.key)} className={clsx("flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition", editing === c.key ? "bg-white/[0.08]" : "hover:bg-white/[0.04]")}>
+                <span className="size-7 shrink-0 rounded-lg ring-1 ring-inset ring-white/15" style={{ background: custom[c.key] }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{c.label}</span>
+                  <span className="block text-xs text-white/45">{c.hint}</span>
+                </span>
+                <span className="font-mono text-xs uppercase text-white/45">{custom[c.key]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="mb-2 text-xs font-semibold text-white/45">Glow colors</p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {custom.glow.map((g, i) => swatch(g, `glow:${i}`, `Glow color ${i + 1}`, () => (patch({ glow: custom.glow.filter((_, j) => j !== i) }), setEditing(null))))}
+            {custom.glow.length < 6 && (
+              <button
+                onClick={() => (patch({ glow: [...custom.glow, custom.accent] }), setEditing(`glow:${custom.glow.length}`))}
+                className="flex h-9 items-center gap-1.5 rounded-xl bg-white/[0.06] px-3 text-sm font-semibold transition hover:bg-white/[0.1]"
+              >
+                <Plus className="size-4" /> Add color
+              </button>
+            )}
+          </div>
+        </div>
+        <div>
+          <p className="mb-2 text-xs font-semibold text-white/45">Font</p>
+          <div className="flex flex-wrap gap-2">
+            {FONTS.map((f) => (
+              <button
+                key={f.name}
+                onClick={() => patch({ font: f.name })}
+                style={{ fontFamily: f.css }}
+                className={clsx("h-9 rounded-xl px-3 text-sm transition", custom.font === f.name ? "bg-white text-black" : "bg-white/[0.06] hover:bg-white/[0.1]")}
+              >
+                {f.name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <button onClick={() => (set({ custom: DEFAULT_CUSTOM }), setEditing("bg"))} className="flex h-9 items-center gap-2 rounded-xl bg-white/[0.06] px-3.5 text-sm font-semibold text-white/75 transition hover:bg-white/[0.1] hover:text-white">
+          <RotateCcw className="size-4" /> Reset to default
+        </button>
+      </div>
+      <div>
+        {editingColor ? (
+          <ColorPicker
+            value={editingColor}
+            onChange={(hex) => (glowIndex >= 0 ? patch({ glow: custom.glow.map((g, j) => (j === glowIndex ? hex : g)) }) : patch({ [editing as string]: hex }))}
+          />
+        ) : (
+          <p className="pt-2 text-sm text-white/45">Pick a color on the left to change it.</p>
+        )}
+      </div>
+    </div>
   );
 }
 

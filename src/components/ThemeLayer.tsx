@@ -1,5 +1,6 @@
-import { memo, useEffect } from "react";
+import { memo, useEffect, useMemo } from "react";
 import { useCoverColor } from "../lib/color";
+import { Cover } from "./Cover";
 import { usePlayer } from "../lib/player";
 import { useSettings } from "../lib/settings";
 import { applyTheme, themeOf } from "../lib/themes";
@@ -28,10 +29,10 @@ const Snow = memo(function Snow() {
 });
 
 const COVER_VARS: [string, number, string][] = [
-  ["--color-bg", 16, "#08080a"],
-  ["--color-panel", 14, "#070709"],
-  ["--color-surface", 20, "#0c0c0e"],
-  ["--color-surface-2", 26, "#121215"],
+  ["--color-bg", 34, "#0b0a0a"],
+  ["--color-panel", 30, "#090808"],
+  ["--color-surface", 40, "#121010"],
+  ["--color-surface-2", 48, "#1a1717"],
 ];
 
 function CoverTint() {
@@ -44,16 +45,21 @@ function CoverTint() {
   }, [color]);
   useEffect(() => () => applyTheme(useSettings.getState().theme), []);
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 transition-[background] duration-700"
-      style={{ background: `radial-gradient(80% 70% at 15% 0%, color-mix(in oklab, ${color} 28%, transparent), transparent)` }}
-    />
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      {t?.cover && (
+        <div className="absolute inset-0 scale-125 opacity-45 blur-[100px] saturate-150">
+          <Cover src={t.cover} className="size-full" rounded="" />
+        </div>
+      )}
+      <div className="absolute inset-0 bg-gradient-to-br from-transparent via-black/20 to-black/55" />
+    </div>
   );
 }
 
 export function ThemeLayer() {
-  const theme = themeOf(useSettings((s) => s.theme));
+  const id = useSettings((s) => s.theme);
+  const custom = useSettings((s) => s.custom);
+  const theme = useMemo(() => themeOf(id), [id, custom]);
   const snow = useSettings((s) => s.snow);
   return (
     <>

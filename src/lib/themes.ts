@@ -1,6 +1,6 @@
 import { useSettings } from "./settings";
 
-export type ThemeId = "glint" | "cover" | "modern" | "spotify" | "midnight" | "amoled" | "sunset" | "ocean" | "rose" | "forest" | "retro" | "christmas";
+export type ThemeId = "glint" | "custom" | "cover" | "modern" | "spotify" | "midnight" | "amoled" | "sunset" | "ocean" | "rose" | "forest" | "retro" | "christmas";
 
 export interface Theme {
   id: ThemeId;
@@ -17,10 +17,67 @@ export interface Theme {
   glow?: string;
   snow?: boolean;
   cover?: boolean;
+  fg?: string;
+}
+
+export interface CustomTheme {
+  bg: string;
+  panel: string;
+  surface: string;
+  surface2: string;
+  accent: string;
+  text: string;
+  font: string;
+  glow: string[];
+}
+
+export const FONTS: { name: string; css: string }[] = [
+  { name: "Plus Jakarta Sans", css: '"Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif' },
+  { name: "Space Grotesk", css: '"Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif' },
+  { name: "Unbounded", css: '"Unbounded Variable", ui-sans-serif, system-ui, sans-serif' },
+  { name: "Playfair Display", css: '"Playfair Display Variable", ui-serif, Georgia, serif' },
+  { name: "JetBrains Mono", css: '"JetBrains Mono Variable", ui-monospace, monospace' },
+  { name: "Pixelify Sans", css: '"Pixelify Sans", ui-monospace, monospace' },
+  { name: "Caveat", css: '"Caveat Variable", cursive' },
+  { name: "System", css: 'system-ui, "Segoe UI", sans-serif' },
+];
+
+export const DEFAULT_CUSTOM: CustomTheme = {
+  bg: "#0a0a0c",
+  panel: "#0e0e10",
+  surface: "#111114",
+  surface2: "#17171b",
+  accent: "#a6e46c",
+  text: "#f4f4f6",
+  font: FONTS[0].name,
+  glow: ["#7c9cff"],
+};
+
+const SPOTS = ["15% 0%", "100% 100%", "85% 0%", "0% 100%", "50% 50%", "50% 0%"];
+
+export function glowOf(colors: string[]) {
+  return colors.slice(0, SPOTS.length).map((c, i) => `radial-gradient(60% 50% at ${SPOTS[i]}, color-mix(in oklab, ${c} 22%, transparent), transparent)`).join(", ") || undefined;
+}
+
+function customTheme(c: CustomTheme): Theme {
+  return {
+    id: "custom",
+    name: "Your own",
+    hint: "Make Glint look your way",
+    bg: c.bg,
+    panel: c.panel,
+    surface: c.surface,
+    surface2: c.surface2,
+    accent: c.accent,
+    fg: c.text,
+    font: FONTS.find((f) => f.name === c.font)?.css,
+    glow: glowOf(c.glow),
+  };
 }
 
 export const THEMES: Theme[] = [
   { id: "glint", name: "Glint", hint: "The original", bg: "#0a0a0c", panel: "#0e0e10", surface: "#111114", surface2: "#17171b", accent: "#a6e46c" },
+  { id: "custom", name: "Your own", hint: "Make Glint look your way", bg: "#0a0a0c", panel: "#0e0e10", surface: "#111114", surface2: "#17171b", accent: "#a6e46c", glow: glowOf(["#7c9cff", "#ff7aa8"]) },
   {
     id: "cover", name: "Match song", hint: "Colors follow the cover art", bg: "#1f1712", panel: "#191310", surface: "#241b15", surface2: "#30241c", accent: "#e0a878",
     glow: "radial-gradient(70% 60% at 20% 0%, rgb(224 168 120 / 0.22), transparent)", cover: true,
@@ -44,7 +101,7 @@ export const THEMES: Theme[] = [
   },
 ];
 
-export const themeOf = (id: ThemeId) => THEMES.find((t) => t.id === id) ?? THEMES[0];
+export const themeOf = (id: ThemeId) => (id === "custom" ? customTheme(useSettings.getState().custom) : (THEMES.find((t) => t.id === id) ?? THEMES[0]));
 
 export function applyTheme(id: ThemeId) {
   const t = themeOf(id);
@@ -60,6 +117,7 @@ export function applyTheme(id: ThemeId) {
     "--color-surface": t.surface,
     "--color-surface-2": t.surface2,
     "--color-accent": t.accent,
+    "--color-fg": t.fg,
     "--color-muted": t.muted,
     "--color-faint": t.faint,
     "--font-sans": t.font,
@@ -70,5 +128,5 @@ export function applyTheme(id: ThemeId) {
 
 export function initThemes() {
   applyTheme(useSettings.getState().theme);
-  useSettings.subscribe((s, prev) => s.theme !== prev.theme && applyTheme(s.theme));
+  useSettings.subscribe((s, prev) => (s.theme !== prev.theme || (s.theme === "custom" && s.custom !== prev.custom)) && applyTheme(s.theme));
 }

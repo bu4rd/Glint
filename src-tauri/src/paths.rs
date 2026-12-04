@@ -7,14 +7,28 @@ static DATA: OnceLock<PathBuf> = OnceLock::new();
 
 pub fn data_dir() -> &'static PathBuf {
     DATA.get_or_init(|| {
-        let base = std::env::var_os("APPDATA")
-            .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-            .unwrap_or_else(|| PathBuf::from("."));
-        let dir = base.join(if PREVIEW { "glint-preview" } else { "glint" });
+        let dir = base().join(if PREVIEW { "glint-preview" } else { "glint" });
         let _ = std::fs::create_dir_all(&dir);
         dir
     })
+}
+
+fn env(key: &str) -> Option<PathBuf> {
+    std::env::var_os(key).filter(|v| !v.is_empty()).map(PathBuf::from)
+}
+
+pub fn home() -> PathBuf {
+    env("USERPROFILE").filter(|_| cfg!(windows)).or_else(|| env("HOME")).unwrap_or_else(|| PathBuf::from("."))
+}
+
+fn base() -> PathBuf {
+    if cfg!(windows) {
+        env("APPDATA").unwrap_or_else(home)
+    } else if cfg!(target_os = "macos") {
+        home().join("Library/Application Support")
+    } else {
+        env("XDG_CONFIG_HOME").unwrap_or_else(|| home().join(".config"))
+    }
 }
 
 pub fn data(name: &str) -> PathBuf {

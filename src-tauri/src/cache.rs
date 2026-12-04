@@ -216,9 +216,16 @@ fn disk_space() -> (u64, u64) {
     (free, total)
 }
 
-#[cfg(not(windows))]
+#[cfg(unix)]
 fn disk_space() -> (u64, u64) {
-    (0, 0)
+    use std::os::unix::ffi::OsStrExt;
+    let Ok(path) = std::ffi::CString::new(paths::data_dir().as_os_str().as_bytes()) else { return (0, 0) };
+    let mut s: libc::statvfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statvfs(path.as_ptr(), &mut s) } != 0 {
+        return (0, 0);
+    }
+    let block = s.f_frsize as u64;
+    (s.f_bavail as u64 * block, s.f_blocks as u64 * block)
 }
 
 pub fn clear(downloads_too: bool) {

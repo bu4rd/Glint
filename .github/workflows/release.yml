@@ -17,25 +17,19 @@ concurrency:
   group: release
   cancel-in-progress: false
 
+env:
+  GLINT_BUILD: ${{ github.run_number }}
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
 jobs:
-  windows:
-    name: Windows installer
-    runs-on: windows-latest
-    env:
-      GLINT_BUILD: ${{ github.run_number }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  prepare:
+    name: Release notes
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - run: npm ci
 
       - name: Version and notes
         id: meta
@@ -45,12 +39,19 @@ jobs:
         run: |
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           $tag = "v$version"
-          $download = "**Download** ``Glint_${version}_x64-setup.exe`` below. Windows may warn that it isn't signed yet: More info → Run anyway."
+          $download = @"
+          **Download** the file for your computer below.
+          - **Windows:** ``Glint_${version}_x64-setup.exe``. If Windows warns that it isn't signed yet: More info → Run anyway.
+          - **macOS:** ``Glint_${version}_universal.dmg``, then drag Glint into Applications. The first time, open System Settings → Privacy & Security → Open Anyway.
+          - **Linux:** ``Glint_${version}_amd64.AppImage`` runs anywhere, or take the ``.deb`` (Ubuntu, Debian, Mint) or ``.rpm`` (Fedora, openSUSE).
+          "@
           if ("${{ github.event_name }}" -eq "push") {
             if ("${{ github.ref_name }}" -ne $tag) { throw "Tag ${{ github.ref_name }} doesn't match the app version $version (src-tauri/tauri.conf.json)." }
             $log = Get-Content CHANGELOG.md -Raw
             $m = [regex]::Match($log, "(?s)## \[$([regex]::Escape($version))\][^\n]*\n(.*?)(?=\n## \[|\n\[\d)")
             $notes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "See CHANGELOG.md" }
+            gh release view $tag --json tagName 2>$null | Out-Null
+            if ($LASTEXITCODE -ne 0) { gh release create $tag --draft --verify-tag --title "Glint $tag" --notes "Building…" }
           } else {
             gh release view $tag --json tagName | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "There is no release $tag yet. Push the tag $tag first." }
@@ -60,18 +61,85 @@ jobs:
             $items = ($env:UPDATE_NOTES -split "`r?`n" | Where-Object { $_.Trim() } | ForEach-Object { "- " + ($_.Trim() -replace '^[-*]\s*', '') }) -join "`n"
             $date = Get-Date -Format "d MMM yyyy"
             $notes = "### Update · $date`n$items`n`n$old"
-            foreach ($name in (gh release view $tag --json assets --jq '.assets[].name')) { gh release delete-asset $tag $name --yes }
           }
           "$notes`n`n$download`n`n<!-- glint-build: $env:GLINT_BUILD -->" | Out-File notes.md -Encoding utf8
           "tag=$tag" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
 
-      - uses: tauri-apps/tauri-action@v0
+      - uses: actions/upload-artifact@v4
         with:
-          tagName: ${{ steps.meta.outputs.tag }}
-          releaseName: Glint ${{ steps.meta.outputs.tag }}
-          releaseDraft: false
-          prerelease: false
+          name: notes
+          path: notes.md
 
-      - name: Release notes
-        shell: pwsh
-        run: gh release edit "${{ steps.meta.outputs.tag }}" --notes-file notes.md
+  build:
+    name: ${{ matrix.name }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: ""
+            out: src-tauri/target/release/bundle
+          - name: macOS
+            os: macos-latest
+            args: --target universal-apple-darwin
+            out: src-tauri/target/universal-apple-darwin/release/bundle
+          - name: Linux
+            os: ubuntu-22.04
+            args: ""
+            out: src-tauri/target/release/bundle
+    runs-on: ${{ matrix.os }}
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.name == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ${{ matrix.name }}
+
+      - name: Linux libraries
+        if: matrix.name == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav
+
+      - run: npm ci
+      - run: npx tauri build ${{ matrix.args }}
+
+      - name: Upload
+        shell: bash
+        run: |
+          tag="${{ needs.prepare.outputs.tag }}"
+          version="${{ needs.prepare.outputs.version }}"
+          out="${{ matrix.out }}"
+          case "${{ matrix.name }}" in
+            Windows) files=("$out"/nsis/*-setup.exe) ;;
+            macOS)
+              tar -czf "Glint_${version}_universal.app.tar.gz" -C "$out/macos" Glint.app
+              files=("$out"/dmg/*.dmg "Glint_${version}_universal.app.tar.gz") ;;
+            Linux) files=("$out"/appimage/*.AppImage "$out"/deb/*.deb "$out"/rpm/*.rpm) ;;
+          esac
+          ls -la "${files[@]}"
+          gh release upload "$tag" "${files[@]}" --clobber
+
+  publish:
+    name: Publish
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: notes
+      - run: gh release edit "${{ needs.prepare.outputs.tag }}" --notes-file notes.md --draft=false --latest

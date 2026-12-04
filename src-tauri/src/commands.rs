@@ -125,7 +125,7 @@ pub async fn import_file(app: AppHandle) -> Result<Option<Imported>> {
 }
 
 fn dirs_downloads() -> Option<PathBuf> {
-    std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join("Downloads")).filter(|p| p.is_dir())
+    Some(crate::paths::home().join("Downloads")).filter(|p| p.is_dir())
 }
 
 #[tauri::command]

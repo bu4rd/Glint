@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect } from "react";
+import { modKey } from "./platform/os";
 import { TitleBar } from "./components/TitleBar";
 import { ThemeLayer } from "./components/ThemeLayer";
 import { Sidebar } from "./components/Sidebar";
@@ -74,17 +75,17 @@ export default function App() {
       if (e.code === "Space") {
         e.preventDefault();
         toggle();
-      } else if (e.key === "ArrowRight" && e.ctrlKey) next();
-      else if (e.key === "ArrowLeft" && e.ctrlKey) prev();
+      } else if (e.key === "ArrowRight" && modKey(e)) next();
+      else if (e.key === "ArrowLeft" && modKey(e)) prev();
       else if (e.key === "ArrowRight") seek(getTime() + 5);
       else if (e.key === "ArrowLeft") seek(getTime() - 5);
       else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
         e.preventDefault();
         const step = useSettings.getState().volumeStep;
         setVolume(usePlayer.getState().volume + (e.key === "ArrowUp" ? step : -step));
-      } else if (e.key.toLowerCase() === "m" && !e.ctrlKey) toggleMute();
-      else if (e.key.toLowerCase() === "q" && !e.ctrlKey) window.dispatchEvent(new Event("glint-toggle-queue"));
-      else if (e.key.toLowerCase() === "f" && !e.ctrlKey) setNowPlayingOpen(!usePlayer.getState().nowPlayingOpen);
+      } else if (e.key.toLowerCase() === "m" && !modKey(e)) toggleMute();
+      else if (e.key.toLowerCase() === "q" && !modKey(e)) window.dispatchEvent(new Event("glint-toggle-queue"));
+      else if (e.key.toLowerCase() === "f" && !modKey(e)) setNowPlayingOpen(!usePlayer.getState().nowPlayingOpen);
     };
     const onMenu = (e: MouseEvent) => !(e.target as HTMLElement).closest?.("input, textarea, [contenteditable=true]") && e.preventDefault();
     window.addEventListener("keydown", onKey);
@@ -101,7 +102,9 @@ export default function App() {
   return (
     <div className="relative flex h-full flex-col overflow-hidden bg-bg">
       <ThemeLayer />
-      {route.page !== "home" && <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(255,255,255,0.045),transparent)]" />}
+      {route.page !== "home" && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(255,255,255,0.045),transparent)]" />
+      )}
       <div className={route.page === "home" ? "absolute inset-x-0 top-0 z-40" : "relative z-40"}>
         <TitleBar />
       </div>
@@ -113,7 +116,14 @@ export default function App() {
         )}
         <main className="relative min-w-0 flex-1 overflow-hidden">
           <AnimatePresence mode="wait">
-            <motion.div key={key} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} className="absolute inset-0">
+            <motion.div
+              key={key}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              className="absolute inset-0"
+            >
               <Page route={route} />
             </motion.div>
           </AnimatePresence>

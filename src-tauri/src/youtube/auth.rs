@@ -127,6 +127,11 @@ fn save() {
         Some(r) => match protect(json!({ "refreshToken": r }).to_string().as_bytes()) {
             Some(sealed) => {
                 let _ = std::fs::write(file(), sealed);
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    let _ = std::fs::set_permissions(file(), std::fs::Permissions::from_mode(0o600));
+                }
             }
             None => log::error!("couldn't encrypt the YouTube sign-in"),
         },

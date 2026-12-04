@@ -6,7 +6,7 @@
     <a href="https://github.com/bytezlol/Glint/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/bytezlol/Glint?color=3d3d45&label=release"></a>
     <a href="https://github.com/bytezlol/Glint/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/bytezlol/Glint/total?color=3d3d45"></a>
     <a href="https://github.com/bytezlol/Glint/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/bytezlol/Glint/actions/workflows/ci.yml/badge.svg"></a>
-    <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20x64-3d3d45">
+    <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-3d3d45">
     <img alt="Rust" src="https://img.shields.io/badge/core-Rust-3d3d45?logo=rust">
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-3d3d45"></a>
   </p>
@@ -28,7 +28,7 @@
 
 Glint puts every song you listen to in one place: anything on **YouTube Music** or **SoundCloud**, plus the music files on your PC. Search once, press play, and it just works. No account, no ads between songs, no browser tab.
 
-The app is a native Windows program with a **Rust** core built on [Tauri 2](https://tauri.app). Rust handles everything that isn't drawing: the YouTube Music and SoundCloud catalogs, streaming, the offline cache, your local library, lyrics, Discord and the taskbar. The UI is React, drawn by the system's WebView2. The installer is small, it starts quickly, and it uses little memory while it plays.
+The app is a native desktop program for Windows, macOS and Linux with a **Rust** core built on [Tauri 2](https://tauri.app). Rust handles everything that isn't drawing: the YouTube Music and SoundCloud catalogs, streaming, the offline cache, your local library, lyrics, Discord and the taskbar. The UI is React, drawn by the system's own web view (WebView2, WebKit or WebKitGTK). The installer is small, it starts quickly, and it uses little memory while it plays.
 
 ## Features
 
@@ -43,7 +43,7 @@ The app is a native Windows program with a **Rust** core built on [Tauri 2](http
 | **Sound** | 10-band equalizer with presets, speed and pitch, reverb and 3D audio that circles your head. |
 | **Offline** | Played songs are cached; liked songs can be kept for offline listening. |
 | **Discord** | "Listening to Glint" with the song, cover and progress. Friends get a "Play on Glint" button. |
-| **Windows** | Taskbar buttons, media keys, start with Windows, a "welcome back" song when you open it. |
+| **Desktop** | Media keys, start when you sign in, a "welcome back" song when you open it, taskbar buttons on Windows. |
 | **Sharing** | Share a song or playlist as a page with a preview player and an embeddable card. |
 
 See [docs/Features.md](docs/Features.md) for details.
@@ -52,14 +52,16 @@ See [docs/Features.md](docs/Features.md) for details.
 
 ## Download
 
-1. Get **`Glint_x.y.z_x64-setup.exe`** from the [latest release](https://github.com/bytezlol/Glint/releases/latest).
-2. Run it. Glint installs for your user only (no admin needed) and starts.
-3. Search for a song and press play.
+Get the file for your computer from the [latest release](https://github.com/bytezlol/Glint/releases/latest), then search for a song and press play. Glint updates itself from then on.
+
+| | File | |
+| --- | --- | --- |
+| **Windows** 10 / 11 | `Glint_x.y.z_x64-setup.exe` | Run it. Glint installs for your user only (no admin needed) and starts. |
+| **macOS** 11+ | `Glint_x.y.z_universal.dmg` | Open it and drag Glint into Applications. Works on Apple silicon and Intel. |
+| **Linux** | `Glint_x.y.z_amd64.AppImage` | Runs on any distro: make it executable and open it. Prefer a package? Take the `.deb` (Ubuntu, Debian, Mint) or `.rpm` (Fedora, openSUSE). |
 
 > [!NOTE]
-> The installer is not code-signed yet, so Windows SmartScreen may say *"Windows protected your PC"*. Choose **More info → Run anyway**.
-
-Requirements: Windows 10 or 11 (x64). WebView2 comes with Windows 11; on Windows 10 the installer adds it if it's missing.
+> Glint isn't code-signed yet. On Windows, SmartScreen may say *"Windows protected your PC"*: choose **More info → Run anyway**. On macOS, the first launch is blocked: open **System Settings → Privacy & Security** and choose **Open Anyway**.
 
 ## Getting started (from source)
 
@@ -70,7 +72,7 @@ npm install
 npm run dev
 ```
 
-You need [Node.js 22+](https://nodejs.org), [Rust](https://rustup.rs) and the Microsoft C++ Build Tools with the Windows SDK. Build the installer with `npm run build`. See [docs/Building.md](docs/Building.md).
+You need [Node.js 22+](https://nodejs.org), [Rust](https://rustup.rs) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system. Build the installer with `npm run build`. See [docs/Building.md](docs/Building.md).
 
 ## Project structure
 

@@ -6,6 +6,7 @@ import { Logo } from "./Logo";
 import { SearchBox } from "./SearchBox";
 import { useSettings, type Page } from "../lib/settings";
 import { media } from "../lib/media";
+import { ALT, mac } from "../platform/os";
 
 const NAV: { page: Page; label: string }[] = [
   { page: "home", label: "Home" },
@@ -50,7 +51,7 @@ export function TitleBar() {
 
   return (
     <header
-      className="drag relative z-40 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-5"
+      className={clsx("drag relative z-40 grid h-16 shrink-0 grid-cols-[1fr_auto_1fr] items-center px-5", mac && "pl-[84px]")}
       onDoubleClick={(e) => e.target === e.currentTarget && window.glint?.toggleMaximize()}
     >
       <div className="no-drag flex w-fit items-center gap-1">
@@ -72,7 +73,7 @@ export function TitleBar() {
           <button
             onClick={goBack}
             aria-label="Back"
-            title="Back (Alt+←)"
+            title={`Back (${ALT}+←)`}
             className="ml-2 grid size-8 place-items-center rounded-lg text-white/60 transition hover:bg-white/[0.08] hover:text-white"
           >
             <ChevronLeft className="size-5" />
@@ -125,6 +126,7 @@ export function TitleBar() {
 export function WindowControls({ className }: { className?: string }) {
   const [maxed, setMaxed] = useState(false);
   useEffect(() => window.glint?.onMaximized(setMaxed), []);
+  if (mac) return null;
   return (
     <div className={clsx("flex items-center", className)}>
       <WinBtn label="Minimize" onClick={() => window.glint?.minimize()}>

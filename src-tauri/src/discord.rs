@@ -120,6 +120,26 @@ async fn open_pipe() -> Option<tokio::net::windows::named_pipe::NamedPipeClient>
     (0..10).find_map(|i| ClientOptions::new().open(format!(r"\\?\pipe\discord-ipc-{i}")).ok())
 }
 
+#[cfg(unix)]
+async fn open_pipe() -> Option<tokio::net::UnixStream> {
+    let roots: Vec<std::path::PathBuf> = ["XDG_RUNTIME_DIR", "TMPDIR", "TMP", "TEMP"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .map(std::path::PathBuf::from)
+        .chain([std::path::PathBuf::from("/tmp")])
+        .collect();
+    for root in &roots {
+        for sub in ["", "app/com.discordapp.Discord", "app/com.discordapp.DiscordCanary", "snap.discord", ".flatpak/dev.vencord.Vesktop/xdg-run"] {
+            for i in 0..10 {
+                if let Ok(s) = tokio::net::UnixStream::connect(root.join(sub).join(format!("discord-ipc-{i}"))).await {
+                    return Some(s);
+                }
+            }
+        }
+    }
+    None
+}
+
 pub fn start(app: AppHandle) {
     let (tx, mut rx) = mpsc::unbounded_channel();
     let _ = TX.set(tx);
@@ -137,10 +157,7 @@ pub fn start(app: AppHandle) {
                 continue;
             }
             *STATUS.lock() = Status::Connecting;
-            #[cfg(windows)]
             let pipe = open_pipe().await;
-            #[cfg(not(windows))]
-            let pipe: Option<tokio::net::UnixStream> = None;
             let Some(pipe) = pipe else {
                 *STATUS.lock() = Status::NoDiscord;
 

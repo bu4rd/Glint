@@ -1,7 +1,29 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Database, FolderOpen, Gamepad2, Heart, HardDrive, Info, Keyboard, Music4, Play, Search, SlidersHorizontal, Trash2, User, MonitorPlay as Youtube, RefreshCw, Palette, Check, Plus, RotateCcw, X } from "lucide-react";
+import {
+  Database,
+  FolderOpen,
+  Gamepad2,
+  Heart,
+  HardDrive,
+  Info,
+  Keyboard,
+  Music4,
+  Play,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+  User,
+  MonitorPlay as Youtube,
+  RefreshCw,
+  Palette,
+  Check,
+  Plus,
+  RotateCcw,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
+import { ALT, MOD } from "../platform/os";
 import { GlintMark } from "../components/Logo";
 import { openYoutubeSignIn, useYoutube } from "../components/YoutubeSignIn";
 import { useSettings } from "../lib/settings";
@@ -67,7 +89,10 @@ export function Settings() {
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   const groups = useMemo(
-    () => NAV.map((g) => ({ ...g, items: g.items.filter((i) => !needle || `${i.label} ${i.keywords}`.toLowerCase().includes(needle)) })).filter((g) => g.items.length),
+    () =>
+      NAV.map((g) => ({ ...g, items: g.items.filter((i) => !needle || `${i.label} ${i.keywords}`.toLowerCase().includes(needle)) })).filter(
+        (g) => g.items.length,
+      ),
     [needle],
   );
   useEffect(() => {
@@ -81,7 +106,12 @@ export function Settings() {
       <aside className="flex w-60 shrink-0 flex-col">
         <label className="flex h-10 items-center gap-2 rounded-xl bg-white/[0.06] px-3 ring-1 ring-inset ring-white/[0.08] focus-within:ring-white/25">
           <Search className="size-4 text-white/40" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search settings…" className="w-full bg-transparent text-sm outline-none placeholder:text-white/35" />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search settings…"
+            className="w-full bg-transparent text-sm outline-none placeholder:text-white/35"
+          />
         </label>
         <nav className="mt-4 flex-1 overflow-y-auto">
           {groups.map((g) => (
@@ -91,7 +121,10 @@ export function Settings() {
                 <button
                   key={i.id}
                   onClick={() => setSection(i.id)}
-                  className={clsx("flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition [&_svg]:size-4", section === i.id ? "bg-white/[0.08] text-white" : "text-white/60 hover:bg-white/[0.04] hover:text-white")}
+                  className={clsx(
+                    "flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition [&_svg]:size-4",
+                    section === i.id ? "bg-white/[0.08] text-white" : "text-white/60 hover:bg-white/[0.04] hover:text-white",
+                  )}
                 >
                   {i.icon}
                   {i.label}
@@ -106,7 +139,14 @@ export function Settings() {
 
       <main className="min-w-0 flex-1 overflow-hidden rounded-3xl border border-white/[0.06] bg-surface">
         <AnimatePresence mode="wait">
-          <motion.div key={section} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="h-full overflow-y-auto p-7">
+          <motion.div
+            key={section}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="h-full overflow-y-auto p-7"
+          >
             <h1 className="text-2xl font-bold tracking-[-0.02em]">{title}</h1>
             <p className="mt-1 text-sm text-white/45">{sub}</p>
             <div className="mt-6">
@@ -156,7 +196,12 @@ function Row({ icon, title, hint, children }: { icon?: ReactNode; title: ReactNo
 
 function Toggle({ on, onChange }: { on: boolean; onChange(v: boolean): void }) {
   return (
-    <button role="switch" aria-checked={on} onClick={() => onChange(!on)} className={clsx("relative h-7 w-12 shrink-0 rounded-full transition", on ? "bg-white" : "bg-white/15")}>
+    <button
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className={clsx("relative h-7 w-12 shrink-0 rounded-full transition", on ? "bg-white" : "bg-white/15")}
+    >
       <span className={clsx("absolute top-1 size-5 rounded-full transition-all", on ? "left-6 bg-black" : "left-1 bg-white/70")} />
     </button>
   );
@@ -166,7 +211,14 @@ function Segmented<T extends string | number>({ value, options, onChange }: { va
   return (
     <div className="flex shrink-0 gap-1 rounded-xl bg-black/30 p-1 ring-1 ring-inset ring-white/[0.06]">
       {options.map((o) => (
-        <button key={String(o.value)} onClick={() => onChange(o.value)} className={clsx("h-8 rounded-lg px-3 text-[13px] font-semibold transition", value === o.value ? "bg-white/[0.14] text-white" : "text-white/50 hover:text-white")}>
+        <button
+          key={String(o.value)}
+          onClick={() => onChange(o.value)}
+          className={clsx(
+            "h-8 rounded-lg px-3 text-[13px] font-semibold transition",
+            value === o.value ? "bg-white/[0.14] text-white" : "text-white/50 hover:text-white",
+          )}
+        >
           {o.label}
         </button>
       ))}
@@ -174,9 +226,14 @@ function Segmented<T extends string | number>({ value, options, onChange }: { va
   );
 }
 
-const Pill = ({ children }: { children: ReactNode }) => <span className="shrink-0 rounded-full bg-white/[0.08] px-3 py-1.5 text-xs font-semibold tabular-nums">{children}</span>;
+const Pill = ({ children }: { children: ReactNode }) => (
+  <span className="shrink-0 rounded-full bg-white/[0.08] px-3 py-1.5 text-xs font-semibold tabular-nums">{children}</span>
+);
 const Small = ({ onClick, children, danger }: { onClick(): void; children: ReactNode; danger?: boolean }) => (
-  <button onClick={onClick} className={clsx("h-9 shrink-0 rounded-xl bg-white/[0.08] px-4 text-[13px] font-semibold transition hover:bg-white/[0.14]", danger && "text-red-300")}>
+  <button
+    onClick={onClick}
+    className={clsx("h-9 shrink-0 rounded-xl bg-white/[0.08] px-4 text-[13px] font-semibold transition hover:bg-white/[0.14]", danger && "text-red-300")}
+  >
     {children}
   </button>
 );
@@ -192,8 +249,15 @@ function ProfileChip({ onClick }: { onClick(): void }) {
   const name = useSettings((s) => s.profileName) || "You";
   const avatar = useSettings((s) => s.profileAvatar);
   return (
-    <button onClick={onClick} className="mt-2 flex items-center gap-3 rounded-2xl bg-white/[0.04] p-2.5 text-left ring-1 ring-inset ring-white/[0.06] hover:bg-white/[0.07]">
-      {avatar ? <img src={media(avatar)} alt="" className="size-10 rounded-full object-cover" /> : <span className="grid size-10 place-items-center rounded-full bg-white/15 font-bold">{name.slice(0, 1).toUpperCase()}</span>}
+    <button
+      onClick={onClick}
+      className="mt-2 flex items-center gap-3 rounded-2xl bg-white/[0.04] p-2.5 text-left ring-1 ring-inset ring-white/[0.06] hover:bg-white/[0.07]"
+    >
+      {avatar ? (
+        <img src={media(avatar)} alt="" className="size-10 rounded-full object-cover" />
+      ) : (
+        <span className="grid size-10 place-items-center rounded-full bg-white/15 font-bold">{name.slice(0, 1).toUpperCase()}</span>
+      )}
       <span className="min-w-0">
         <span className="block truncate text-sm font-bold">{name}</span>
         <span className="block text-xs text-white/40">Glint profile</span>
@@ -220,11 +284,22 @@ function ProfileSection() {
           className="group relative size-20 shrink-0 overflow-hidden rounded-2xl bg-white/10"
           title="Change picture"
         >
-          {avatar ? <img src={media(avatar)} alt="" className="size-full object-cover" /> : <span className="grid size-full place-items-center text-3xl font-bold">{(name || "You").slice(0, 1).toUpperCase()}</span>}
-          <span className="absolute inset-0 grid place-items-center bg-black/50 text-xs font-semibold opacity-0 transition group-hover:opacity-100">Change</span>
+          {avatar ? (
+            <img src={media(avatar)} alt="" className="size-full object-cover" />
+          ) : (
+            <span className="grid size-full place-items-center text-3xl font-bold">{(name || "You").slice(0, 1).toUpperCase()}</span>
+          )}
+          <span className="absolute inset-0 grid place-items-center bg-black/50 text-xs font-semibold opacity-0 transition group-hover:opacity-100">
+            Change
+          </span>
         </button>
         <div className="min-w-0 flex-1">
-          <input value={name} onChange={(e) => set({ profileName: e.target.value.slice(0, 40) })} placeholder="Your name" className="w-full bg-transparent text-3xl font-bold tracking-[-0.02em] outline-none placeholder:text-white/25" />
+          <input
+            value={name}
+            onChange={(e) => set({ profileName: e.target.value.slice(0, 40) })}
+            placeholder="Your name"
+            className="w-full bg-transparent text-3xl font-bold tracking-[-0.02em] outline-none placeholder:text-white/25"
+          />
           <p className="mt-1 text-sm text-white/45">
             {liked} liked songs · {playlists} playlists
           </p>
@@ -233,7 +308,11 @@ function ProfileSection() {
       </div>
       <Card title="Connected">
         <Row icon={<Youtube />} title="YouTube" hint={yt.state === "signed-in" ? `Signed in${yt.name ? ` as ${yt.name}` : ""}` : "Not signed in"}>
-          {yt.state === "signed-in" ? <Small onClick={() => window.glint?.youtube?.signOut()}>Sign out</Small> : <Small onClick={openYoutubeSignIn}>Sign in</Small>}
+          {yt.state === "signed-in" ? (
+            <Small onClick={() => window.glint?.youtube?.signOut()}>Sign out</Small>
+          ) : (
+            <Small onClick={openYoutubeSignIn}>Sign in</Small>
+          )}
         </Row>
         <DiscordRow />
       </Card>
@@ -254,7 +333,10 @@ function AppearanceSection() {
             key={t.id}
             onClick={() => set({ theme: t.id })}
             aria-pressed={theme === t.id}
-            className={clsx("focus-ring group overflow-hidden rounded-2xl text-left ring-1 ring-inset transition", theme === t.id ? "ring-2 ring-white" : "ring-white/[0.08] hover:ring-white/25")}
+            className={clsx(
+              "focus-ring group overflow-hidden rounded-2xl text-left ring-1 ring-inset transition",
+              theme === t.id ? "ring-2 ring-white" : "ring-white/[0.08] hover:ring-white/25",
+            )}
           >
             <div className="relative h-24 p-3" style={{ background: t.bg }}>
               {t.glow && <div className="absolute inset-0" style={{ background: t.glow }} />}
@@ -269,7 +351,9 @@ function AppearanceSection() {
               {theme === t.id && <Check className="absolute right-2 top-2 size-4 rounded-full bg-white p-0.5 text-black" />}
             </div>
             <div className="bg-white/[0.035] px-3 py-2.5">
-              <p className="text-sm font-semibold" style={{ fontFamily: t.font }}>{t.name}</p>
+              <p className="text-sm font-semibold" style={{ fontFamily: t.font }}>
+                {t.name}
+              </p>
               <p className="truncate text-xs text-white/45">{t.hint}</p>
             </div>
           </button>
@@ -312,11 +396,18 @@ function CustomEditor() {
         onClick={() => setEditing(editing === key ? null : key)}
         aria-label={label}
         title={label}
-        className={clsx("size-9 rounded-xl ring-2 ring-offset-2 ring-offset-surface transition", editing === key ? "ring-white" : "ring-transparent hover:ring-white/30")}
+        className={clsx(
+          "size-9 rounded-xl ring-2 ring-offset-2 ring-offset-surface transition",
+          editing === key ? "ring-white" : "ring-transparent hover:ring-white/30",
+        )}
         style={{ background: color }}
       />
       {onRemove && (
-        <button onClick={onRemove} aria-label={`Remove ${label}`} className="absolute -right-1.5 -top-1.5 hidden size-5 place-items-center rounded-full bg-white text-black group-hover:grid">
+        <button
+          onClick={onRemove}
+          aria-label={`Remove ${label}`}
+          className="absolute -right-1.5 -top-1.5 hidden size-5 place-items-center rounded-full bg-white text-black group-hover:grid"
+        >
           <X className="size-3" />
         </button>
       )}
@@ -332,7 +423,14 @@ function CustomEditor() {
           <p className="mb-2 text-xs font-semibold text-white/45">Colors</p>
           <div className="space-y-1">
             {CUSTOM_COLORS.map((c) => (
-              <button key={c.key} onClick={() => setEditing(c.key)} className={clsx("flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition", editing === c.key ? "bg-white/[0.08]" : "hover:bg-white/[0.04]")}>
+              <button
+                key={c.key}
+                onClick={() => setEditing(c.key)}
+                className={clsx(
+                  "flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition",
+                  editing === c.key ? "bg-white/[0.08]" : "hover:bg-white/[0.04]",
+                )}
+              >
                 <span className="size-7 shrink-0 rounded-lg ring-1 ring-inset ring-white/15" style={{ background: custom[c.key] }} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">{c.label}</span>
@@ -346,7 +444,9 @@ function CustomEditor() {
         <div>
           <p className="mb-2 text-xs font-semibold text-white/45">Glow colors</p>
           <div className="flex flex-wrap items-center gap-2.5">
-            {custom.glow.map((g, i) => swatch(g, `glow:${i}`, `Glow color ${i + 1}`, () => (patch({ glow: custom.glow.filter((_, j) => j !== i) }), setEditing(null))))}
+            {custom.glow.map((g, i) =>
+              swatch(g, `glow:${i}`, `Glow color ${i + 1}`, () => (patch({ glow: custom.glow.filter((_, j) => j !== i) }), setEditing(null))),
+            )}
             {custom.glow.length < 6 && (
               <button
                 onClick={() => (patch({ glow: [...custom.glow, custom.accent] }), setEditing(`glow:${custom.glow.length}`))}
@@ -365,14 +465,20 @@ function CustomEditor() {
                 key={f.name}
                 onClick={() => patch({ font: f.name })}
                 style={{ fontFamily: f.css }}
-                className={clsx("h-9 rounded-xl px-3 text-sm transition", custom.font === f.name ? "bg-white text-black" : "bg-white/[0.06] hover:bg-white/[0.1]")}
+                className={clsx(
+                  "h-9 rounded-xl px-3 text-sm transition",
+                  custom.font === f.name ? "bg-white text-black" : "bg-white/[0.06] hover:bg-white/[0.1]",
+                )}
               >
                 {f.name}
               </button>
             ))}
           </div>
         </div>
-        <button onClick={() => (set({ custom: DEFAULT_CUSTOM }), setEditing("bg"))} className="flex h-9 items-center gap-2 rounded-xl bg-white/[0.06] px-3.5 text-sm font-semibold text-white/75 transition hover:bg-white/[0.1] hover:text-white">
+        <button
+          onClick={() => (set({ custom: DEFAULT_CUSTOM }), setEditing("bg"))}
+          className="flex h-9 items-center gap-2 rounded-xl bg-white/[0.06] px-3.5 text-sm font-semibold text-white/75 transition hover:bg-white/[0.1] hover:text-white"
+        >
           <RotateCcw className="size-4" /> Reset to default
         </button>
       </div>
@@ -395,7 +501,9 @@ function PlaybackSection() {
   const [autoplay, setAuto] = useState(getAutoplay);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   useEffect(() => {
-    navigator.mediaDevices?.enumerateDevices().then((d) => setDevices(d.filter((x) => x.kind === "audiooutput" && x.deviceId !== "default" && x.deviceId !== "communications")));
+    navigator.mediaDevices
+      ?.enumerateDevices()
+      .then((d) => setDevices(d.filter((x) => x.kind === "audiooutput" && x.deviceId !== "default" && x.deviceId !== "communications")));
   }, []);
   return (
     <Card>
@@ -403,18 +511,40 @@ function PlaybackSection() {
         <Toggle on={autoplay} onChange={(v) => (setAutoplay(v), setAuto(v))} />
       </Row>
       <Row title="Double-click on track" hint="What double-clicking a song does.">
-        <Segmented value={s.doubleClick} onChange={(v) => s.set({ doubleClick: v })} options={[{ value: "play", label: "Play instantly" }, { value: "queue", label: "Add to queue" }]} />
+        <Segmented
+          value={s.doubleClick}
+          onChange={(v) => s.set({ doubleClick: v })}
+          options={[
+            { value: "play", label: "Play instantly" },
+            { value: "queue", label: "Add to queue" },
+          ]}
+        />
       </Row>
       <Row title="When Glint starts" hint="Pick up your last queue, or start empty.">
-        <Segmented value={s.startEmpty ? "empty" : "resume"} onChange={(v) => s.set({ startEmpty: v === "empty" })} options={[{ value: "resume", label: "Resume last queue" }, { value: "empty", label: "Start empty" }]} />
+        <Segmented
+          value={s.startEmpty ? "empty" : "resume"}
+          onChange={(v) => s.set({ startEmpty: v === "empty" })}
+          options={[
+            { value: "resume", label: "Resume last queue" },
+            { value: "empty", label: "Start empty" },
+          ]}
+        />
       </Row>
       <Row title="Welcome when Glint opens" hint="Say welcome back and start a song picked from what you played recently.">
         <Toggle on={s.welcome} onChange={(v) => s.set({ welcome: v })} />
       </Row>
       <Row title="Play when Glint opens" hint="Keep listening to your last song, start something new you may like, or stay quiet.">
-        <Segmented value={s.startPlay} onChange={(v) => s.set({ startPlay: v })} options={[{ value: "last", label: "Last song" }, { value: "new", label: "Something new" }, { value: "off", label: "Off" }]} />
+        <Segmented
+          value={s.startPlay}
+          onChange={(v) => s.set({ startPlay: v })}
+          options={[
+            { value: "last", label: "Last song" },
+            { value: "new", label: "Something new" },
+            { value: "off", label: "Off" },
+          ]}
+        />
       </Row>
-      <Row title="Start Glint when your PC starts" hint="Opens Glint after you sign in to Windows (the installed app).">
+      <Row title="Start Glint when your PC starts" hint="Opens Glint when you sign in to your computer (the installed app).">
         <Toggle on={s.openAtLogin} onChange={(v) => (s.set({ openAtLogin: v }), void window.glint?.autostart(v))} />
       </Row>
       <Row title="Audio output device" hint="Where Glint plays.">
@@ -446,7 +576,14 @@ function SoundSection() {
   const spatial = usePlayer((p) => p.spatial);
   return (
     <Card>
-      <Row title="Equalizer" hint={fx.eqOn ? `On${fx.preset ? ` · ${fx.preset}` : " · custom"}. Tune it from the sound button in the player.` : "Off. Tune it from the sound button in the player."}>
+      <Row
+        title="Equalizer"
+        hint={
+          fx.eqOn
+            ? `On${fx.preset ? ` · ${fx.preset}` : " · custom"}. Tune it from the sound button in the player.`
+            : "Off. Tune it from the sound button in the player."
+        }
+      >
         <Toggle on={fx.eqOn} onChange={(v) => useFx.setState({ eqOn: v })} />
       </Row>
       <Row title="3D audio" hint="The song circles your head. Best with headphones.">
@@ -467,17 +604,17 @@ function SoundSection() {
 
 const SHORTCUTS: [string, string[]][] = [
   ["Play / Pause", ["Space"]],
-  ["Next track", ["Ctrl", "→"]],
-  ["Previous track", ["Ctrl", "←"]],
+  ["Next track", [MOD, "→"]],
+  ["Previous track", [MOD, "←"]],
   ["Seek forward (+5 s)", ["→"]],
   ["Seek back (−5 s)", ["←"]],
   ["Volume up", ["↑"]],
   ["Volume down", ["↓"]],
   ["Mute / Unmute", ["M"]],
-  ["Search", ["Ctrl", "K"]],
+  ["Search", [MOD, "K"]],
   ["Queue", ["Q"]],
   ["Full player / lyrics", ["F"]],
-  ["Back / Forward", ["Alt", "← / →"]],
+  ["Back / Forward", [ALT, "← / →"]],
 ];
 
 function ShortcutsSection() {
@@ -501,7 +638,11 @@ function ShortcutsSection() {
       </div>
       <Card title="Volume keys">
         <Row title="Volume step" hint="How much one press of ↑ / ↓ changes the volume.">
-          <Segmented value={step} onChange={(v) => set({ volumeStep: v })} options={[0.01, 0.02, 0.05, 0.1].map((v) => ({ value: v, label: `${Math.round(v * 100)}%` }))} />
+          <Segmented
+            value={step}
+            onChange={(v) => set({ volumeStep: v })}
+            options={[0.01, 0.02, 0.05, 0.1].map((v) => ({ value: v, label: `${Math.round(v * 100)}%` }))}
+          />
         </Row>
       </Card>
     </>
@@ -517,7 +658,11 @@ function YoutubeSection() {
         title={yt.state === "signed-in" ? `Signed in${yt.name ? ` as ${yt.name}` : ""}` : "Not signed in"}
         hint="You enter a short code on Google's device page; Glint never sees your password."
       >
-        {yt.state === "signed-in" ? <Small onClick={() => window.glint?.youtube?.signOut()}>Sign out</Small> : <Small onClick={openYoutubeSignIn}>Sign in</Small>}
+        {yt.state === "signed-in" ? (
+          <Small onClick={() => window.glint?.youtube?.signOut()}>Sign out</Small>
+        ) : (
+          <Small onClick={openYoutubeSignIn}>Sign in</Small>
+        )}
       </Row>
     </Card>
   );
@@ -528,9 +673,21 @@ function DiscordRow() {
   const [status, setStatus] = useState("");
   useEffect(() => {
     const read = () =>
-      window.glint?.discord?.status().then((s) =>
-        setStatus(s.state === "connected" ? `Connected${s.user ? ` as ${s.user}` : ""}` : s.state === "no-discord" ? "Discord isn't open" : s.state === "connecting" ? "Connecting…" : s.state === "no-app-id" ? "No app ID" : "Off"),
-      );
+      window.glint?.discord
+        ?.status()
+        .then((s) =>
+          setStatus(
+            s.state === "connected"
+              ? `Connected${s.user ? ` as ${s.user}` : ""}`
+              : s.state === "no-discord"
+                ? "Discord isn't open"
+                : s.state === "connecting"
+                  ? "Connecting…"
+                  : s.state === "no-app-id"
+                    ? "No app ID"
+                    : "Off",
+          ),
+        );
     read();
     const t = setInterval(read, 3000);
     return () => clearInterval(t);
@@ -575,7 +732,11 @@ function StorageSection() {
   const songs = (bytes: number) => (bytes ? `About ${Math.round(bytes / (4.2 * 1024 ** 2)).toLocaleString()} songs` : "As much as fits");
   const share = (n: number) => (st.disk ? Math.max(n ? 1 : 0, (n / st.disk) * 100) : 0);
   const folder = (
-    <button onClick={() => window.glint!.cache.open()} title="Open folder" className="grid size-8 place-items-center rounded-lg text-white/50 hover:bg-white/[0.08] hover:text-white">
+    <button
+      onClick={() => window.glint!.cache.open()}
+      title="Open folder"
+      className="grid size-8 place-items-center rounded-lg text-white/50 hover:bg-white/[0.08] hover:text-white"
+    >
       <FolderOpen className="size-4" />
     </button>
   );
@@ -604,13 +765,26 @@ function StorageSection() {
       </div>
 
       <Card title="Downloads" action={folder}>
-        <Row icon={<Heart />} title="Liked songs" hint={`${liked} songs · ${st.settings.downloadLiked ? `${st.downloadSongs} downloaded · new likes download too` : "keep them for offline listening"}`}>
+        <Row
+          icon={<Heart />}
+          title="Liked songs"
+          hint={`${liked} songs · ${st.settings.downloadLiked ? `${st.downloadSongs} downloaded · new likes download too` : "keep them for offline listening"}`}
+        >
           <Pill>{fmtBytes(st.downloads)}</Pill>
           <Toggle on={st.settings.downloadLiked} onChange={(v) => set({ downloadLiked: v })} />
         </Row>
         <Row icon={<HardDrive />} title="Music on this computer" hint="Files you added stay where they are; nothing is copied." />
         <Row title="Space for downloads" hint={`${songs(st.settings.maxDownloads)}. Downloading pauses when full.`}>
-          <Segmented value={st.settings.maxDownloads} onChange={(v) => set({ maxDownloads: v })} options={[{ value: 2 * GB, label: "2 GB" }, { value: 5 * GB, label: "5 GB" }, { value: 20 * GB, label: "20 GB" }, { value: 0, label: "No limit" }]} />
+          <Segmented
+            value={st.settings.maxDownloads}
+            onChange={(v) => set({ maxDownloads: v })}
+            options={[
+              { value: 2 * GB, label: "2 GB" },
+              { value: 5 * GB, label: "5 GB" },
+              { value: 20 * GB, label: "20 GB" },
+              { value: 0, label: "No limit" },
+            ]}
+          />
         </Row>
       </Card>
 
@@ -628,13 +802,30 @@ function StorageSection() {
           </Small>
         </Row>
         <Row title="Maximum cache size" hint={`${songs(st.settings.maxCache)}. Oldest are removed first.`}>
-          <Segmented value={st.settings.maxCache} onChange={(v) => set({ maxCache: v })} options={[{ value: 1 * GB, label: "1 GB" }, { value: 3 * GB, label: "3 GB" }, { value: 10 * GB, label: "10 GB" }, { value: 0, label: "No limit" }]} />
+          <Segmented
+            value={st.settings.maxCache}
+            onChange={(v) => set({ maxCache: v })}
+            options={[
+              { value: 1 * GB, label: "1 GB" },
+              { value: 3 * GB, label: "3 GB" },
+              { value: 10 * GB, label: "10 GB" },
+              { value: 0, label: "No limit" },
+            ]}
+          />
         </Row>
         <Row icon={<Trash2 />} title="Remove everything" hint="Cache and downloads. Your library, likes and playlists stay.">
           <Small
             danger
             onClick={async () => {
-              if (!(await askConfirm({ title: "Remove all cached and downloaded songs?", body: "Your library, likes and playlists stay.", action: "Remove", danger: true }))) return;
+              if (
+                !(await askConfirm({
+                  title: "Remove all cached and downloaded songs?",
+                  body: "Your library, likes and playlists stay.",
+                  action: "Remove",
+                  danger: true,
+                }))
+              )
+                return;
               await window.glint!.cache.clear(true);
               forgetLyricsCache();
               void refresh();
@@ -668,15 +859,19 @@ function AboutSection() {
           </div>
           {info && (
             <span className="flex items-center gap-2 rounded-full bg-white/[0.08] px-3 py-1.5 text-sm font-bold">
-              <span className="size-2 rounded-full bg-emerald-400" /> v{info.version}{info.build > 0 && <span className="font-medium text-white/40">· {info.build}</span>}
+              <span className="size-2 rounded-full bg-emerald-400" /> v{info.version}
+              {info.build > 0 && <span className="font-medium text-white/40">· {info.build}</span>}
             </span>
           )}
         </div>
-        <p className="mt-10 max-w-md text-sm text-white/55">Every song, one app: YouTube Music, SoundCloud and your own files, lyrics, 3D audio and friends listening along.</p>
+        <p className="mt-10 max-w-md text-sm text-white/55">
+          Every song, one app: YouTube Music, SoundCloud and your own files, lyrics, 3D audio and friends listening along.
+        </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <Small onClick={check}>
             <span className="inline-flex items-center gap-2">
-              <RefreshCw className={checking === "busy" ? "size-4 animate-spin" : "size-4"} /> {checking === "latest" ? "You're up to date" : "Check for updates"}
+              <RefreshCw className={checking === "busy" ? "size-4 animate-spin" : "size-4"} />{" "}
+              {checking === "latest" ? "You're up to date" : "Check for updates"}
             </span>
           </Small>
           <Small onClick={() => window.glint?.openDataFolder()}>

@@ -5,6 +5,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { writeImage } from "@tauri-apps/plugin-clipboard-manager";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { renderCard } from "../lib/cardRender";
+import { os } from "./os";
 
 export const inTauri = () => "__TAURI_INTERNALS__" in window;
 
@@ -160,6 +161,16 @@ export async function installBridge() {
   window.glint = bridge;
   await loadState(bridge);
   acceptDrops();
+  if (os !== "windows") dragRegions();
+}
+
+function dragRegions() {
+  const win = getCurrentWindow();
+  window.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 || e.detail > 1 || !(e.target instanceof Element)) return;
+    if (e.target.closest("button, a, input, textarea, select, [role=slider], [contenteditable]")) return;
+    if (e.target.closest(".drag, .no-drag")?.classList.contains("drag")) quiet(win.startDragging());
+  });
 }
 
 export function revealWindow() {

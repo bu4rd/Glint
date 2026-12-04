@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Loader2, Mic2, Play, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
+import { MOD, modKey } from "../platform/os";
 import { Cover } from "./Cover";
 import { Explicit } from "./Shelf";
 import { useSettings } from "../lib/settings";
@@ -18,10 +19,22 @@ export function openSearch(q: string) {
 }
 
 export function Snippet({ text, query, className }: { text: string; query: string; className?: string }) {
-  const words = new Set(query.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter((w) => w.length > 1));
+  const words = new Set(
+    query
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}']+/u)
+      .filter((w) => w.length > 1),
+  );
 
-  const all = text.split("\n").map((l) => l.trim()).filter(Boolean);
-  const hits = (l: string) => l.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter((w) => words.has(w)).length;
+  const all = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const hits = (l: string) =>
+    l
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}']+/u)
+      .filter((w) => words.has(w)).length;
   const best = all.reduce((b, l, i) => (hits(l) > hits(all[b]) ? i : b), 0);
   const lines = all.slice(best, best + 2);
   return (
@@ -30,7 +43,15 @@ export function Snippet({ text, query, className }: { text: string; query: strin
       {lines.map((line, i) => (
         <span key={i}>
           {i > 0 && " / "}
-          {line.split(/(\s+)/).map((w, j) => (words.has(w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "")) ? <b key={j} className="font-semibold not-italic text-white">{w}</b> : w))}
+          {line.split(/(\s+)/).map((w, j) =>
+            words.has(w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "")) ? (
+              <b key={j} className="font-semibold not-italic text-white">
+                {w}
+              </b>
+            ) : (
+              w
+            ),
+          )}
         </span>
       ))}
       ”
@@ -61,7 +82,7 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
     if (variant !== "bar") return;
     const onKey = (e: KeyboardEvent) => {
       const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((e.target as HTMLElement).tagName);
-      if ((e.key === "k" && e.ctrlKey) || (e.key === "/" && !typing)) {
+      if ((e.key === "k" && modKey(e)) || (e.key === "/" && !typing)) {
         e.preventDefault();
         field.current?.focus();
       }
@@ -80,7 +101,14 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
     const tracks = r.tracks.map(toTrack);
     const lyricIds = new Set((r.lyrics ?? []).map((m) => m.track.id));
     return [
-      ...(r.lyrics ?? []).slice(0, 2).map((m) => ({ key: `l:${m.track.id}`, run: () => { const t = toTrack(m.track); rememberPick(t); playSong(t); } })),
+      ...(r.lyrics ?? []).slice(0, 2).map((m) => ({
+        key: `l:${m.track.id}`,
+        run: () => {
+          const t = toTrack(m.track);
+          rememberPick(t);
+          playSong(t);
+        },
+      })),
       ...tracks
         .filter((t) => !lyricIds.has(t.id))
         .slice(0, 5)
@@ -109,17 +137,22 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
       <label
         className={clsx(
           "flex items-center gap-3 ring-1 ring-inset transition",
-          hero ? "h-12 rounded-2xl bg-black/45 px-4 ring-white/15 focus-within:bg-black/60 focus-within:ring-white/35" : "h-9 rounded-xl bg-white/[0.06] px-3 ring-white/10 focus-within:bg-white/[0.09] focus-within:ring-white/25",
+          hero
+            ? "h-12 rounded-2xl bg-black/45 px-4 ring-white/15 focus-within:bg-black/60 focus-within:ring-white/35"
+            : "h-9 rounded-xl bg-white/[0.06] px-3 ring-white/10 focus-within:bg-white/[0.09] focus-within:ring-white/25",
         )}
       >
-        {res.loading && show ? <Loader2 className={clsx("shrink-0 animate-spin text-white/50", hero ? "size-5" : "size-4")} /> : <Search className={clsx("shrink-0 text-white/50", hero ? "size-5" : "size-4")} />}
+        {res.loading && show ? (
+          <Loader2 className={clsx("shrink-0 animate-spin text-white/50", hero ? "size-5" : "size-4")} />
+        ) : (
+          <Search className={clsx("shrink-0 text-white/50", hero ? "size-5" : "size-4")} />
+        )}
         <input
           ref={field}
           autoFocus={autoFocus}
           value={input}
           onFocus={() => setOpen(true)}
           onChange={(e) => {
-
             if (isImportLink(e.target.value)) {
               openImport(e.target.value);
               setInput("");
@@ -143,7 +176,7 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
             <X className="size-4" />
           </button>
         ) : (
-          !hero && <kbd className="rounded bg-white/[0.08] px-1.5 text-[10px] font-semibold text-white/40">Ctrl K</kbd>
+          !hero && <kbd className="rounded bg-white/[0.08] px-1.5 text-[10px] font-semibold text-white/40">{MOD} K</kbd>
         )}
       </label>
 
@@ -154,17 +187,33 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.12 }}
-            className={clsx("absolute z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-surface/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl", hero ? "inset-x-0" : "right-0 w-[440px]")}
+            className={clsx(
+              "absolute z-50 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-white/10 bg-surface/95 p-2 shadow-2xl shadow-black/60 backdrop-blur-xl",
+              hero ? "inset-x-0" : "right-0 w-[440px]",
+            )}
           >
             {!sourcesAvailable() && <p className="p-3 text-sm text-muted">Search needs the Glint desktop app.</p>}
             {res.error && <p className="p-3 text-sm text-muted">Search failed: {res.error}</p>}
-            {!r && !res.error && sourcesAvailable() && <p className="flex items-center gap-2 p-3 text-sm text-muted"><Loader2 className="size-4 animate-spin" /> Searching YouTube Music, SoundCloud and lyrics…</p>}
+            {!r && !res.error && sourcesAvailable() && (
+              <p className="flex items-center gap-2 p-3 text-sm text-muted">
+                <Loader2 className="size-4 animate-spin" /> Searching YouTube Music, SoundCloud and lyrics…
+              </p>
+            )}
 
             {r?.lyrics?.slice(0, 2).map((m, i) => (
-              <button key={m.track.id} onClick={() => runRow(`l:${m.track.id}`)} className={clsx("group flex w-full items-center gap-3 rounded-xl p-2 text-left", rowKey(rows, sel) === `l:${m.track.id}` ? "bg-white/[0.08]" : "hover:bg-white/[0.05]")}>
+              <button
+                key={m.track.id}
+                onClick={() => runRow(`l:${m.track.id}`)}
+                className={clsx(
+                  "group flex w-full items-center gap-3 rounded-xl p-2 text-left",
+                  rowKey(rows, sel) === `l:${m.track.id}` ? "bg-white/[0.08]" : "hover:bg-white/[0.05]",
+                )}
+              >
                 <div className="relative">
                   <Cover src={m.cover} seed={m.title} className="size-14" rounded="rounded-lg" mark={false} />
-                  <span className="absolute inset-0 grid place-items-center rounded-lg bg-black/50 opacity-0 transition group-hover:opacity-100"><Play className="size-5 fill-white" /></span>
+                  <span className="absolute inset-0 grid place-items-center rounded-lg bg-black/50 opacity-0 transition group-hover:opacity-100">
+                    <Play className="size-5 fill-white" />
+                  </span>
                 </div>
                 <div className="min-w-0 flex-1">
                   {i === 0 && (
@@ -184,18 +233,35 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
               .filter((t) => !lyricIds.has(t.id))
               .slice(0, 5)
               .map((t) => (
-                <button key={t.id} onClick={() => runRow(`t:${t.id}`)} className={clsx("flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left", rowKey(rows, sel) === `t:${t.id}` ? "bg-white/[0.08]" : "hover:bg-white/[0.05]")}>
+                <button
+                  key={t.id}
+                  onClick={() => runRow(`t:${t.id}`)}
+                  className={clsx(
+                    "flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left",
+                    rowKey(rows, sel) === `t:${t.id}` ? "bg-white/[0.08]" : "hover:bg-white/[0.05]",
+                  )}
+                >
                   <Cover src={t.cover} seed={t.title} className="size-10" rounded="rounded-md" mark={false} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{t.title}</p>
-                    <p className="flex items-center truncate text-xs text-muted">{t.explicit && <Explicit />}<span className="truncate">{t.artist}</span></p>
+                    <p className="flex items-center truncate text-xs text-muted">
+                      {t.explicit && <Explicit />}
+                      <span className="truncate">{t.artist}</span>
+                    </p>
                   </div>
                 </button>
               ))}
 
             {r && (r.artists.length > 0 || r.albums.length > 0) && <Label>Artists & albums</Label>}
             {r?.artists.slice(0, 3).map((a) => (
-              <button key={a.id} onClick={() => runRow(`a:${a.id}`)} className={clsx("flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left", rowKey(rows, sel) === `a:${a.id}` ? "bg-white/[0.08]" : "hover:bg-white/[0.05]")}>
+              <button
+                key={a.id}
+                onClick={() => runRow(`a:${a.id}`)}
+                className={clsx(
+                  "flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left",
+                  rowKey(rows, sel) === `a:${a.id}` ? "bg-white/[0.08]" : "hover:bg-white/[0.05]",
+                )}
+              >
                 <Cover src={a.cover} seed={a.title} className="size-10" rounded="rounded-full" mark={false} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{a.title}</p>
@@ -204,7 +270,14 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
               </button>
             ))}
             {r?.albums.slice(0, 2).map((a) => (
-              <button key={a.id} onClick={() => runRow(`b:${a.id}`)} className={clsx("flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left", rowKey(rows, sel) === `b:${a.id}` ? "bg-white/[0.08]" : "hover:bg-white/[0.05]")}>
+              <button
+                key={a.id}
+                onClick={() => runRow(`b:${a.id}`)}
+                className={clsx(
+                  "flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left",
+                  rowKey(rows, sel) === `b:${a.id}` ? "bg-white/[0.08]" : "hover:bg-white/[0.05]",
+                )}
+              >
                 <Cover src={a.cover} seed={a.title} className="size-10" rounded="rounded-md" mark={false} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{a.title}</p>
@@ -214,7 +287,10 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
             ))}
 
             {r && (
-              <button onClick={() => (setOpen(false), openSearch(input.trim()))} className="mt-1 flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-white/70 hover:bg-white/[0.05] hover:text-white">
+              <button
+                onClick={() => (setOpen(false), openSearch(input.trim()))}
+                className="mt-1 flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-white/70 hover:bg-white/[0.05] hover:text-white"
+              >
                 See all results for “{input.trim()}” <ArrowRight className="size-4" />
               </button>
             )}

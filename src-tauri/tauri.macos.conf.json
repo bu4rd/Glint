@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Glint",
+        "width": 1440,
+        "height": 880,
+        "minWidth": 1080,
+        "minHeight": 680,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 20, "y": 25 },
+        "visible": false,
+        "center": true,
+        "backgroundColor": "#0a0a0c",
+        "dragDropEnabled": true
+      }
+    ]
+  },
+  "bundle": {
+    "targets": ["app", "dmg"],
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-",
+      "dmg": {
+        "windowSize": { "width": 560, "height": 360 },
+        "appPosition": { "x": 150, "y": 175 },
+        "applicationFolderPosition": { "x": 410, "y": 175 }
+      }
+    }
+  }
+}

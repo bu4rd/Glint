@@ -5,6 +5,7 @@ import { openMenu, type MenuItem } from "./ContextMenu";
 import { WindowControls } from "./TitleBar";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
+import { mac } from "../platform/os";
 import { Cover } from "./Cover";
 import { Progress } from "./Progress";
 import { getHeardTime, getLevels, next, prev, seek, setNowPlayingOpen, toggle, usePlayer } from "../lib/player";
@@ -212,7 +213,7 @@ function Inner() {
         </>
       )}
 
-      <div className={clsx("drag absolute inset-x-0 top-0 z-20 flex h-16 items-center justify-between px-5", fade)}>
+      <div className={clsx("drag absolute inset-x-0 top-0 z-20 flex h-16 items-center justify-between px-5", mac && "pl-[84px]", fade)}>
         <button
           onClick={() => setNowPlayingOpen(false)}
           className="no-drag focus-ring grid size-10 place-items-center rounded-xl text-white/80 transition hover:bg-white/10 hover:text-white"

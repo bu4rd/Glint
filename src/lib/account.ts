@@ -55,6 +55,8 @@ export async function register(input: { email: string; handle: string; name: str
 
 export const resendConfirm = (login: string) => call("/auth/resend", json("POST", { login }));
 
+export const forgotPassword = (login: string) => call("/auth/forgot", json("POST", { login }));
+
 export async function login(login: string, password: string) {
   const { token, user } = await call<{ token: string; user: Me }>("/auth/login", json("POST", { login, password }));
   signedIn(user, token);
@@ -111,5 +113,8 @@ export function chooseImage(): Promise<File | null> {
 export function initAccount() {
   void refreshMe().catch(() => {});
 }
+
+export const report = (path: string, method: "POST" | "PUT", body: unknown) =>
+  useAccount.getState().token ? call(path, json(method, body)).catch(() => {}) : Promise.resolve();
 
 export const adminPanel = () => call<{ url: string }>("/admin/ticket", json("POST", {})).then((r) => r.url);

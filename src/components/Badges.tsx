@@ -46,3 +46,29 @@ export function Badges({ ids, size = "md" }: { ids: BadgeId[]; size?: "sm" | "md
     </span>
   );
 }
+
+export function BadgeList({ ids }: { ids: BadgeId[] }) {
+  if (!ids.length) return null;
+  return (
+    <div className="mt-3 flex flex-wrap gap-1.5">
+      {ids.map((id) => {
+        if (id === "verified")
+          return (
+            <span key={id} className="inline-flex h-7 items-center gap-1.5 rounded-full bg-white/[0.07] pl-1.5 pr-3 text-[13px] font-semibold">
+              <Verified className="size-[18px]" /> Verified
+            </span>
+          );
+        const { label, icon: Icon, color } = BADGES[id];
+        return (
+          <span
+            key={id}
+            className="inline-flex h-7 items-center gap-1.5 rounded-full pl-2 pr-3 text-[13px] font-semibold"
+            style={{ background: `${color}1f`, color }}
+          >
+            <Icon className="size-4" style={{ fill: `${color}33` }} strokeWidth={2.2} /> {label}
+          </span>
+        );
+      })}
+    </div>
+  );
+}

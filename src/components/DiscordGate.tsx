@@ -3,7 +3,7 @@ import { Check, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { GlintMark } from "./Logo";
 
-const INVITE = "discord.gg/glintnow";
+const INVITE = "discord.gg/useglint";
 const SKIPPED = "glint-discord-skipped";
 
 function DiscordLogo({ className }: { className?: string }) {

@@ -9,7 +9,7 @@ use tokio::sync::mpsc;
 
 pub const APP_ID: &str = "1577395161439281162";
 
-const LINK_PAGE: &str = "https://useglint.lol/listen";
+const LINK_PAGE: &str = "https://useglint.lol/l";
 
 const GET_GLINT: &str = "https://github.com/bytezlol/Glint/releases/latest";
 
@@ -141,17 +141,10 @@ fn activity(song: &Song) -> Value {
     }
     let mut buttons = Vec::new();
     if let Some(id) = link_ok(&song.id).filter(|_| look.play_button) {
-        let mut q = url::form_urlencoded::Serializer::new(String::new());
-        q.append_pair("id", id)
-            .append_pair("ti", &song.title.chars().take(80).collect::<String>())
-            .append_pair("ar", &song.artist.chars().take(60).collect::<String>());
-        let base = q.finish();
-        let with_cover =
-            https(&song.cover).map(|c| format!("{LINK_PAGE}?{base}&co={}", url::form_urlencoded::byte_serialize(c.as_bytes()).collect::<String>()));
-        let url = with_cover.filter(|u| u.len() <= 512).unwrap_or_else(|| format!("{LINK_PAGE}?{base}"));
-        if url.len() <= 512 {
-            buttons.push(json!({ "label": "Play on Glint", "url": url }));
-        }
+        let path = id.replacen(':', "/", 1);
+        let t = song.position.max(0.0) as u64;
+        let url = if song.playing { format!("{LINK_PAGE}/{path}?t={t}&at={}", (now / 1000.0) as i64) } else { format!("{LINK_PAGE}/{path}?t={t}") };
+        buttons.push(json!({ "label": "Play on Glint", "url": url }));
     }
     if look.get_button {
         buttons.push(json!({ "label": "Get Glint", "url": GET_GLINT }));

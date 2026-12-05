@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_opener::OpenerExt;
 
-pub const INVITE: &str = "glintnow";
+pub const INVITE: &str = "useglint";
 const API: &str = "https://discord.com/api/v10";
 
 static TOKEN: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));

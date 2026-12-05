@@ -11,9 +11,9 @@ import { openRef, playRef, warmRef } from "../lib/collections";
 import { media } from "../lib/media";
 import { fmtTime, type Track } from "../lib/types";
 import type { GlintUser } from "../lib/users";
-import { useAccount } from "../lib/account";
+import { refreshMe, useAccount } from "../lib/account";
 import { openAccount } from "../components/AccountDialog";
-import { Badges, Verified } from "../components/Badges";
+import { BadgeList, Verified } from "../components/Badges";
 
 const MONTH = 30 * 24 * 3600_000;
 
@@ -106,6 +106,7 @@ export function Profile({ user }: { user?: GlintUser }) {
   const curId = usePlayer((s) => s.current()?.id);
   const playing = usePlayer((s) => s.playing);
   const [discord, setDiscord] = useState<string | null>(null);
+  useEffect(() => void (mine && refreshMe().catch(() => {})), [mine]);
   useEffect(() => void window.glint?.discord?.status().then((s) => setDiscord(s.state === "connected" ? (s.user ?? null) : null)), []);
 
   const stats = useMemo(() => {
@@ -159,11 +160,11 @@ export function Profile({ user }: { user?: GlintUser }) {
               <div className="flex items-center gap-3">
                 <h1 className="truncate text-[44px] font-bold leading-none tracking-[-0.04em]">{name}</h1>
                 {shown?.badges.includes("verified") && <Verified className="size-8 shrink-0" />}
-                {shown && <Badges ids={shown.badges} />}
               </div>
               <p className="mt-2 text-[15px] text-white/50">
                 {mine ? `${me ? `@${me.handle} · ` : ""}${listened(stats.secs)} listened${stats.monthly ? " this month" : ""}` : `@${shown?.handle}`}
               </p>
+              {shown && <BadgeList ids={shown.badges} />}
             </div>
           </div>
           {mine && (

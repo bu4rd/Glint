@@ -2,7 +2,7 @@ Glint - Terms and Community Rules
 
 By installing Glint you agree to the following:
 
-1. Glint is free. Joining the Glint Discord (discord.gg/glintnow) is recommended for updates and help, but you can skip it if you don't use Discord.
+1. Glint is free. Joining the Glint Discord (discord.gg/useglint) is recommended for updates and help, but you can skip it if you don't use Discord.
 
 2. Respect artists. Glint plays music from public catalogs. Don't use it to redistribute, resell or upload music you don't own the rights to.
 

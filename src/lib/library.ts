@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Album, Playlist, Track } from "./types";
 import { LIMITS, limitReached } from "./limits";
+import { safeImage, safeText, safeTrack, safeTracks } from "./safe";
 
 export interface HomeLayout {
   hidden: string[];
@@ -114,6 +115,7 @@ export const useLibrary = create<LibraryState>()(
         }),
       addTracks: (t) =>
         set((s) => {
+          t = safeTracks(t);
           const seen = new Set(s.tracks.map((x) => x.id));
           return { tracks: [...s.tracks, ...t.filter((x) => !seen.has(x.id))] };
         }),
@@ -125,14 +127,17 @@ export const useLibrary = create<LibraryState>()(
           playlists: s.playlists.map((p) => ({ ...p, trackIds: p.trackIds.filter((i) => !ids.includes(i)) })),
         }));
       },
-      toggleLike: (t) =>
+      toggleLike: (raw) =>
         set((s) => {
+          const t = safeTrack(raw);
+          if (!t) return s;
           if (s.liked.includes(t.id)) return { liked: s.liked.filter((i) => i !== t.id) };
           if (s.liked.length >= LIMITS.liked) return (full("liked songs", LIMITS.liked), s);
           return { liked: [t.id, ...s.liked], remote: remember(s.remote, [t]) };
         }),
       likeMany: (tracks) =>
         set((s) => {
+          tracks = safeTracks(tracks);
           const have = new Set(s.liked);
           const room = Math.max(0, LIMITS.liked - s.liked.length);
           const fresh = tracks.filter((t) => !have.has(t.id) && have.add(t.id)).slice(0, room);
@@ -141,7 +146,8 @@ export const useLibrary = create<LibraryState>()(
         }),
       createPlaylist: (name, tracks = []) => {
         if (get().playlists.length >= LIMITS.playlists) return (full("playlists", LIMITS.playlists), "");
-        tracks = tracks.slice(0, LIMITS.playlistTracks);
+        tracks = safeTracks(tracks).slice(0, LIMITS.playlistTracks);
+        name = safeText(name, 100) || "New playlist";
         const id = uid();
         set((s) => ({
           playlists: [...s.playlists, { id, name, trackIds: tracks.map((t) => t.id), createdAt: Date.now() }],
@@ -153,6 +159,7 @@ export const useLibrary = create<LibraryState>()(
       addToPlaylist: (pid, tracks) => {
         const p = get().playlists.find((x) => x.id === pid);
         if (!p) return;
+        tracks = safeTracks(tracks);
         const fresh = tracks.filter((t) => !p.trackIds.includes(t.id));
         const added = fresh.slice(0, Math.max(0, LIMITS.playlistTracks - p.trackIds.length));
         if (added.length < fresh.length) full("songs in a playlist", LIMITS.playlistTracks);
@@ -163,7 +170,7 @@ export const useLibrary = create<LibraryState>()(
         if (added.length === 1) notifyPlaylistAdd(added[0], p.name);
       },
       removePlaylist: (pid) => set((s) => ({ playlists: s.playlists.filter((p) => p.id !== pid) })),
-      updatePlaylist: (pid, patch) => set((s) => ({ playlists: s.playlists.map((p) => (p.id === pid ? { ...p, ...patch } : p)) })),
+      updatePlaylist: (pid, patch) => set((s) => ({ playlists: s.playlists.map((p) => (p.id === pid ? { ...p, ...cleanPatch(patch) } : p)) })),
       removeFromPlaylist: (pid, trackId) =>
         set((s) => ({ playlists: s.playlists.map((p) => (p.id === pid ? { ...p, trackIds: p.trackIds.filter((i) => i !== trackId) } : p)) })),
       setImporting: (importing) => set({ importing }),
@@ -215,6 +222,15 @@ export function groupAlbums(tracks: Track[]): Album[] {
   }
   for (const a of map.values()) a.tracks.sort((x, y) => (x.trackNo ?? 999) - (y.trackNo ?? 999) || x.title.localeCompare(y.title));
   return [...map.values()].sort((a, b) => b.addedAt - a.addedAt || a.title.localeCompare(b.title));
+}
+
+function cleanPatch(patch: Partial<Playlist>): Partial<Playlist> {
+  const out = { ...patch };
+  for (const k of ["name", "owner"] as const) if (k in out) out[k] = safeText(out[k], 100) || (k === "name" ? "New playlist" : undefined);
+  if ("description" in out) out.description = safeText(out.description, 300) || undefined;
+  for (const k of ["cover", "banner", "avatar"] as const) if (k in out) out[k] = safeImage(out[k]);
+  if ("color" in out) out.color = typeof out.color === "string" && /^#[0-9a-f]{3,8}$/i.test(out.color) ? out.color : null;
+  return out;
 }
 
 export async function importMusic(mode: "files" | "folder") {

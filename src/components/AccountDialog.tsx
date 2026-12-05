@@ -3,9 +3,9 @@ import { Loader2, MailCheck, X } from "lucide-react";
 import { useState } from "react";
 import { create } from "zustand";
 import { GlintMark } from "./Logo";
-import { ApiError, login, register, resendConfirm } from "../lib/account";
+import { ApiError, forgotPassword, login, register, resendConfirm } from "../lib/account";
 
-type Mode = "login" | "register" | "sent";
+type Mode = "login" | "register" | "sent" | "forgot";
 
 const useDialog = create<{ mode: Mode | null; email: string }>(() => ({ mode: null, email: "" }));
 
@@ -62,6 +62,61 @@ function Sent() {
   );
 }
 
+function Forgot() {
+  const [who, setWho] = useState(useDialog.getState().email);
+  const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setState("busy");
+    setError(null);
+    try {
+      await forgotPassword(who);
+      setState("sent");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setState("idle");
+    }
+  };
+
+  if (state === "sent")
+    return (
+      <div className="relative mt-6">
+        <p className="text-[15px] text-white/70">
+          If <b className="text-white">{who}</b> has a Glint account, a reset link is on its way. It works for 1 hour.
+        </p>
+        <button
+          onClick={() => openAccount("login")}
+          className="mt-6 flex h-12 w-full items-center justify-center rounded-full bg-accent text-[15px] font-bold text-black transition hover:scale-[1.02]"
+        >
+          Back to sign in
+        </button>
+        <p className="mt-4 text-sm text-white/55">No email? Check your spam folder.</p>
+      </div>
+    );
+
+  return (
+    <form onSubmit={submit} className="relative mt-6 space-y-3.5">
+      <Field label="Email or username" autoComplete="username" value={who} onChange={(e) => setWho(e.target.value)} autoFocus required />
+      {error && <p className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-left text-sm font-medium text-red-300">{error}</p>}
+      <button
+        disabled={state === "busy"}
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-bold text-black transition hover:scale-[1.02] disabled:opacity-60"
+      >
+        {state === "busy" && <Loader2 className="size-4 animate-spin" />}
+        Send reset link
+      </button>
+      <p className="pt-1 text-sm text-white/55">
+        Remembered it?{" "}
+        <button type="button" onClick={() => openAccount("login")} className="font-bold text-white underline-offset-4 hover:underline">
+          Sign in
+        </button>
+      </p>
+    </form>
+  );
+}
+
 function Form({ mode }: { mode: "login" | "register" }) {
   const [form, setForm] = useState({ login: "", email: "", handle: "", name: "", password: "" });
   const [busy, setBusy] = useState(false);
@@ -74,8 +129,8 @@ function Form({ mode }: { mode: "login" | "register" }) {
         k === "handle"
           ? e.target.value
               .toLowerCase()
-              .replace(/[^a-z0-9_.]/g, "")
-              .slice(0, 32)
+              .replace(/[^a-z0-9_]/g, "")
+              .slice(0, 10)
           : e.target.value,
     }));
   const creating = mode === "register";
@@ -110,10 +165,10 @@ function Form({ mode }: { mode: "login" | "register" }) {
             value={form.handle}
             onChange={set("handle")}
             placeholder="only small letters, numbers, . and _"
-            minLength={3}
+            maxLength={10}
             required
           />
-          <Field label="Display name" value={form.name} onChange={set("name")} placeholder="Shown on your profile" maxLength={64} />
+          <Field label="Display name" value={form.name} onChange={set("name")} placeholder="Shown on your profile" maxLength={10} />
         </>
       ) : (
         <Field label="Email or username" autoComplete="username" value={form.login} onChange={set("login")} autoFocus required />
@@ -127,6 +182,15 @@ function Form({ mode }: { mode: "login" | "register" }) {
         minLength={creating ? 8 : 1}
         required
       />
+      {!creating && (
+        <button
+          type="button"
+          onClick={() => useDialog.setState({ mode: "forgot", email: form.login })}
+          className="block text-left text-[13px] font-bold text-white/55 underline-offset-4 hover:text-white hover:underline"
+        >
+          Forgot password?
+        </button>
+      )}
       {error && (
         <p className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-left text-sm font-medium text-red-300">
           {error} {unconfirmed && <Resend login={form.login} />}
@@ -183,6 +247,13 @@ export function AccountDialog() {
                 </span>
                 <h2 className="relative mt-4 text-2xl font-bold tracking-[-0.02em]">Check your email</h2>
                 <Sent />
+              </>
+            ) : mode === "forgot" ? (
+              <>
+                <GlintMark className="relative mx-auto size-14 text-white" />
+                <h2 className="relative mt-4 text-2xl font-bold tracking-[-0.02em]">Reset your password</h2>
+                <p className="relative mt-1.5 text-sm text-white/55">We'll email you a link to pick a new one.</p>
+                <Forgot />
               </>
             ) : (
               <>

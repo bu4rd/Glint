@@ -364,14 +364,18 @@ function AccountCard() {
     );
   return (
     <Card title="Glint account">
-      <Row icon={<AtSign />} title="Username" hint="Small letters, numbers, dots and underscores. Every username can only be taken once.">
+      <Row
+        icon={<AtSign />}
+        title="Username"
+        hint="Small letters, numbers and underscores. Every name can only be taken once, and you can change it every 5 hours."
+      >
         <SaveField
           value={me.handle}
           clean={(v) =>
             v
               .toLowerCase()
-              .replace(/[^a-z0-9_.]/g, "")
-              .slice(0, 32)
+              .replace(/[^a-z0-9_]/g, "")
+              .slice(0, 10)
           }
           onSave={(handle) => updateMe({ handle })}
         />
@@ -443,8 +447,10 @@ function ProfileSection() {
         <div className="min-w-0 flex-1">
           <input
             value={name}
-            onChange={(e) => set({ profileName: e.target.value.slice(0, me ? 64 : 40) })}
-            onBlur={() => me && name.trim() && name.trim() !== me.name && updateMe({ name: name.trim() }).catch(failed)}
+            onChange={(e) => set({ profileName: e.target.value.slice(0, 10) })}
+            onBlur={() =>
+              me && name.trim() && name.trim() !== me.name && updateMe({ name: name.trim() }).catch((e) => (failed(e), set({ profileName: me.name })))
+            }
             placeholder="Your name"
             className="w-full bg-transparent text-3xl font-bold tracking-[-0.02em] outline-none placeholder:text-white/25"
           />

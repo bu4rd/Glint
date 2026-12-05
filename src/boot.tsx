@@ -10,6 +10,7 @@ import { initShares } from "./lib/share";
 import { initDownloads } from "./lib/downloads";
 import { initAccount } from "./lib/account";
 import { initBlocked } from "./lib/blocked";
+import { initSync } from "./lib/sync";
 import { warmArtists } from "./lib/artists";
 import { sourcesAvailable } from "./lib/sources";
 import { useSettings } from "./lib/settings";
@@ -36,6 +37,7 @@ initShares();
 initDownloads();
 initAccount();
 initBlocked();
+initSync();
 if (sourcesAvailable()) setTimeout(() => void warmArtists(), 6000);
 
 void window.glint?.autostart?.(useSettings.getState().openAtLogin);

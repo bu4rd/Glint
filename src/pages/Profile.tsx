@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
-import { ListMusic, Pencil } from "lucide-react";
+import { ArrowUpRight, Disc3, ListMusic, Pencil } from "lucide-react";
 import { Cover } from "../components/Cover";
 import { CardPlayButton } from "../components/Shelf";
 import { TrackNumber, TrackPlayCover } from "../components/TrackList";
@@ -15,6 +15,9 @@ import { refreshMe, useAccount } from "../lib/account";
 import { openAccount } from "../components/AccountDialog";
 import { Badges, Verified } from "../components/Badges";
 import { listened, monthStats, recentPlays } from "../lib/profileStats";
+import { artistMedia, loadProfileArtist } from "../lib/artistCatalog";
+import { useQuery } from "../lib/sources";
+import { ReleaseShelf } from "./Artist";
 
 function ago(at: number) {
   const m = Math.max(1, Math.round((Date.now() - at) / 60_000));
@@ -86,6 +89,12 @@ export function Profile({ user }: { user?: GlintUser }) {
   const me = useAccount((s) => s.me);
   const mine = !user || user.handle === me?.handle;
   const shown = user ?? me;
+  const { data: catalog } = useQuery(
+    shown?.handle ? `profile-catalog:${mine ? "self" : "user"}:${shown.handle}` : null,
+    () => loadProfileArtist(mine ? undefined : user?.handle),
+    0,
+  );
+  const artist = catalog?.artist;
   const name = user?.name ?? (me?.name || ownName || "You");
   const avatar = mine && ownAvatar ? media(ownAvatar) : (shown?.avatar ?? undefined);
   const plays = useLibrary((s) => s.plays);
@@ -147,6 +156,12 @@ export function Profile({ user }: { user?: GlintUser }) {
                 </button>
               )}
               <button
+                onClick={() => go({ page: "artist-studio" })}
+                className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-3.5 text-sm font-semibold transition hover:bg-white/[0.14]"
+              >
+                <Disc3 className="size-4" /> Artist Studio
+              </button>
+              <button
                 onClick={() => go({ page: "settings" })}
                 className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-3.5 text-sm font-semibold transition hover:bg-white/[0.14]"
               >
@@ -155,6 +170,28 @@ export function Profile({ user }: { user?: GlintUser }) {
             </div>
           )}
         </header>
+
+        {artist && (
+          <section aria-label="Artist" className="mb-5 min-w-0 space-y-4 rounded-2xl bg-white/[0.04] p-5 ring-1 ring-inset ring-white/[0.05]">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Cover src={artistMedia(artist.avatar)} seed={artist.name} className="size-14 shrink-0" rounded="rounded-xl" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-accent">Artist</p>
+                  <h2 className="truncate text-lg font-bold">{artist.name}</h2>
+                  <p className="truncate text-sm text-muted">@{artist.handle}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => go({ page: "artist", id: artist.handle })}
+                className="focus-ring inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-white/[0.08] px-4 text-sm font-semibold hover:bg-white/[0.14]"
+              >
+                View artist page <ArrowUpRight className="size-4" />
+              </button>
+            </div>
+            {catalog.releases.length > 0 && <ReleaseShelf artist={artist} releases={catalog.releases} />}
+          </section>
+        )}
 
         {!mine ? (
           <p className="rounded-2xl bg-white/[0.04] p-5 text-[15px] text-white/70 ring-1 ring-inset ring-white/[0.05]">{user?.bio || "No bio yet."}</p>
@@ -248,8 +285,8 @@ export function Profile({ user }: { user?: GlintUser }) {
                   <div className="flex flex-wrap gap-2">
                     {stats.artists.map((a, i) => (
                       <button
-                        key={a.name}
-                        onClick={() => a.id && go({ page: "item", id: a.id })}
+                        key={a.id ? `${a.kind}:${a.id}` : a.name}
+                        onClick={() => a.id && go({ page: a.kind === "glint" ? "artist" : "item", id: a.id })}
                         className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-3 pr-1 ring-1 ring-inset ring-white/[0.06] transition hover:bg-white/[0.1]"
                       >
                         <span className="text-sm font-bold text-white/50">{i + 1}</span>

@@ -8,6 +8,7 @@
     "dev": "tauri dev",
     "dev:ui": "vite",
     "dev:web": "vite",
+    "catalog": "node scripts/artist-catalog.mjs",
     "build:worker": "vite build --config vite.worker.config.ts",
     "build:ui": "tsc -b && npm run build:worker && vite build",
     "build": "tauri build",

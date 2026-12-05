@@ -1,4 +1,5 @@
 import { report, useAccount } from "./account";
+import { reportArtistListen } from "./artistCatalog";
 import { useLibrary } from "./library";
 import { usePlayer, usePlayhead } from "./player";
 import { monthStats, recentPlays, trackIndex } from "./profileStats";
@@ -10,6 +11,7 @@ const https = (u: string | null | undefined) => (u && u.startsWith("https://") ?
 let heard = { id: "", secs: 0, last: 0, sent: false };
 
 function sendPlay(t: Track, secs: number) {
+  if (t.kind === "glint" && useAccount.getState().token) void reportArtistListen(t.id, secs).catch(() => {});
   void report("/me/plays", "POST", { id: t.id, title: t.title, artist: t.artist, cover: https(t.cover), seconds: Math.round(secs) });
 }
 
@@ -82,7 +84,9 @@ export function initSync() {
       profileSoon(),
   );
   useAccount.subscribe((s, prev) => {
-    if (!s.token || s.token === prev.token) return;
+    if (s.token === prev.token) return;
+    heard = { id: "", secs: 0, last: 0, sent: false };
+    if (!s.token) return;
     sendProfile();
     sendNow();
   });

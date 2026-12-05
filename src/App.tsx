@@ -7,6 +7,8 @@ import { Sidebar } from "./components/Sidebar";
 import { NowPanel } from "./components/NowPanel";
 import { AccountDialog } from "./components/AccountDialog";
 import { AdminPage } from "./pages/Admin";
+import { ArtistPage, ArtistReleasePage } from "./pages/Artist";
+import { ArtistStudio } from "./pages/ArtistStudio";
 import { Toasts } from "./components/ImportToast";
 import { TrackToasts } from "./components/TrackToasts";
 import { YoutubeSignIn } from "./components/YoutubeSignIn";
@@ -72,6 +74,12 @@ function Page({ route }: { route: Route }) {
       return <Profile />;
     case "admin":
       return <AdminPage />;
+    case "artist-studio":
+      return <ArtistStudio />;
+    case "artist":
+      return <ArtistPage handle={route.id} />;
+    case "artist-release":
+      return <ArtistReleasePage id={route.id} />;
     default:
       return <Home />;
   }

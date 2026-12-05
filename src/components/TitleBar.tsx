@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   ChevronLeft,
   Copy,
+  Disc3,
   LogIn,
   LogOut,
   Plus,
@@ -134,7 +135,7 @@ export function TitleBar() {
         >
           <Settings2 className="size-[18px]" />
         </button>
-        <ProfileButton active={route.page === "profile" || route.page === "admin"} onClick={(e) => openMenu(e, profileMenu(go))} />
+        <ProfileButton active={route.page === "profile" || route.page === "admin" || route.page === "artist-studio"} onClick={(e) => openMenu(e, profileMenu(go))} />
         <WindowControls className="ml-2" />
       </div>
     </header>
@@ -216,6 +217,7 @@ function profileMenu(go: (r: { page: Page }) => void): MenuItem[] {
   const me = useAccount.getState().me;
   return [
     { label: me ? `@${me.handle}` : "Profile", icon: <User />, run: () => go({ page: "profile" }) },
+    { label: "Artist Studio", icon: <Disc3 />, run: () => go({ page: "artist-studio" }) },
     ...(me?.admin ? [{ label: "Admin", icon: <ShieldCheck />, run: () => go({ page: "admin" }) }] : []),
     { label: "Settings", icon: <Settings2 />, run: () => go({ page: "settings" }) },
     { divider: true },

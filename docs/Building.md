@@ -20,6 +20,14 @@ npm run dev
 
 `npm run dev:web` runs only the UI in a browser. Streaming and everything else that needs the Rust core is unavailable there, which is handy for working on layout.
 
+## Artist catalog
+
+Run `npm run catalog` with Node.js 24 and set `GLINT_ARTIST_DATA` to a persistent directory for the SQLite database and media. The service listens on loopback port 5336 by default. Override the port with `GLINT_ARTIST_PORT`.
+
+Glint expects the host to forward `/artist-catalog/*` to the catalog service and preserve the request path, authorization, and range headers. The service checks bearer tokens against `/me` at `GLINT_ACCOUNT_API` (defaults to `https://useglint.lol`). That response must include an immutable `id` and an `admin` boolean. For artist sections on public account profiles, `/users/:handle` must resolve to the same account `id`. Set `GLINT_ARTIST_ORIGINS` to comma-separated client origins when serving clients from additional origins.
+
+For local development, set `VITE_GLINT_ACCOUNT_API` and `VITE_GLINT_ARTIST_API` before starting Vite. This uses a separate account store for the preview. Set `GLINT_ACCOUNT_API` on the catalog service to the same test account origin.
+
 ## Build the installer
 
 ```bash

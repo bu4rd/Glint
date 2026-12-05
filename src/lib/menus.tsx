@@ -72,6 +72,10 @@ export function trackMenu(t: Track, ctx: { playlistId?: string } = {}): MenuItem
   if (streamed(t) && artists.length > 1)
     items.push({ label: "Go to artist", icon: <User />, sub: artists.map((a) => ({ label: a.name, run: () => go({ page: "item", id: a.id! }) })) });
   if (streamed(t) && t.albumId) items.push({ label: "Go to album", icon: <Disc3 />, run: () => go({ page: "item", id: t.albumId! }) });
+  if (t.kind === "glint") {
+    if (t.artistId) items.push({ label: "Go to artist", icon: <User />, run: () => go({ page: "artist", id: t.artistId! }) });
+    if (t.albumId) items.push({ label: "Go to release", icon: <Disc3 />, run: () => go({ page: "artist-release", id: t.albumId! }) });
+  }
   if (streamed(t))
     items.push(
       { divider: true },

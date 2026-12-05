@@ -21,7 +21,15 @@ const Snow = memo(function Snow() {
         <span
           key={i}
           className="snowflake"
-          style={{ left: `${f.left}%`, width: f.size, height: f.size, opacity: f.opacity, animationDuration: `${f.duration}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: `${f.drift}px` }}
+          style={{
+            left: `${f.left}%`,
+            width: f.size,
+            height: f.size,
+            opacity: f.opacity,
+            animationDuration: `${f.duration}s`,
+            animationDelay: `${f.delay}s`,
+            ["--drift" as string]: `${f.drift}px`,
+          }}
         />
       ))}
     </div>
@@ -60,12 +68,12 @@ export function ThemeLayer() {
   const id = useSettings((s) => s.theme);
   const custom = useSettings((s) => s.custom);
   const theme = useMemo(() => themeOf(id), [id, custom]);
-  const snow = useSettings((s) => s.snow);
+  const snow = useSettings((s) => s.snowfall) ?? !!theme.snow;
   return (
     <>
       {theme.cover && <CoverTint />}
       {theme.glow && !theme.cover && <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: theme.glow }} />}
-      {theme.snow && snow && <Snow />}
+      {snow && <Snow />}
     </>
   );
 }

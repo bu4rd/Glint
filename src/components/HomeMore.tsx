@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { findArtist, POPULAR_ARTISTS } from "../lib/artists";
+import { coverOf, madeForYou, tracksOfMix } from "../lib/madeForYou";
 import { Heading, MediaCard, Shelf, TrackTile } from "./Shelf";
 import { useLibrary, useTrackIndex } from "../lib/library";
 import { playTracks, usePlayer } from "../lib/player";
@@ -13,6 +15,40 @@ import type { Track } from "../lib/types";
 const CHART = "PL4fGSI1pDJn6puJdseH2Rt9sMvt9E2M4i";
 
 const artistKey = (t: Track) => (t.artistId ?? t.artist).toLowerCase();
+
+function PopularArtist({ name }: { name: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [ref, setRef] = useState<Ref | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const seen = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        seen.disconnect();
+        void findArtist(name).then(setRef);
+      },
+      { rootMargin: "0px 600px" },
+    );
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [name]);
+  return (
+    <div ref={box} className="shrink-0">
+      <MediaCard
+        cover={ref?.cover ?? null}
+        seed={name}
+        title={name}
+        sub="Artist"
+        round
+        onOpen={() => ref && go({ page: "item", id: ref.id, ref })}
+        onPlay={ref ? () => playRef(ref) : undefined}
+        onHover={() => ref && warmRef(ref)}
+        menu={ref ? () => refMenu(ref) : undefined}
+      />
+    </div>
+  );
+}
 
 function blend(lists: Track[][], skip: Set<string>, n: number, perArtist = 2): Track[] {
   const out: Track[] = [];
@@ -31,7 +67,6 @@ function blend(lists: Track[][], skip: Set<string>, n: number, perArtist = 2): T
 }
 
 export function HomeMore() {
-
   const history = useFrozenWhileHidden(useLibrary((s) => s.history));
   const recent = useFrozenWhileHidden(useLibrary((s) => s.recent));
   const counts = useFrozenWhileHidden(useLibrary((s) => s.counts));
@@ -58,9 +93,18 @@ export function HomeMore() {
     Promise.all(seeds.map((s) => sources.radio(s.id).catch(() => [] as Track[]))),
   );
 
+  const mixes = useMemo(() => (online ? madeForYou() : []), [online, counts]);
+
   const queries = searches.slice(0, 3);
   const searched = useQuery(online && queries.length ? `home:searches:${queries.join("|")}` : null, () =>
-    Promise.all(queries.map((q) => sources.search(q).then((r) => r.tracks.map(toTrack)).catch(() => [] as Track[]))),
+    Promise.all(
+      queries.map((q) =>
+        sources
+          .search(q)
+          .then((r) => r.tracks.map(toTrack))
+          .catch(() => [] as Track[]),
+      ),
+    ),
   );
 
   const topArtists = useMemo(() => {
@@ -99,7 +143,18 @@ export function HomeMore() {
 
   const songCards = (list: Track[]) =>
     list.map((t, i) => (
-      <MediaCard key={t.id} cover={t.cover} seed={t.album || t.title} title={t.title} sub={t.artist} explicit={t.explicit} active={curId === t.id} onOpen={() => playTracks(list, i)} onPlay={() => playTracks(list, i)} onHover={() => sources.warm(t.id)} />
+      <MediaCard
+        key={t.id}
+        cover={t.cover}
+        seed={t.album || t.title}
+        title={t.title}
+        sub={t.artist}
+        explicit={t.explicit}
+        active={curId === t.id}
+        onOpen={() => playTracks(list, i)}
+        onPlay={() => playTracks(list, i)}
+        onHover={() => sources.warm(t.id)}
+      />
     ));
 
   return (
@@ -115,49 +170,135 @@ export function HomeMore() {
         </section>
       )}
 
+      {mixes.length > 0 && (
+        <Shelf title="Made for" accent="you">
+          {mixes.map((m) => (
+            <MediaCard
+              key={m.id}
+              cover={coverOf(m)}
+              seed={m.title}
+              title={m.title}
+              sub={m.sub}
+              onOpen={() => go({ page: "mix", id: m.id })}
+              onHover={() => void tracksOfMix(m)}
+              onPlay={async () => {
+                const tracks = await tracksOfMix(m);
+                if (tracks.length) playTracks(tracks, 0);
+              }}
+            />
+          ))}
+        </Shelf>
+      )}
+
       {topAlbums.length > 0 && (
         <Shelf title="Top" accent="Albums">
           {topAlbums.map((r) => (
-            <MediaCard key={r.id} cover={r.cover} seed={r.title} title={r.title} sub={r.sub} onOpen={() => openRef(r)} onPlay={() => playRef(r)} onHover={() => warmRef(r)} menu={() => refMenu(r)} />
+            <MediaCard
+              key={r.id}
+              cover={r.cover}
+              seed={r.title}
+              title={r.title}
+              sub={r.sub}
+              onOpen={() => openRef(r)}
+              onPlay={() => playRef(r)}
+              onHover={() => warmRef(r)}
+              menu={() => refMenu(r)}
+            />
           ))}
         </Shelf>
       )}
 
       {rows.because.length > 0 && seeds[0] && (
-          <Shelf title="Because you played" accent={seeds[0].title}>{songCards(rows.because)}</Shelf>
+        <Shelf title="Because you played" accent={seeds[0].title}>
+          {songCards(rows.because)}
+        </Shelf>
       )}
 
       {rows.fromSearch.length > 0 && (
-          <Shelf title="From your" accent="searches">{songCards(rows.fromSearch)}</Shelf>
+        <Shelf title="From your" accent="searches">
+          {songCards(rows.fromSearch)}
+        </Shelf>
       )}
 
       {rows.byTop.length > 0 && top && (
-          <Shelf title="More by" accent={top.name}>{songCards(rows.byTop)}</Shelf>
+        <Shelf title="More by" accent={top.name}>
+          {songCards(rows.byTop)}
+        </Shelf>
+      )}
+
+      {online && (
+        <Shelf title="Popular" accent="artists">
+          {POPULAR_ARTISTS.map((name) => (
+            <PopularArtist key={name} name={name} />
+          ))}
+        </Shelf>
       )}
 
       {recent.length > 0 && (
-          <Shelf title="Jump back" accent="in">
-            {recent.slice(0, 14).map((r) => (
-              <MediaCard key={r.id} cover={r.cover} seed={r.title} title={r.title} sub={r.sub} round={r.type === "artist"} onOpen={() => openRef(r)} onPlay={() => void playRef(r)} onHover={() => warmRef(r)} menu={() => refMenu(r)} />
-            ))}
-          </Shelf>
+        <Shelf title="Jump back" accent="in">
+          {recent.slice(0, 14).map((r) => (
+            <MediaCard
+              key={r.id}
+              cover={r.cover}
+              seed={r.title}
+              title={r.title}
+              sub={r.sub}
+              round={r.type === "artist"}
+              onOpen={() => openRef(r)}
+              onPlay={() => void playRef(r)}
+              onHover={() => warmRef(r)}
+              menu={() => refMenu(r)}
+            />
+          ))}
+        </Shelf>
       )}
 
       {topArtists.length > 2 && (
-          <Shelf title="Your top" accent="artists">
-            {topArtists.map((a) => {
-              const ref = { id: a.id, source: a.source, type: "artist" as const, title: a.name, sub: "Artist", cover: a.cover };
-              return <MediaCard key={a.id} cover={a.cover} seed={a.name} title={a.name} sub={`${a.plays} plays`} round onOpen={() => go({ page: "item", id: a.id, ref })} onPlay={() => playRef(ref)} onHover={() => warmRef(ref)} menu={() => refMenu(ref)} />;
-            })}
-          </Shelf>
+        <Shelf title="Your top" accent="artists">
+          {topArtists.map((a) => {
+            const ref = { id: a.id, source: a.source, type: "artist" as const, title: a.name, sub: "Artist", cover: a.cover };
+            return (
+              <MediaCard
+                key={a.id}
+                cover={a.cover}
+                seed={a.name}
+                title={a.name}
+                sub={`${a.plays} plays`}
+                round
+                onOpen={() => go({ page: "item", id: a.id, ref })}
+                onPlay={() => playRef(ref)}
+                onHover={() => warmRef(ref)}
+                menu={() => refMenu(ref)}
+              />
+            );
+          })}
+        </Shelf>
       )}
 
       {played.length > 1 && (
-          <Shelf title="Recently" accent="played" action={<button onClick={() => go({ page: "recent" })} className="text-sm font-semibold text-white/60 hover:text-white">Show all</button>}>
-            {played.slice(0, 16).map((t, i) => (
-              <MediaCard key={t.id} cover={t.cover} seed={t.album || t.title} title={t.title} sub={t.artist} explicit={t.explicit} active={curId === t.id} onOpen={() => playTracks(played.slice(0, 50), i)} onPlay={() => playTracks(played.slice(0, 50), i)} />
-            ))}
-          </Shelf>
+        <Shelf
+          title="Recently"
+          accent="played"
+          action={
+            <button onClick={() => go({ page: "recent" })} className="text-sm font-semibold text-white/60 hover:text-white">
+              Show all
+            </button>
+          }
+        >
+          {played.slice(0, 16).map((t, i) => (
+            <MediaCard
+              key={t.id}
+              cover={t.cover}
+              seed={t.album || t.title}
+              title={t.title}
+              sub={t.artist}
+              explicit={t.explicit}
+              active={curId === t.id}
+              onOpen={() => playTracks(played.slice(0, 50), i)}
+              onPlay={() => playTracks(played.slice(0, 50), i)}
+            />
+          ))}
+        </Shelf>
       )}
     </div>
   );

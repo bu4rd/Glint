@@ -11,12 +11,35 @@ pub const APP_ID: &str = "1577395161439281162";
 
 const LINK_PAGE: &str = "https://resonant-fox-0a45fb.netlify.app";
 
+const GET_GLINT: &str = "https://github.com/bytezlol/Glint/releases/latest";
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Look {
+    pub status: String,
+    pub timeline: bool,
+    pub artwork: bool,
+    pub badge: bool,
+    pub paused: bool,
+    pub play_button: bool,
+    pub get_button: bool,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Self { status: "title".into(), timeline: true, artwork: true, badge: true, paused: false, play_button: true, get_button: false }
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Song {
     pub id: Option<String>,
     pub title: String,
     pub artist: String,
+    pub album: Option<String>,
     pub cover: Option<String>,
+    #[serde(default)]
+    pub look: Look,
 
     pub duration: f64,
     pub position: f64,
@@ -86,19 +109,38 @@ fn link_ok(id: &Option<String>) -> Option<&str> {
     id.as_deref().filter(|id| crate::playback::is_playable_id(id))
 }
 
+fn shown(song: &Song) -> bool {
+    song.playing || song.look.paused
+}
+
 fn activity(song: &Song) -> Value {
     let now = chrono::Utc::now().timestamp_millis() as f64;
+    let look = &song.look;
+    let display = match look.status.as_str() {
+        "artist" => 1,
+        "app" => 0,
+        _ => 2,
+    };
+    let cover = https(&song.cover).filter(|_| look.artwork);
     let mut a = json!({
         "type": 2,
-        "status_display_type": 1,
+        "status_display_type": display,
         "details": clip(&song.title),
-        "state": clip(&song.artist),
-        "assets": { "large_image": https(&song.cover).unwrap_or_else(|| "glint".into()) },
+        "state": clip(&if song.playing { song.artist.clone() } else { format!("Paused · {}", song.artist) }),
+        "assets": { "large_image": cover.clone().unwrap_or_else(|| "glint".into()) },
     });
-    if song.duration > 0.0 {
+    if let Some(album) = song.album.as_deref().filter(|a| !a.trim().is_empty()) {
+        a["assets"]["large_text"] = json!(clip(album));
+    }
+    if look.badge && cover.is_some() {
+        a["assets"]["small_image"] = json!("glint");
+        a["assets"]["small_text"] = json!("Glint");
+    }
+    if look.timeline && song.playing && song.duration > 0.0 {
         a["timestamps"] = json!({ "start": (now - song.position * 1000.0) as i64, "end": (now + (song.duration - song.position) * 1000.0) as i64 });
     }
-    if let Some(id) = link_ok(&song.id) {
+    let mut buttons = Vec::new();
+    if let Some(id) = link_ok(&song.id).filter(|_| look.play_button) {
         let mut q = url::form_urlencoded::Serializer::new(String::new());
         q.append_pair("id", id)
             .append_pair("ti", &song.title.chars().take(80).collect::<String>())
@@ -108,8 +150,14 @@ fn activity(song: &Song) -> Value {
             https(&song.cover).map(|c| format!("{LINK_PAGE}/?{base}&co={}", url::form_urlencoded::byte_serialize(c.as_bytes()).collect::<String>()));
         let url = with_cover.filter(|u| u.len() <= 512).unwrap_or_else(|| format!("{LINK_PAGE}/?{base}"));
         if url.len() <= 512 {
-            a["buttons"] = json!([{ "label": "Play on Glint", "url": url }]);
+            buttons.push(json!({ "label": "Play on Glint", "url": url }));
         }
+    }
+    if look.get_button {
+        buttons.push(json!({ "label": "Get Glint", "url": GET_GLINT }));
+    }
+    if !buttons.is_empty() {
+        a["buttons"] = json!(buttons);
     }
     a
 }
@@ -240,8 +288,8 @@ pub fn start(app: AppHandle) {
                     msg = rx.recv() => {
                         match msg {
                             Some(Msg::Song(s)) => {
-                                let was_shown = song.as_ref().is_some_and(|s| s.playing);
-                                let hides = !s.as_ref().is_some_and(|s| s.playing);
+                                let was_shown = song.as_ref().is_some_and(shown);
+                                let hides = !s.as_ref().is_some_and(shown);
                                 song = s;
 
                                 if was_shown && hides { last_push = tokio::time::Instant::now() - Duration::from_secs(10); }
@@ -257,7 +305,7 @@ pub fn start(app: AppHandle) {
                     _ = tokio::time::sleep(wait), if pending && ready => {
                         pending = false;
                         last_push = tokio::time::Instant::now();
-                        let act = song.as_ref().filter(|s| s.playing && enabled).map(activity);
+                        let act = song.as_ref().filter(|s| shown(s) && enabled).map(activity);
                         let payload = json!({ "cmd": "SET_ACTIVITY", "args": { "pid": std::process::id(), "activity": act }, "nonce": uuid::Uuid::new_v4().to_string() });
                         if writer.write_all(&frame(1, &payload)).await.is_err() { break; }
                         if !enabled { break; }

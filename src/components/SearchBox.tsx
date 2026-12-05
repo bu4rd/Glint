@@ -2,11 +2,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Loader2, Mic2, Play, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
-import { MOD, modKey } from "../platform/os";
+import { modKey } from "../platform/os";
 import { Cover } from "./Cover";
 import { Explicit } from "./Shelf";
 import { useSettings } from "../lib/settings";
-import { sources, sourcesAvailable, toTrack, useQuery } from "../lib/sources";
+import { sources, sourcesAvailable, toTrack, useQuery, useSlowLoading, warmSearch } from "../lib/sources";
 import { openRef, refOf } from "../lib/collections";
 import { playSong } from "../lib/player";
 import { rememberPick, useRememberSearch } from "../lib/searches";
@@ -94,6 +94,7 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
   useRememberSearch(query);
   const res = useQuery(query.length > 1 && sourcesAvailable() ? `search:${source}:${query}` : null, () => sources.search(query, source));
   const r = res.data;
+  const slow = useSlowLoading(res.loading);
 
   type Row = { key: string; run(): void };
   const rows: Row[] = useMemo(() => {
@@ -133,16 +134,16 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
   const lyricIds = new Set((r?.lyrics ?? []).map((m) => m.track.id));
 
   return (
-    <div ref={box} className={clsx("no-drag relative", hero ? "w-full max-w-xl" : "w-72")}>
+    <div ref={box} className={clsx("no-drag relative", hero ? "w-full max-w-xl" : "w-52")}>
       <label
         className={clsx(
           "flex items-center gap-3 ring-1 ring-inset transition",
           hero
             ? "h-12 rounded-2xl bg-black/45 px-4 ring-white/15 focus-within:bg-black/60 focus-within:ring-white/35"
-            : "h-9 rounded-xl bg-white/[0.06] px-3 ring-white/10 focus-within:bg-white/[0.09] focus-within:ring-white/25",
+            : "h-8 rounded-lg bg-white/[0.06] px-2.5 ring-white/10 focus-within:bg-white/[0.09] focus-within:ring-white/25",
         )}
       >
-        {res.loading && show ? (
+        {slow && show ? (
           <Loader2 className={clsx("shrink-0 animate-spin text-white/50", hero ? "size-5" : "size-4")} />
         ) : (
           <Search className={clsx("shrink-0 text-white/50", hero ? "size-5" : "size-4")} />
@@ -151,7 +152,7 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
           ref={field}
           autoFocus={autoFocus}
           value={input}
-          onFocus={() => setOpen(true)}
+          onFocus={() => (setOpen(true), warmSearch())}
           onChange={(e) => {
             if (isImportLink(e.target.value)) {
               openImport(e.target.value);
@@ -168,15 +169,13 @@ export function SearchBox({ variant = "bar", autoFocus }: { variant?: "hero" | "
             else if (e.key === "ArrowDown") (e.preventDefault(), setSel((s) => Math.min(s + 1, rows.length - 1)));
             else if (e.key === "ArrowUp") (e.preventDefault(), setSel((s) => Math.max(s - 1, 0)));
           }}
-          placeholder={hero ? "Search songs, artists, or type a line of lyrics you heard" : "Search or type lyrics…"}
+          placeholder={hero ? "Search songs, artists, or type a line of lyrics you heard" : "Search..."}
           className={clsx("w-full bg-transparent outline-none placeholder:text-white/40", hero ? "text-[15px]" : "text-sm")}
         />
-        {input ? (
+        {input && (
           <button onClick={() => (setInput(""), field.current?.focus())} aria-label="Clear" className="text-white/40 hover:text-white">
             <X className="size-4" />
           </button>
-        ) : (
-          !hero && <kbd className="rounded bg-white/[0.08] px-1.5 text-[10px] font-semibold text-white/40">{MOD} K</kbd>
         )}
       </label>
 

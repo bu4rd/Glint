@@ -26,7 +26,7 @@ import clsx from "clsx";
 import { ALT, MOD } from "../platform/os";
 import { GlintMark } from "../components/Logo";
 import { openYoutubeSignIn, useYoutube } from "../components/YoutubeSignIn";
-import { useSettings } from "../lib/settings";
+import { DISCORD_LOOK, useSettings, type DiscordLook } from "../lib/settings";
 import { DEFAULT_CUSTOM, FONTS, THEMES, themeOf, type CustomTheme } from "../lib/themes";
 import { ColorPicker } from "../components/ColorPicker";
 import { useLibrary } from "../lib/library";
@@ -278,7 +278,7 @@ function ProfileSection() {
       <div className="mb-7 flex items-center gap-5">
         <button
           onClick={async () => {
-            const url = await pickImage(400);
+            const url = await pickImage(400, true);
             if (url) set({ profileAvatar: url });
           }}
           className="group relative size-20 shrink-0 overflow-hidden rounded-2xl bg-white/10"
@@ -322,7 +322,7 @@ function ProfileSection() {
 
 function AppearanceSection() {
   const theme = useSettings((s) => s.theme);
-  const snow = useSettings((s) => s.snow);
+  const snow = useSettings((s) => s.snowfall) ?? !!themeOf(theme).snow;
   const sidebar = useSettings((s) => s.sidebar);
   const set = useSettings((s) => s.set);
   return (
@@ -365,13 +365,11 @@ function AppearanceSection() {
           <Toggle on={sidebar} onChange={(v) => set({ sidebar: v })} />
         </Row>
       </Card>
-      {themeOf(theme).snow && (
-        <Card>
-          <Row title="Snowfall" hint="Gentle snow drifting over Glint.">
-            <Toggle on={snow} onChange={(v) => set({ snow: v })} />
-          </Row>
-        </Card>
-      )}
+      <Card>
+        <Row title="Snowfall" hint="Gentle snow drifting over Glint, on any appearance.">
+          <Toggle on={snow} onChange={(v) => set({ snowfall: v })} />
+        </Row>
+      </Card>
     </>
   );
 }
@@ -530,8 +528,11 @@ function PlaybackSection() {
           ]}
         />
       </Row>
-      <Row title="Welcome when Glint opens" hint="Say welcome back and start a song picked from what you played recently.">
+      <Row title="Intro when Glint opens" hint="Play the Glint intro and start a song picked from what you played recently.">
         <Toggle on={s.welcome} onChange={(v) => s.set({ welcome: v })} />
+      </Row>
+      <Row title="Music taste" hint="Your genres, artists and favorite versions shape autoplay and the DJ.">
+        <Small onClick={() => s.set({ tasteAsked: false })}>Redo setup</Small>
       </Row>
       <Row title="Play when Glint opens" hint="Keep listening to your last song, start something new you may like, or stay quiet.">
         <Segmented
@@ -541,6 +542,16 @@ function PlaybackSection() {
             { value: "last", label: "Last song" },
             { value: "new", label: "Something new" },
             { value: "off", label: "Off" },
+          ]}
+        />
+      </Row>
+      <Row title="DJ voice" hint="The voice the AI DJ talks with before your set starts.">
+        <Segmented
+          value={s.djVoice}
+          onChange={(v) => s.set({ djVoice: v })}
+          options={[
+            { value: "male", label: "Male" },
+            { value: "female", label: "Female" },
           ]}
         />
       </Row>
@@ -651,6 +662,7 @@ function ShortcutsSection() {
 
 function YoutubeSection() {
   const yt = useYoutube((s) => s.status);
+  const { ytAskSignIn, ytQuality, set } = useSettings();
   return (
     <Card>
       <Row
@@ -663,6 +675,19 @@ function YoutubeSection() {
         ) : (
           <Small onClick={openYoutubeSignIn}>Sign in</Small>
         )}
+      </Row>
+      <Row title="Ask to sign in" hint="Offer to sign in when a song needs your account instead of skipping it.">
+        <Toggle on={ytAskSignIn} onChange={(v) => set({ ytAskSignIn: v })} />
+      </Row>
+      <Row title="Audio quality" hint="Data saver streams lighter audio and starts songs faster on slow connections.">
+        <Segmented
+          value={ytQuality}
+          options={[
+            { value: "high", label: "High" },
+            { value: "saver", label: "Data saver" },
+          ]}
+          onChange={(v) => set({ ytQuality: v })}
+        />
       </Row>
     </Card>
   );
@@ -699,12 +724,38 @@ function DiscordRow() {
   );
 }
 
+const DISCORD_TOGGLES: { key: Exclude<keyof DiscordLook, "status">; title: string; hint: string }[] = [
+  { key: "timeline", title: "Playback timeline", hint: "Show how far into the song you are." },
+  { key: "artwork", title: "Track artwork", hint: "Use the song's cover instead of the Glint logo." },
+  { key: "badge", title: "Glint badge", hint: "A small Glint logo on the corner of the cover." },
+  { key: "paused", title: "Show when paused", hint: "Keep your status while paused instead of clearing it." },
+  { key: "playButton", title: "Play on Glint button", hint: "Friends get a button that opens the song in their Glint." },
+  { key: "getButton", title: "Get Glint button", hint: "Friends get a button to download Glint." },
+];
+
 function DiscordSection() {
+  const { discord, set } = useSettings();
+  const look = { ...DISCORD_LOOK, ...discord };
+  const change = (patch: Partial<DiscordLook>) => set({ discord: { ...look, ...patch } });
   return (
     <Card>
       <DiscordRow />
-      <Row title="Hidden while paused" hint="Your status clears the moment you pause, and comes back when you play." />
-      <Row title="Play on Glint" hint="Friends get a button that opens the song in their Glint." />
+      <Row title="Status line" hint="What your Discord status shows next to your name.">
+        <Segmented
+          value={look.status}
+          options={[
+            { value: "title", label: "Song" },
+            { value: "artist", label: "Artist" },
+            { value: "app", label: "Glint" },
+          ]}
+          onChange={(v) => change({ status: v })}
+        />
+      </Row>
+      {DISCORD_TOGGLES.map(({ key, title, hint }) => (
+        <Row key={key} title={title} hint={hint}>
+          <Toggle on={look[key]} onChange={(v) => change({ [key]: v })} />
+        </Row>
+      ))}
     </Card>
   );
 }

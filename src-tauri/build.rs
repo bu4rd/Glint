@@ -11,6 +11,8 @@ const COMMANDS: &[&str] = &[
     "discord_set_enabled",
     "discord_set_song",
     "discord_status",
+    "dj_plan",
+    "dj_voice",
     "export_save_png",
     "fetch_data_url",
     "gate_check",
@@ -47,6 +49,7 @@ const COMMANDS: &[&str] = &[
     "youtube_cancel",
     "youtube_sign_in",
     "youtube_sign_out",
+    "youtube_quality",
     "youtube_status",
     "yt_interpreter",
 ];

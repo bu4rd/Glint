@@ -283,6 +283,11 @@ pub async fn export_save_png(app: AppHandle, request: tauri::ipc::Request<'_>) -
 }
 
 #[tauri::command]
+pub fn youtube_quality(saver: bool) {
+    playback::set_saver(saver);
+}
+
+#[tauri::command]
 pub fn discord_set_song(song: Option<discord::Song>) {
     discord::set_song(song);
 }

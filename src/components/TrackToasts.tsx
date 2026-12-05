@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { Cover } from "./Cover";
 import { useLibrary, usePlaylistNote, type PlaylistNote } from "../lib/library";
+import { useLimitNote } from "../lib/limits";
 import type { Track } from "../lib/types";
 
 interface LikeNote {
@@ -61,6 +62,7 @@ function Splash() {
 export function TrackToasts() {
   const liked = useNote((s) => s.note);
   const playlist = usePlaylistNote((s) => s.note);
+  const limit = useLimitNote((s) => s.note);
   const toggleLike = useLibrary((s) => s.toggleLike);
   useEffect(() => () => clearTimeout(timer), []);
 
@@ -70,6 +72,21 @@ export function TrackToasts() {
         <TrackToast note={playlist} />
       </div>
       <TrackToast note={liked} undo={toggleLike} />
+      <AnimatePresence>
+        {limit && (
+          <motion.p
+            key={limit.key}
+            role="status"
+            initial={{ opacity: 0, y: 16, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.15 } }}
+            transition={{ type: "spring", bounce: 0.3, duration: 0.45 }}
+            className="max-w-md rounded-2xl border border-white/10 bg-[#161618]/90 px-4 py-2.5 text-sm font-semibold shadow-2xl shadow-black/60 backdrop-blur-xl"
+          >
+            {limit.text}
+          </motion.p>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -88,7 +105,10 @@ function TrackToast({ note, undo }: { note: LikeNote | PlaylistNote | null; undo
           transition={{ type: "spring", bounce: 0.3, duration: 0.45 }}
           onMouseEnter={undo ? () => clearTimeout(timer) : undefined}
           onMouseLeave={undo ? () => hide(2000) : undefined}
-          className={clsx("flex max-w-md items-center gap-3 rounded-2xl border border-white/10 bg-[#161618]/90 py-2 pl-2 pr-4 shadow-2xl shadow-black/60 backdrop-blur-xl", undo && "pointer-events-auto")}
+          className={clsx(
+            "flex max-w-md items-center gap-3 rounded-2xl border border-white/10 bg-[#161618]/90 py-2 pl-2 pr-4 shadow-2xl shadow-black/60 backdrop-blur-xl",
+            undo && "pointer-events-auto",
+          )}
         >
           <span className="relative grid size-10 shrink-0 place-items-center rounded-lg text-muted">
             <Music2 className="size-4" aria-hidden="true" />
@@ -106,7 +126,11 @@ function TrackToast({ note, undo }: { note: LikeNote | PlaylistNote | null; undo
           <p className="min-w-0 text-sm font-semibold wrap-anywhere">
             {playlist !== null ? `Added ${note.track.title} to your ${playlist} playlist` : added ? "Added to Liked songs." : "Removed from Liked songs."}
           </p>
-          {undo && <button onClick={() => undo(note.track)} className="ml-2 text-sm font-semibold text-white/60 transition hover:text-white">Undo</button>}
+          {undo && (
+            <button onClick={() => undo(note.track)} className="ml-2 text-sm font-semibold text-white/60 transition hover:text-white">
+              Undo
+            </button>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

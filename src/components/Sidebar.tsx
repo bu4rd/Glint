@@ -1,4 +1,4 @@
-import { Clock3, Compass, Heart, HardDrive, Home, Library, ListMusic, Plus, Radio, Search, Settings2 } from "lucide-react";
+import { Bot, Clock3, Compass, Heart, HardDrive, Home, Library, ListMusic, Plus, Radio, Search, Settings2 } from "lucide-react";
 import type { ReactNode } from "react";
 import clsx from "clsx";
 import { Cover } from "./Cover";
@@ -9,6 +9,7 @@ import { media } from "../lib/media";
 const NAV: { page: Page; label: string; icon: ReactNode }[] = [
   { page: "home", label: "Home", icon: <Home /> },
   { page: "search", label: "Search", icon: <Search /> },
+  { page: "dj", label: "DJ", icon: <Bot /> },
   { page: "library", label: "Library", icon: <Library /> },
   { page: "discover", label: "Discover", icon: <Compass /> },
   { page: "radio", label: "Radio", icon: <Radio /> },
@@ -23,13 +24,29 @@ const PINNED: { page: Page; label: string; bg: string; icon: ReactNode }[] = [
 
 const isOn = (route: Route, page: Route["page"], id?: string) => route.page === page && (!id || ("id" in route && route.id === id));
 
-function RailButton({ label, active, onClick, children, className }: { label: string; active: boolean; onClick(): void; children: ReactNode; className?: string }) {
+function RailButton({
+  label,
+  active,
+  onClick,
+  children,
+  className,
+}: {
+  label: string;
+  active: boolean;
+  onClick(): void;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <button
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={clsx("focus-ring relative grid size-11 shrink-0 place-items-center rounded-xl transition [&_svg]:size-5", active ? "bg-white/[0.1] text-white" : "text-white/55 hover:bg-white/[0.05] hover:text-white", className)}
+      className={clsx(
+        "focus-ring relative grid size-10 shrink-0 place-items-center rounded-xl transition [&_svg]:size-5",
+        active ? "bg-white/[0.1] text-white" : "text-white/55 hover:bg-white/[0.05] hover:text-white",
+        className,
+      )}
     >
       {children}
     </button>
@@ -38,7 +55,12 @@ function RailButton({ label, active, onClick, children, className }: { label: st
 
 function Tile({ label, active, onClick, children }: { label: string; active: boolean; onClick(): void; children: ReactNode }) {
   return (
-    <button onClick={onClick} aria-label={label} title={label} className={clsx("focus-ring size-11 shrink-0 overflow-hidden rounded-xl ring-2 transition hover:scale-105", active ? "ring-white" : "ring-transparent")}>
+    <button
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={clsx("focus-ring size-10 shrink-0 overflow-hidden rounded-xl ring-2 transition hover:scale-105", active ? "ring-white" : "ring-transparent")}
+    >
       {children}
     </button>
   );
@@ -54,14 +76,14 @@ export function Sidebar() {
   const byId = useTrackIndex();
 
   return (
-    <aside className="relative z-20 flex w-[68px] shrink-0 flex-col items-center gap-1.5 pb-4 pl-3">
+    <aside className="relative z-20 -mt-2 flex w-[68px] shrink-0 flex-col items-center gap-1 pb-4 pl-3">
       {NAV.map((n) => (
         <RailButton key={n.page} label={n.label} active={isOn(route, n.page)} onClick={() => go({ page: n.page })}>
           {n.icon}
         </RailButton>
       ))}
-      <span className="my-2 h-px w-8 shrink-0 bg-white/10" />
-      <div className="no-scrollbar flex min-h-0 flex-1 flex-col items-center gap-2 overflow-y-auto py-1">
+      <span className="my-1.5 h-px w-7 shrink-0 bg-white/10" />
+      <div className="no-scrollbar flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto py-1">
         {PINNED.map((p) => (
           <Tile key={p.page} label={p.label} active={isOn(route, p.page)} onClick={() => go({ page: p.page })}>
             <span className={clsx("grid size-full place-items-center text-white [&_svg]:size-5", p.bg)}>{p.icon}</span>
@@ -71,16 +93,39 @@ export function Sidebar() {
           const cover = p.cover ?? p.trackIds.map((id) => byId.get(id)?.cover).find(Boolean) ?? null;
           return (
             <Tile key={p.id} label={p.name} active={isOn(route, "playlist", p.id)} onClick={() => go({ page: "playlist", id: p.id })}>
-              {cover ? <Cover src={cover} className="size-full" rounded="" /> : <span className="grid size-full place-items-center bg-white/[0.08] text-white/60 [&_svg]:size-5"><ListMusic /></span>}
+              {cover ? (
+                <Cover src={cover} className="size-full" rounded="" />
+              ) : (
+                <span className="grid size-full place-items-center bg-white/[0.08] text-white/60 [&_svg]:size-5">
+                  <ListMusic />
+                </span>
+              )}
             </Tile>
           );
         })}
-        <RailButton label="New playlist" active={false} onClick={() => go({ page: "playlist", id: createPlaylist(`Playlist ${playlists.length + 1}`) })} className="rounded-full bg-white/[0.06]">
+        <RailButton
+          label="New playlist"
+          active={false}
+          onClick={() => {
+            const id = createPlaylist(`Playlist ${playlists.length + 1}`);
+            if (id) go({ page: "playlist", id });
+          }}
+          className="rounded-full bg-white/[0.06]"
+        >
           <Plus />
         </RailButton>
       </div>
-      <button onClick={() => go({ page: "profile" })} aria-label="Your profile" title="Your profile" className={clsx("mt-2 shrink-0 rounded-xl ring-2 transition", route.page === "profile" ? "ring-white" : "ring-transparent hover:ring-white/30")}>
-        {avatar ? <img src={media(avatar)} alt="" className="size-11 rounded-xl object-cover" /> : <span className="grid size-11 place-items-center rounded-xl bg-white/15 text-sm font-bold">{name.slice(0, 1).toUpperCase()}</span>}
+      <button
+        onClick={() => go({ page: "profile" })}
+        aria-label="Your profile"
+        title="Your profile"
+        className={clsx("mt-2 shrink-0 rounded-xl ring-2 transition", route.page === "profile" ? "ring-white" : "ring-transparent hover:ring-white/30")}
+      >
+        {avatar ? (
+          <img src={media(avatar)} alt="" className="size-11 rounded-xl object-cover" />
+        ) : (
+          <span className="grid size-11 place-items-center rounded-xl bg-white/15 text-sm font-bold">{name.slice(0, 1).toUpperCase()}</span>
+        )}
       </button>
     </aside>
   );

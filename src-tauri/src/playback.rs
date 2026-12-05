@@ -18,6 +18,12 @@ pub enum Resolved {
     Bytes { bytes: Arc<Vec<u8>>, mime: String },
 }
 
+static SAVER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn set_saver(on: bool) {
+    SAVER.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 const PROFILES: [Profile; 2] = [
     Profile {
         name: "ANDROID_VR",
@@ -59,7 +65,8 @@ async fn youtube(video_id: &str) -> Result<Resolved> {
                 .filter(|f| f["mimeType"].as_str().is_some_and(|m| m.starts_with("audio/")) && f["url"].is_string())
                 .collect();
 
-            let pick = [251, 140, 250, 249, 139]
+            let order: &[u64] = if SAVER.load(std::sync::atomic::Ordering::Relaxed) { &[250, 249, 139, 251, 140] } else { &[251, 140, 250, 249, 139] };
+            let pick = order
                 .iter()
                 .find_map(|itag| audio.iter().find(|f| f["itag"] == *itag))
                 .or_else(|| audio.iter().max_by_key(|f| f["bitrate"].as_u64().unwrap_or(0)))

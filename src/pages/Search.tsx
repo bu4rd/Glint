@@ -1,8 +1,8 @@
-import { Disc3, LayoutGrid, ListMusic, Loader2, Mic2, MoreVertical, Music2, Pause, Play, Search as SearchIcon, User, X } from "lucide-react";
+import { Disc3, LayoutGrid, ListMusic, Loader2, Mic2, MoreVertical, Music2, Pause, Play, Search as SearchIcon, User, UsersRound, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { Heading, MediaCard, Shelf, TrackTile } from "../components/Shelf";
-import { useSettings } from "../lib/settings";
+import { go, useSettings } from "../lib/settings";
 import { sources, sourcesAvailable, toTrack, useQuery } from "../lib/sources";
 import { openRef, playRef, refOf, warmRef } from "../lib/collections";
 import { Cover } from "../components/Cover";
@@ -13,9 +13,10 @@ import { openMenu } from "../components/ContextMenu";
 import { trackMenu } from "../lib/menus";
 import { fmtTime } from "../lib/types";
 import { isImportLink, openImport } from "../components/Import";
+import { Badges, Verified } from "../components/Badges";
+import { findUsers } from "../lib/users";
 
 export function Search() {
-
   const source = "all" as const;
   const [input, setInput] = useState(() => sessionStorage.getItem("glint-search") ?? "");
   const [query, setQuery] = useState(input.trim());
@@ -38,7 +39,8 @@ export function Search() {
   const res = useQuery(query && sourcesAvailable() ? `search:${source}:${query}` : null, () => sources.search(query, source));
   const tracks = useMemo(() => (res.data?.tracks ?? []).map(toTrack), [res.data]);
   const r = res.data;
-  const nothing = r && !tracks.length && !r.artists.length && !r.albums.length && !r.playlists.length;
+  const users = useMemo(() => findUsers(query), [query]);
+  const nothing = r && !users.length && !tracks.length && !r.artists.length && !r.albums.length && !r.playlists.length;
   const [tab, setTab] = useState<Tab>("all");
   useEffect(() => setTab("all"), [query]);
   const curId = usePlayer((st) => st.current()?.id);
@@ -53,7 +55,13 @@ export function Search() {
       <div className="mb-8 flex flex-wrap items-center gap-3">
         <label className="flex h-12 w-full max-w-xl items-center gap-3 rounded-xl bg-white/[0.06] px-4 ring-1 ring-inset ring-white/10 focus-within:ring-white/25">
           {res.loading ? <Loader2 className="size-5 animate-spin text-faint" /> : <SearchIcon className="size-5 text-faint" />}
-          <input autoFocus value={input} onChange={(e) => (isImportLink(e.target.value) ? (openImport(e.target.value), setInput("")) : setInput(e.target.value))} placeholder="Songs, artists, a link, or a line of lyrics you heard" className="w-full bg-transparent text-[15px] outline-none placeholder:text-faint" />
+          <input
+            autoFocus
+            value={input}
+            onChange={(e) => (isImportLink(e.target.value) ? (openImport(e.target.value), setInput("")) : setInput(e.target.value))}
+            placeholder="Songs, artists, a link, or a line of lyrics you heard"
+            className="w-full bg-transparent text-[15px] outline-none placeholder:text-faint"
+          />
           {input && (
             <button onClick={() => setInput("")} aria-label="Clear search" className="text-faint hover:text-white">
               <X className="size-4" />
@@ -73,13 +81,50 @@ export function Search() {
       ) : (
         r && (
           <>
-            <Tabs tab={tab} onChange={setTab} counts={{ songs: tracks.length, artists: r.artists.length, albums: r.albums.length, playlists: r.playlists.length }} />
+            <Tabs
+              tab={tab}
+              onChange={setTab}
+              counts={{ users: users.length, songs: tracks.length, artists: r.artists.length, albums: r.albums.length, playlists: r.playlists.length }}
+            />
             {tab === "all" && r.lyrics && r.lyrics.length > 0 && <LyricsHero matches={r.lyrics} query={query} />}
+            {show("users") && users.length > 0 && (
+              <section className="mb-10">
+                <Heading>Users</Heading>
+                <div className="flex flex-wrap gap-3">
+                  {users.map((u) => (
+                    <button
+                      key={u.handle}
+                      onClick={() => go({ page: "user", id: u.handle })}
+                      className="focus-ring flex min-w-72 items-center gap-3 rounded-2xl bg-white/[0.04] p-3 pr-5 text-left ring-1 ring-inset ring-white/[0.06] transition hover:bg-white/[0.08]"
+                    >
+                      <Cover src={u.avatar} seed={u.name} className="size-14 shrink-0" rounded="rounded-full" mark={false} />
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-1.5">
+                          <span className="truncate text-[17px] font-bold">{u.name}</span>
+                          {u.badges.includes("verified") && <Verified className="size-[18px]" />}
+                        </span>
+                        <span className="mt-1 flex items-center gap-2 text-sm text-white/50">
+                          @{u.handle}
+                          <Badges ids={u.badges} size="sm" />
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
             {show("songs") && tracks.length > 0 && (
               <section className="mb-10">
                 <Heading
                   accent="songs"
-                  action={tab === "all" && tracks.length > 8 && <button onClick={() => setMore((m) => !m)} className="text-[13px] font-semibold text-muted hover:text-white">{more ? "Show less" : "Show all"}</button>}
+                  action={
+                    tab === "all" &&
+                    tracks.length > 8 && (
+                      <button onClick={() => setMore((m) => !m)} className="text-[13px] font-semibold text-muted hover:text-white">
+                        {more ? "Show less" : "Show all"}
+                      </button>
+                    )
+                  }
                 >
                   Top
                 </Heading>
@@ -93,21 +138,49 @@ export function Search() {
             {show("artists") && r.artists.length > 0 && (
               <Shelf title="Artists">
                 {r.artists.map((a) => (
-                  <MediaCard key={a.id} cover={a.cover} seed={a.title} title={a.title} sub="Artist" round onOpen={() => openRef(refOf(a))} onHover={() => warmRef(a)} onPlay={() => playRef(refOf(a))} />
+                  <MediaCard
+                    key={a.id}
+                    cover={a.cover}
+                    seed={a.title}
+                    title={a.title}
+                    sub="Artist"
+                    round
+                    onOpen={() => openRef(refOf(a))}
+                    onHover={() => warmRef(a)}
+                    onPlay={() => playRef(refOf(a))}
+                  />
                 ))}
               </Shelf>
             )}
             {show("albums") && r.albums.length > 0 && (
               <Shelf title="Albums">
                 {r.albums.map((a) => (
-                  <MediaCard key={a.id} cover={a.cover} seed={a.title} title={a.title} sub={a.sub} onOpen={() => openRef(refOf(a))} onHover={() => warmRef(a)} onPlay={() => playRef(refOf(a))} />
+                  <MediaCard
+                    key={a.id}
+                    cover={a.cover}
+                    seed={a.title}
+                    title={a.title}
+                    sub={a.sub}
+                    onOpen={() => openRef(refOf(a))}
+                    onHover={() => warmRef(a)}
+                    onPlay={() => playRef(refOf(a))}
+                  />
                 ))}
               </Shelf>
             )}
             {show("playlists") && r.playlists.length > 0 && (
               <Shelf title="Playlists">
                 {r.playlists.map((a) => (
-                  <MediaCard key={a.id} cover={a.cover} seed={a.title} title={a.title} sub={a.sub} onOpen={() => openRef(refOf(a))} onHover={() => warmRef(a)} onPlay={() => playRef(refOf(a))} />
+                  <MediaCard
+                    key={a.id}
+                    cover={a.cover}
+                    seed={a.title}
+                    title={a.title}
+                    sub={a.sub}
+                    onOpen={() => openRef(refOf(a))}
+                    onHover={() => warmRef(a)}
+                    onPlay={() => playRef(refOf(a))}
+                  />
                 ))}
               </Shelf>
             )}
@@ -148,10 +221,11 @@ function LyricsHero({ matches, query }: { matches: LyricMatch[]; query: string }
   );
 }
 
-type Tab = "all" | "songs" | "artists" | "albums" | "playlists";
+type Tab = "all" | "users" | "songs" | "artists" | "albums" | "playlists";
 
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: "all", label: "All", icon: <LayoutGrid className="size-4" /> },
+  { id: "users", label: "Users", icon: <UsersRound className="size-4" /> },
   { id: "songs", label: "Songs", icon: <Music2 className="size-4" /> },
   { id: "artists", label: "Artists", icon: <User className="size-4" /> },
   { id: "albums", label: "Albums", icon: <Disc3 className="size-4" /> },
@@ -165,7 +239,10 @@ function Tabs({ tab, onChange, counts }: { tab: Tab; onChange(t: Tab): void; cou
         <button
           key={t.id}
           onClick={() => onChange(t.id)}
-          className={clsx("inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition", tab === t.id ? "bg-white/[0.12] text-white ring-1 ring-inset ring-white/10" : "text-white/60 hover:bg-white/[0.06] hover:text-white")}
+          className={clsx(
+            "inline-flex h-9 items-center gap-2 rounded-xl px-3.5 text-sm font-semibold transition",
+            tab === t.id ? "bg-white/[0.12] text-white ring-1 ring-inset ring-white/10" : "text-white/60 hover:bg-white/[0.06] hover:text-white",
+          )}
         >
           {t.icon}
           {t.label}
@@ -203,25 +280,45 @@ function RecentSearches() {
       {picks.map((t, i) => {
         const isCur = curId === t.id;
         return (
-          <div key={t.id} onDoubleClick={() => playTracks(picks, i)} onContextMenu={(e) => openMenu(e, trackMenu(t))} className={clsx("group flex h-16 items-center gap-3.5 rounded-xl px-2 transition", isCur ? "bg-white/[0.07]" : "hover:bg-white/[0.05]")}>
+          <div
+            key={t.id}
+            onDoubleClick={() => playTracks(picks, i)}
+            onContextMenu={(e) => openMenu(e, trackMenu(t))}
+            className={clsx("group flex h-16 items-center gap-3.5 rounded-xl px-2 transition", isCur ? "bg-white/[0.07]" : "hover:bg-white/[0.05]")}
+          >
             <button onClick={() => (isCur ? toggle() : playTracks(picks, i))} className="relative shrink-0" aria-label={`Play ${t.title}`}>
               <Cover src={t.cover} seed={t.album || t.title} className="size-12" rounded="rounded-md" mark={false} />
-              <span className={clsx("absolute inset-0 grid place-items-center rounded-md bg-black/55 transition", isCur ? "opacity-100" : "opacity-0 group-hover:opacity-100")}>
+              <span
+                className={clsx(
+                  "absolute inset-0 grid place-items-center rounded-md bg-black/55 transition",
+                  isCur ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+                )}
+              >
                 {isCur && playing ? <Pause className="size-4 fill-white" /> : <Play className="size-4 fill-white" />}
               </span>
             </button>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[15px] font-semibold">{t.title}</p>
               <p className="flex items-center truncate text-[13px] text-muted">
-                {t.explicit && <span className="mr-1.5 grid size-3.5 shrink-0 place-items-center rounded-[3px] bg-white/25 text-[9px] font-bold text-black">E</span>}
+                {t.explicit && (
+                  <span className="mr-1.5 grid size-3.5 shrink-0 place-items-center rounded-[3px] bg-white/25 text-[9px] font-bold text-black">E</span>
+                )}
                 <span className="truncate">{t.artist}</span>
               </p>
             </div>
             {t.duration > 0 && <span className="shrink-0 text-[13px] tabular-nums text-muted">{fmtTime(t.duration)}</span>}
-            <button onClick={(e) => openMenu(e, trackMenu(t))} aria-label="More" className="grid size-8 shrink-0 place-items-center rounded-md text-white/60 hover:bg-white/[0.08] hover:text-white">
+            <button
+              onClick={(e) => openMenu(e, trackMenu(t))}
+              aria-label="More"
+              className="grid size-8 shrink-0 place-items-center rounded-md text-white/60 hover:bg-white/[0.08] hover:text-white"
+            >
               <MoreVertical className="size-4" />
             </button>
-            <button onClick={() => forgetPick(t.id)} aria-label="Remove from recent searches" className="grid size-8 shrink-0 place-items-center rounded-md text-white/45 hover:bg-white/[0.08] hover:text-white">
+            <button
+              onClick={() => forgetPick(t.id)}
+              aria-label="Remove from recent searches"
+              className="grid size-8 shrink-0 place-items-center rounded-md text-white/45 hover:bg-white/[0.08] hover:text-white"
+            >
               <X className="size-4" />
             </button>
           </div>

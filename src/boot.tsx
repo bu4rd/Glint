@@ -10,6 +10,7 @@ import { initShares } from "./lib/share";
 import { initDownloads } from "./lib/downloads";
 import { useSettings } from "./lib/settings";
 import { initThemes } from "./lib/themes";
+import { installDragScroll } from "./lib/dragScroll";
 import { revealWindow } from "./platform/tauri";
 
 document.addEventListener(
@@ -23,6 +24,7 @@ document.addEventListener(
 );
 
 initThemes();
+installDragScroll();
 initTaskbar();
 initDiscord();
 initLinks();

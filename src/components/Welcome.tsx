@@ -1,128 +1,86 @@
-import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
-import { Cover } from "./Cover";
+import { GLINT_PATH } from "./Logo";
 import { useLibrary } from "../lib/library";
 import { useSettings } from "../lib/settings";
 import { play, playTracks, usePlayer } from "../lib/player";
 import { recommend } from "../lib/smart";
-import { hiRes } from "../lib/sources";
 import type { Track } from "../lib/types";
-import { media } from "../lib/media";
 
 const SEEN = "glint-welcomed";
+const HOLD = 2600;
+const FADE = 1100;
 
 async function pickSongs(): Promise<Track[]> {
   const lib = useLibrary.getState();
   const index = new Map([...Object.values(lib.remote), ...lib.tracks].map((t) => [t.id, t]));
-  const recent = lib.history.map((h) => index.get(h.id)).filter((t): t is Track => !!t && t.kind !== "radio").slice(0, 12);
+  const recent = lib.history
+    .map((h) => index.get(h.id))
+    .filter((t): t is Track => !!t && t.kind !== "radio")
+    .slice(0, 12);
   if (!recent.length) return [];
   const seed = recent[Math.floor(Math.random() * Math.min(4, recent.length))];
   const exclude = new Set(lib.history.slice(0, 40).map((h) => h.id));
   const timeout = new Promise<Track[]>((r) => setTimeout(() => r([]), 7000));
   const recs = await Promise.race([recommend(seed, exclude, 6).catch(() => []), timeout]);
   if (recs.length) return recs;
-
   const older = recent.slice(1);
   return older.length ? [older[Math.floor(Math.random() * older.length)]] : [];
 }
 
+function startMusic() {
+  if (!useLibrary.getState().history.length || !useSettings.getState().tasteAsked) return;
+  const mode = useSettings.getState().startPlay;
+  const last = usePlayer.getState().current();
+  if (mode === "last" && last) play();
+  else if (mode !== "off")
+    void pickSongs().then((tracks) => {
+      if (tracks.length && !usePlayer.getState().playing) playTracks(tracks, 0);
+    });
+}
+
 export function Welcome() {
   const enabled = useSettings((s) => s.welcome);
-  const [open, setOpen] = useState(() => enabled && !sessionStorage.getItem(SEEN));
-  const [song, setSong] = useState<Track | null>(null);
-  const [lit, setLit] = useState(0);
-  const returning = useLibrary((s) => s.history.length > 0);
-
-  const lines = returning ? ["Welcome back", "Based on your recent playback,", "I started something you'll like."] : ["Welcome to Glint"];
+  const [phase, setPhase] = useState<"in" | "out" | "done">(() => (enabled && !sessionStorage.getItem(SEEN) ? "in" : "done"));
 
   useEffect(() => {
-    if (!open) return;
+    if (phase !== "in") return;
     sessionStorage.setItem(SEEN, "1");
-    let alive = true;
-    const mode = useSettings.getState().startPlay;
-    const last = usePlayer.getState().current();
-    if (returning && mode === "last" && last) {
-      setSong(last);
-      play();
-    } else if (returning && mode !== "off") {
-      pickSongs().then((tracks) => {
-        if (!alive || !tracks.length || usePlayer.getState().playing) return;
-        setSong(tracks[0]);
-        playTracks(tracks, 0);
-      });
-    }
-    const timers = lines.map((_, i) => setTimeout(() => alive && setLit(i + 1), 350 + i * 1100));
-    const close = setTimeout(() => alive && setOpen(false), returning ? 6200 : 2600);
-    const skip = () => setOpen(false);
+    startMusic();
+    const skip = () => setPhase("out");
+    const timer = setTimeout(skip, HOLD);
     window.addEventListener("keydown", skip, { once: true });
     return () => {
-      alive = false;
-      timers.forEach(clearTimeout);
-      clearTimeout(close);
+      clearTimeout(timer);
       window.removeEventListener("keydown", skip);
     };
-
   }, []);
 
-  const art = song?.cover ? media(hiRes(song.cover) ?? song.cover) : null;
+  useEffect(() => {
+    if (phase !== "out") return;
+    const timer = setTimeout(() => setPhase("done"), FADE);
+    return () => clearTimeout(timer);
+  }, [phase]);
+
+  if (phase === "done") return null;
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          key="welcome"
-          initial={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.6 } }}
-          onClick={() => setOpen(false)}
-          className="fixed inset-0 z-[100] flex cursor-pointer items-center overflow-hidden bg-bg"
-        >
-          {art && (
-            <motion.img
-              src={art}
-              alt=""
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 0.35 }}
-              transition={{ duration: 1.4 }}
-              className="pointer-events-none absolute inset-0 size-full scale-125 object-cover blur-[90px] saturate-150"
-            />
-          )}
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_80%_at_20%_60%,transparent,rgba(10,10,12,0.85))]" />
-          <div className="drag absolute inset-x-0 top-0 h-10" />
-
-          <div className="relative mx-auto w-full max-w-5xl px-16">
-            {lines.map((text, i) => (
-              <motion.div key={text} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.12, duration: 0.5 }}>
-                <p
-                  className={clsx(
-                    "origin-left py-1.5 font-bold leading-tight tracking-tight transition-[color,transform] duration-700",
-                    i === 0 ? "text-[64px]" : "text-[34px]",
-                    lit > i ? "scale-100 text-white" : "scale-[0.97] text-white/25",
-                  )}
-                >
-                  {text}
-                </p>
-              </motion.div>
-            ))}
-
-            <AnimatePresence>
-              {song && lit >= lines.length && (
-                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mt-10 flex items-center gap-4">
-                  <Cover src={song.cover} className="size-16 shadow-2xl" rounded="rounded-xl" />
-                  <div className="min-w-0">
-                    <p className="truncate text-xl font-bold tracking-tight">{song.title}</p>
-                    <p className="truncate text-base text-white/55">{song.artist}</p>
-                  </div>
-                  <span className="ml-2 flex h-5 items-end gap-[3px]">
-                    {[0, 1, 2].map((b) => (
-                      <span key={b} className="w-[3px] rounded-full bg-white/80" style={{ height: "100%", animation: `eq ${0.5 + b * 0.15}s ease-in-out ${b * 0.1}s infinite alternate` }} />
-                    ))}
-                  </span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </motion.div>
+    <div
+      onClick={() => setPhase("out")}
+      className={clsx(
+        "intro fixed inset-0 z-[100] grid place-items-center overflow-hidden",
+        phase === "out" ? "intro-out pointer-events-none" : "cursor-pointer",
       )}
-    </AnimatePresence>
+    >
+      <div className="intro-veil absolute inset-0" />
+      <div className="drag absolute inset-x-0 top-0 h-10" />
+      <div className="intro-glow" />
+      <div className="intro-orb">
+        <svg viewBox="384 384 470 420" className="intro-mark" aria-hidden>
+          <path className="intro-flare" d={GLINT_PATH} />
+          <path className="intro-fill" d={GLINT_PATH} />
+          <path className="intro-trace" d={GLINT_PATH} />
+        </svg>
+      </div>
+    </div>
   );
 }

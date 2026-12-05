@@ -104,7 +104,12 @@ function createBridge(): GlintBridge {
       signIn: () => invoke("youtube_sign_in"),
       cancel: () => quiet(invoke("youtube_cancel")),
       signOut: () => quiet(invoke("youtube_sign_out")),
+      quality: (saver) => quiet(invoke("youtube_quality", { saver })),
       onStatus: (cb) => on("youtube:status", cb),
+    },
+    dj: {
+      plan: (request, taste, recent) => invoke("dj_plan", { request, taste, recent }),
+      voice: (text, voice) => invoke<ArrayBuffer>("dj_voice", { text, voice }),
     },
     discord: {
       setSong: (song) => quiet(invoke("discord_set_song", { song })),

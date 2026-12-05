@@ -2,6 +2,15 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Album, Playlist, Track } from "./types";
+import { LIMITS, limitReached } from "./limits";
+
+export interface HomeLayout {
+  hidden: string[];
+  order: string[];
+  swaps: Record<string, Omit<CollectionRef, "at">>;
+}
+
+export const HOME_LAYOUT: HomeLayout = { hidden: [], order: [], swaps: {} };
 
 export interface CollectionRef {
   id: string;
@@ -39,6 +48,8 @@ interface LibraryState {
   recent: CollectionRef[];
 
   saved: CollectionRef[];
+  home: HomeLayout;
+  setHome(home: HomeLayout): void;
   importing: ImportJob | null;
   recordPlay(t: Track): void;
   touch(c: Omit<CollectionRef, "at">): void;
@@ -54,6 +65,8 @@ interface LibraryState {
   removeFromPlaylist(pid: string, trackId: string): void;
   setImporting(j: ImportJob | null): void;
 }
+
+const full = (what: string, n: number) => limitReached(`You can have up to ${n.toLocaleString("en-US")} ${what}.`);
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -78,6 +91,8 @@ export const useLibrary = create<LibraryState>()(
       plays: [],
       recent: [],
       saved: [],
+      home: HOME_LAYOUT,
+      setHome: (home) => set({ home }),
       importing: null,
       recordPlay: (t) =>
         set((s) => ({
@@ -88,7 +103,11 @@ export const useLibrary = create<LibraryState>()(
         })),
       touch: (c) => set((s) => ({ recent: [{ ...c, at: Date.now() }, ...s.recent.filter((r) => r.id !== c.id)].slice(0, 40) })),
       toggleSave: (c) =>
-        set((s) => ({ saved: s.saved.some((r) => r.id === c.id) ? s.saved.filter((r) => r.id !== c.id) : [{ ...c, at: Date.now() }, ...s.saved] })),
+        set((s) => {
+          if (s.saved.some((r) => r.id === c.id)) return { saved: s.saved.filter((r) => r.id !== c.id) };
+          if (s.saved.length >= LIMITS.saved) return full("saved albums and playlists", LIMITS.saved), s;
+          return { saved: [{ ...c, at: Date.now() }, ...s.saved] };
+        }),
       addTracks: (t) =>
         set((s) => {
           const seen = new Set(s.tracks.map((x) => x.id));
@@ -103,17 +122,22 @@ export const useLibrary = create<LibraryState>()(
         }));
       },
       toggleLike: (t) =>
-        set((s) => ({
-          liked: s.liked.includes(t.id) ? s.liked.filter((i) => i !== t.id) : [t.id, ...s.liked],
-          remote: remember(s.remote, [t]),
-        })),
+        set((s) => {
+          if (s.liked.includes(t.id)) return { liked: s.liked.filter((i) => i !== t.id) };
+          if (s.liked.length >= LIMITS.liked) return full("liked songs", LIMITS.liked), s;
+          return { liked: [t.id, ...s.liked], remote: remember(s.remote, [t]) };
+        }),
       likeMany: (tracks) =>
         set((s) => {
           const have = new Set(s.liked);
-          const fresh = tracks.filter((t) => !have.has(t.id) && have.add(t.id));
+          const room = Math.max(0, LIMITS.liked - s.liked.length);
+          const fresh = tracks.filter((t) => !have.has(t.id) && have.add(t.id)).slice(0, room);
+          if (fresh.length < tracks.filter((t) => !s.liked.includes(t.id)).length) full("liked songs", LIMITS.liked);
           return fresh.length ? { liked: [...fresh.map((t) => t.id), ...s.liked], remote: remember(s.remote, fresh) } : s;
         }),
       createPlaylist: (name, tracks = []) => {
+        if (get().playlists.length >= LIMITS.playlists) return full("playlists", LIMITS.playlists), "";
+        tracks = tracks.slice(0, LIMITS.playlistTracks);
         const id = uid();
         set((s) => ({ playlists: [...s.playlists, { id, name, trackIds: tracks.map((t) => t.id), createdAt: Date.now() }], remote: remember(s.remote, tracks) }));
         if (tracks.length === 1) notifyPlaylistAdd(tracks[0], name);
@@ -122,7 +146,9 @@ export const useLibrary = create<LibraryState>()(
       addToPlaylist: (pid, tracks) => {
         const p = get().playlists.find((x) => x.id === pid);
         if (!p) return;
-        const added = tracks.filter((t) => !p.trackIds.includes(t.id));
+        const fresh = tracks.filter((t) => !p.trackIds.includes(t.id));
+        const added = fresh.slice(0, Math.max(0, LIMITS.playlistTracks - p.trackIds.length));
+        if (added.length < fresh.length) full("songs in a playlist", LIMITS.playlistTracks);
         set((s) => ({
           remote: remember(s.remote, tracks),
           playlists: s.playlists.map((x) =>
@@ -140,7 +166,7 @@ export const useLibrary = create<LibraryState>()(
       name: "glint-library",
       partialize: (s) => ({
         tracks: s.tracks.filter((t) => !t.ephemeral), playlists: s.playlists, liked: s.liked, remote: s.remote,
-        history: s.history, counts: s.counts, plays: s.plays, recent: s.recent, saved: s.saved,
+        history: s.history, counts: s.counts, plays: s.plays, recent: s.recent, saved: s.saved, home: s.home,
       }),
     },
   ),

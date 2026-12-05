@@ -1,4 +1,24 @@
-import { Bookmark, BookmarkCheck, Disc3, FolderOpen, Heart, HeartOff, Link2, ListEnd, ListMinus, ListPlus, Palette, Play, Plus, Radio, Share2, Shuffle, Trash2, User, Code2 } from "lucide-react";
+import {
+  Bookmark,
+  BookmarkCheck,
+  Disc3,
+  FolderOpen,
+  Heart,
+  HeartOff,
+  Link2,
+  ListEnd,
+  ListMinus,
+  ListPlus,
+  Palette,
+  Play,
+  Plus,
+  Radio,
+  Share2,
+  Shuffle,
+  Trash2,
+  User,
+  Code2,
+} from "lucide-react";
 import type { MenuItem } from "../components/ContextMenu";
 import { editPlaylist } from "../components/PlaylistEditor";
 import { useLibrary } from "./library";
@@ -21,18 +41,36 @@ export function trackMenu(t: Track, ctx: { playlistId?: string } = {}): MenuItem
       icon: <Plus />,
       hint: "P",
       sub: [
-        { label: "New playlist", icon: <Plus />, run: () => go({ page: "playlist", id: lib.createPlaylist(t.title, [t]) }) },
+        {
+          label: "New playlist",
+          icon: <Plus />,
+          run: () => {
+            const id = lib.createPlaylist(t.title, [t]);
+            if (id) go({ page: "playlist", id });
+          },
+        },
         ...(lib.playlists.length ? [{ divider: true } as MenuItem] : []),
         ...lib.playlists.map((p) => ({ label: p.name, run: () => lib.addToPlaylist(p.id, [t]) })),
       ],
     },
   ];
   if (ctx.playlistId) items.push({ label: "Remove from this playlist", icon: <ListMinus />, run: () => lib.removeFromPlaylist(ctx.playlistId!, t.id) });
-  if (t.kind !== "radio") items.push({ label: liked ? "Remove from Liked songs" : "Save to Liked songs", icon: liked ? <HeartOff /> : <Heart />, hint: "L", run: () => lib.toggleLike(t) });
-  items.push({ label: "Add to queue", icon: <ListEnd />, hint: "Q", run: () => addToQueue(t) }, { label: "Play next", icon: <ListPlus />, run: () => playNext(t) }, { divider: true });
+  if (t.kind !== "radio")
+    items.push({
+      label: liked ? "Remove from Liked songs" : "Save to Liked songs",
+      icon: liked ? <HeartOff /> : <Heart />,
+      hint: "L",
+      run: () => lib.toggleLike(t),
+    });
+  items.push(
+    { label: "Add to queue", icon: <ListEnd />, hint: "Q", run: () => addToQueue(t) },
+    { label: "Play next", icon: <ListPlus />, run: () => playNext(t) },
+    { divider: true },
+  );
   if (streamed(t)) items.push({ label: "Go to song radio", icon: <Radio />, hint: "R", run: () => playSong(t) });
   if (streamed(t) && artists.length === 1) items.push({ label: "Go to artist", icon: <User />, run: () => go({ page: "item", id: artists[0].id! }) });
-  if (streamed(t) && artists.length > 1) items.push({ label: "Go to artist", icon: <User />, sub: artists.map((a) => ({ label: a.name, run: () => go({ page: "item", id: a.id! }) })) });
+  if (streamed(t) && artists.length > 1)
+    items.push({ label: "Go to artist", icon: <User />, sub: artists.map((a) => ({ label: a.name, run: () => go({ page: "item", id: a.id! }) })) });
   if (streamed(t) && t.albumId) items.push({ label: "Go to album", icon: <Disc3 />, run: () => go({ page: "item", id: t.albumId! }) });
   if (streamed(t))
     items.push(
@@ -81,7 +119,10 @@ export function playlistMenu(pid: string, tracks: Track[]): MenuItem[] {
       danger: true,
       run: () => {
         const p = lib.playlists.find((x) => x.id === pid);
-        if (p) void askConfirm({ title: `Delete “${p.name}”?`, body: "This can't be undone.", action: "Delete", danger: true }).then((ok) => ok && lib.removePlaylist(pid));
+        if (p)
+          void askConfirm({ title: `Delete “${p.name}”?`, body: "This can't be undone.", action: "Delete", danger: true }).then(
+            (ok) => ok && lib.removePlaylist(pid),
+          );
       },
     },
   ];
@@ -94,6 +135,10 @@ export function refMenu(r: Ref): MenuItem[] {
     { label: "Play", icon: <Play />, run: () => void playRef(r) },
     { label: saved ? "Remove from library" : "Add to library", icon: saved ? <BookmarkCheck /> : <Bookmark />, run: () => lib.toggleSave(r) },
     { divider: true },
-    { label: r.type === "artist" ? "Go to artist" : r.type === "album" ? "Go to album" : "Open playlist", icon: r.type === "artist" ? <User /> : <Disc3 />, run: () => openRef(r) },
+    {
+      label: r.type === "artist" ? "Go to artist" : r.type === "album" ? "Go to album" : "Open playlist",
+      icon: r.type === "artist" ? <User /> : <Disc3 />,
+      run: () => openRef(r),
+    },
   ];
 }

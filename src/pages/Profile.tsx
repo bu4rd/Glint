@@ -10,6 +10,8 @@ import { go, useSettings } from "../lib/settings";
 import { openRef, playRef, warmRef } from "../lib/collections";
 import { media } from "../lib/media";
 import { fmtTime, type Track } from "../lib/types";
+import { userOf, type GlintUser } from "../lib/users";
+import { Badges, Verified } from "../components/Badges";
 
 const MONTH = 30 * 24 * 3600_000;
 
@@ -30,7 +32,19 @@ function listened(secs: number) {
 
 const artistKey = (t: Track) => t.artistId ?? t.artist.split(/\s*,\s*/)[0].toLowerCase();
 
-function Card({ title, sub, right, children, className }: { title: string; sub?: string; right?: React.ReactNode; children: React.ReactNode; className?: string }) {
+function Card({
+  title,
+  sub,
+  right,
+  children,
+  className,
+}: {
+  title: string;
+  sub?: string;
+  right?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <section className={clsx("rounded-2xl bg-white/[0.04] p-5 ring-1 ring-inset ring-white/[0.05]", className)}>
       <div className="mb-4 flex items-baseline justify-between gap-4">
@@ -73,9 +87,13 @@ function NowPlayingCard() {
   );
 }
 
-export function Profile() {
-  const name = useSettings((s) => s.profileName) || "You";
-  const avatar = useSettings((s) => s.profileAvatar);
+export function Profile({ user }: { user?: GlintUser }) {
+  const ownName = useSettings((s) => s.profileName);
+  const ownAvatar = useSettings((s) => s.profileAvatar);
+  const mine = !user || user.handle === ownName.trim().toLowerCase();
+  const shown = user ?? userOf(ownName.trim().toLowerCase());
+  const name = user?.name ?? (ownName || "You");
+  const avatar = mine && ownAvatar ? media(ownAvatar) : shown?.avatar;
   const plays = useLibrary((s) => s.plays);
   const counts = useLibrary((s) => s.counts);
   const history = useLibrary((s) => s.history);
@@ -94,7 +112,10 @@ export function Profile() {
     const tally = new Map<string, number>();
     if (monthly) for (const p of month) tally.set(p.id, (tally.get(p.id) ?? 0) + 1);
     else for (const [id, n] of Object.entries(counts)) tally.set(id, n);
-    const ranked = [...tally.entries()].map(([id, n]) => ({ t: byId.get(id), n })).filter((x): x is { t: Track; n: number } => !!x.t).sort((a, b) => b.n - a.n);
+    const ranked = [...tally.entries()]
+      .map(([id, n]) => ({ t: byId.get(id), n }))
+      .filter((x): x is { t: Track; n: number } => !!x.t)
+      .sort((a, b) => b.n - a.n);
     const artists = new Map<string, { name: string; cover: string | null; id?: string; n: number }>();
     for (const { t, n } of ranked) {
       const k = artistKey(t);
@@ -102,11 +123,20 @@ export function Profile() {
       if (a) a.n += n;
       else artists.set(k, { name: t.artist.split(/\s*,\s*/)[0], cover: t.cover, id: t.artistId, n });
     }
-    const secs = monthly ? month.reduce((s, p) => s + (p.secs || byId.get(p.id)?.duration || 0), 0) : ranked.reduce((s, { t, n }) => s + (t.duration || 0) * n, 0);
+    const secs = monthly
+      ? month.reduce((s, p) => s + (p.secs || byId.get(p.id)?.duration || 0), 0)
+      : ranked.reduce((s, { t, n }) => s + (t.duration || 0) * n, 0);
     return { monthly, tracks: ranked.slice(0, 5).map((x) => x.t), artists: [...artists.values()].sort((a, b) => b.n - a.n).slice(0, 5), secs };
   }, [plays, counts, byId]);
 
-  const recent = useMemo(() => history.slice(0, 5).map((h) => ({ t: byId.get(h.id), at: h.at })).filter((x): x is { t: Track; at: number } => !!x.t), [history, byId]);
+  const recent = useMemo(
+    () =>
+      history
+        .slice(0, 5)
+        .map((h) => ({ t: byId.get(h.id), at: h.at }))
+        .filter((x): x is { t: Track; at: number } => !!x.t),
+    [history, byId],
+  );
   const period = stats.monthly ? "Month" : "All time";
 
   return (
@@ -116,140 +146,189 @@ export function Profile() {
           <div className="flex items-center gap-5">
             <div className="relative shrink-0">
               {avatar ? (
-                <img src={media(avatar)} alt="" className="size-24 rounded-2xl object-cover" />
+                <img src={avatar} alt="" className="size-24 rounded-2xl object-cover" />
               ) : (
                 <span className="grid size-24 place-items-center rounded-2xl bg-white/15 text-4xl font-bold">{name.slice(0, 1).toUpperCase()}</span>
               )}
               <span className="absolute -bottom-1 -right-1 size-5 rounded-full border-[3px] border-bg bg-emerald-400" />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-[44px] font-bold leading-none tracking-[-0.04em]">{name}</h1>
-              <p className="mt-2 text-[15px] text-white/50">{listened(stats.secs)} listened{stats.monthly ? " this month" : ""}</p>
+              <div className="flex items-center gap-3">
+                <h1 className="truncate text-[44px] font-bold leading-none tracking-[-0.04em]">{name}</h1>
+                {shown?.badges.includes("verified") && <Verified className="size-8 shrink-0" />}
+                {shown && <Badges ids={shown.badges} />}
+              </div>
+              <p className="mt-2 text-[15px] text-white/50">
+                {mine ? `${listened(stats.secs)} listened${stats.monthly ? " this month" : ""}` : `@${shown?.handle}`}
+              </p>
             </div>
           </div>
-          <div className="flex shrink-0 flex-wrap justify-end gap-2">
-            {discord && (
-              <span className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-3.5 text-sm font-semibold">
-                <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
-                  <path d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.3 15.3 0 0 0-5.4 0L8.8 4a16.6 16.6 0 0 0-4.1 1.3C2.1 9.2 1.4 13 1.7 16.7a16.7 16.7 0 0 0 5 2.5l1.1-1.7-1.7-.8.4-.3a11.9 11.9 0 0 0 11 0l.4.3-1.7.8 1.1 1.7a16.6 16.6 0 0 0 5-2.5c.4-4.3-.7-8-2.9-11.4ZM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z" />
-                </svg>
-                @{discord}
-              </span>
-            )}
-            <button onClick={() => go({ page: "settings" })} className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-3.5 text-sm font-semibold transition hover:bg-white/[0.14]">
-              <Pencil className="size-4" /> Edit profile
-            </button>
-          </div>
+          {mine && (
+            <div className="flex shrink-0 flex-wrap justify-end gap-2">
+              {discord && (
+                <span className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-3.5 text-sm font-semibold">
+                  <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
+                    <path d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.3 15.3 0 0 0-5.4 0L8.8 4a16.6 16.6 0 0 0-4.1 1.3C2.1 9.2 1.4 13 1.7 16.7a16.7 16.7 0 0 0 5 2.5l1.1-1.7-1.7-.8.4-.3a11.9 11.9 0 0 0 11 0l.4.3-1.7.8 1.1 1.7a16.6 16.6 0 0 0 5-2.5c.4-4.3-.7-8-2.9-11.4ZM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z" />
+                  </svg>
+                  @{discord}
+                </span>
+              )}
+              <button
+                onClick={() => go({ page: "settings" })}
+                className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-3.5 text-sm font-semibold transition hover:bg-white/[0.14]"
+              >
+                <Pencil className="size-4" /> Edit profile
+              </button>
+            </div>
+          )}
         </header>
 
-        <div className="grid grid-cols-2 items-start gap-4">
-          <div className="space-y-4">
-            <NowPlayingCard />
-            <Card title="Top tracks" sub={period} right={listened(stats.secs)}>
-              {stats.tracks.length ? (
-                <ol className="space-y-1">
-                  {stats.tracks.map((t, i) => (
-                    <li key={t.id}>
-                      <button onClick={() => curId === t.id ? toggle() : playTracks(stats.tracks, i)} aria-label={`${curId === t.id && playing ? "Pause" : "Play"} ${t.title}`} className="focus-ring group flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]">
-                        <span className="grid w-5 shrink-0 place-items-center text-sm font-semibold text-white/50">
-                          <TrackNumber number={i + 1} active={curId === t.id} playing={playing} />
-                        </span>
-                        <Cover src={t.cover} seed={t.album || t.title} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
-                        <span className="min-w-0">
+        {!mine ? (
+          <p className="rounded-2xl bg-white/[0.04] p-5 text-[15px] text-white/70 ring-1 ring-inset ring-white/[0.05]">{user?.bio}</p>
+        ) : (
+          <div className="grid grid-cols-2 items-start gap-4">
+            <div className="space-y-4">
+              <NowPlayingCard />
+              <Card title="Top tracks" sub={period} right={listened(stats.secs)}>
+                {stats.tracks.length ? (
+                  <ol className="space-y-1">
+                    {stats.tracks.map((t, i) => (
+                      <li key={t.id}>
+                        <button
+                          onClick={() => (curId === t.id ? toggle() : playTracks(stats.tracks, i))}
+                          aria-label={`${curId === t.id && playing ? "Pause" : "Play"} ${t.title}`}
+                          className="focus-ring group flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]"
+                        >
+                          <span className="grid w-5 shrink-0 place-items-center text-sm font-semibold text-white/50">
+                            <TrackNumber number={i + 1} active={curId === t.id} playing={playing} />
+                          </span>
+                          <Cover src={t.cover} seed={t.album || t.title} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold">{t.title}</span>
+                            <span className="block truncate text-sm text-white/50">{t.artist}</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="text-sm text-white/45">Play some songs and they show up here.</p>
+                )}
+              </Card>
+              {saved.length > 0 && (
+                <Card title="Saved releases">
+                  <div className="grid grid-cols-4 gap-3">
+                    {saved.slice(0, 8).map((r) => (
+                      <div key={r.id} onMouseEnter={() => warmRef(r)} className="group relative">
+                        <button
+                          onClick={() => openRef(r)}
+                          aria-label={`Open ${r.title}`}
+                          title={r.title}
+                          className="focus-ring block w-full cursor-pointer rounded-lg"
+                        >
+                          <Cover
+                            src={r.cover}
+                            seed={r.title}
+                            className="aspect-square w-full transition group-hover:brightness-110"
+                            rounded={r.type === "artist" ? "rounded-full" : "rounded-lg"}
+                          />
+                        </button>
+                        <CardPlayButton title={r.title} onPlay={() => playRef(r)} className="bottom-2 right-2" />
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+            </div>
+
+            <div className="space-y-4">
+              {recent.length > 0 && (
+                <Card title="Recent">
+                  <div className="space-y-1">
+                    {recent.map(({ t, at }, i) => (
+                      <button
+                        key={t.id}
+                        onClick={() =>
+                          curId === t.id
+                            ? toggle()
+                            : playTracks(
+                                recent.map((x) => x.t),
+                                i,
+                              )
+                        }
+                        aria-label={`${curId === t.id && playing ? "Pause" : "Play"} ${t.title}`}
+                        className="focus-ring group flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]"
+                      >
+                        <TrackPlayCover t={t} className="size-11" playing={curId === t.id && playing} />
+                        <span className="min-w-0 flex-1">
                           <span className="block truncate font-semibold">{t.title}</span>
                           <span className="block truncate text-sm text-white/50">{t.artist}</span>
                         </span>
+                        <span className="shrink-0 text-sm text-white/45">{ago(at)}</span>
                       </button>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p className="text-sm text-white/45">Play some songs and they show up here.</p>
+                    ))}
+                  </div>
+                </Card>
               )}
-            </Card>
-            {saved.length > 0 && (
-              <Card title="Saved releases">
-                <div className="grid grid-cols-4 gap-3">
-                  {saved.slice(0, 8).map((r) => (
-                    <div key={r.id} onMouseEnter={() => warmRef(r)} className="group relative">
-                      <button onClick={() => openRef(r)} aria-label={`Open ${r.title}`} title={r.title} className="focus-ring block w-full cursor-pointer rounded-lg">
-                        <Cover src={r.cover} seed={r.title} className="aspect-square w-full transition group-hover:brightness-110" rounded={r.type === "artist" ? "rounded-full" : "rounded-lg"} />
+              <Card title="Top artists" sub={period}>
+                {stats.artists.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {stats.artists.map((a, i) => (
+                      <button
+                        key={a.name}
+                        onClick={() => a.id && go({ page: "item", id: a.id })}
+                        className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-3 pr-1 ring-1 ring-inset ring-white/[0.06] transition hover:bg-white/[0.1]"
+                      >
+                        <span className="text-sm font-bold text-white/50">{i + 1}</span>
+                        <Cover src={a.cover} seed={a.name} className="size-7" rounded="rounded-full" mark={false} />
+                        <span className="pr-2 text-sm font-semibold">{a.name}</span>
                       </button>
-                      <CardPlayButton title={r.title} onPlay={() => playRef(r)} className="bottom-2 right-2" />
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-white/45">Your most played artists show up here.</p>
+                )}
               </Card>
-            )}
-          </div>
-
-          <div className="space-y-4">
-            {recent.length > 0 && (
-              <Card title="Recent">
-                <div className="space-y-1">
-                  {recent.map(({ t, at }, i) => (
-                    <button key={t.id} onClick={() => curId === t.id ? toggle() : playTracks(recent.map((x) => x.t), i)} aria-label={`${curId === t.id && playing ? "Pause" : "Play"} ${t.title}`} className="focus-ring group flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]">
-                      <TrackPlayCover t={t} className="size-11" playing={curId === t.id && playing} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{t.title}</span>
-                        <span className="block truncate text-sm text-white/50">{t.artist}</span>
-                      </span>
-                      <span className="shrink-0 text-sm text-white/45">{ago(at)}</span>
-                    </button>
-                  ))}
-                </div>
-              </Card>
-            )}
-            <Card title="Top artists" sub={period}>
-              {stats.artists.length ? (
-                <div className="flex flex-wrap gap-2">
-                  {stats.artists.map((a, i) => (
-                    <button
-                      key={a.name}
-                      onClick={() => a.id && go({ page: "item", id: a.id })}
-                      className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-3 pr-1 ring-1 ring-inset ring-white/[0.06] transition hover:bg-white/[0.1]"
-                    >
-                      <span className="text-sm font-bold text-white/50">{i + 1}</span>
-                      <Cover src={a.cover} seed={a.name} className="size-7" rounded="rounded-full" mark={false} />
-                      <span className="pr-2 text-sm font-semibold">{a.name}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-white/45">Your most played artists show up here.</p>
-              )}
-            </Card>
-            <Card title="Playlists">
-              {playlists.length ? (
-                <div className="space-y-1">
-                  {playlists.slice(0, 4).map((p) => {
-                    const tracks = p.trackIds.map((id) => byId.get(id)).filter((t): t is Track => !!t);
-                    return (
-                      <div key={p.id} className="group relative">
-                        <button onClick={() => go({ page: "playlist", id: p.id })} className={clsx("focus-ring flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition group-hover:bg-white/[0.05]", tracks.length > 0 && "pr-16")}>
-                          {p.cover ? (
-                            <Cover src={p.cover} seed={p.name} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
-                          ) : (
-                            <span className="grid size-11 shrink-0 place-items-center rounded-md bg-white/[0.08]">
-                              <ListMusic className="size-5 text-white/60" />
+              <Card title="Playlists">
+                {playlists.length ? (
+                  <div className="space-y-1">
+                    {playlists.slice(0, 4).map((p) => {
+                      const tracks = p.trackIds.map((id) => byId.get(id)).filter((t): t is Track => !!t);
+                      return (
+                        <div key={p.id} className="group relative">
+                          <button
+                            onClick={() => go({ page: "playlist", id: p.id })}
+                            className={clsx(
+                              "focus-ring flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition group-hover:bg-white/[0.05]",
+                              tracks.length > 0 && "pr-16",
+                            )}
+                          >
+                            {p.cover ? (
+                              <Cover src={p.cover} seed={p.name} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
+                            ) : (
+                              <span className="grid size-11 shrink-0 place-items-center rounded-md bg-white/[0.08]">
+                                <ListMusic className="size-5 text-white/60" />
+                              </span>
+                            )}
+                            <span className="min-w-0">
+                              <span className="block truncate font-semibold">{p.name}</span>
+                              <span className="block text-sm text-white/50">{p.trackIds.length} songs</span>
                             </span>
+                          </button>
+                          {tracks.length > 0 && (
+                            <CardPlayButton title={p.name} onPlay={() => playTracks(tracks, 0, { shuffle: false })} className="bottom-1.5 right-2" />
                           )}
-                          <span className="min-w-0">
-                            <span className="block truncate font-semibold">{p.name}</span>
-                            <span className="block text-sm text-white/50">{p.trackIds.length} songs</span>
-                          </span>
-                        </button>
-                        {tracks.length > 0 && <CardPlayButton title={p.name} onPlay={() => playTracks(tracks, 0, { shuffle: false })} className="bottom-1.5 right-2" />}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="text-sm text-white/45">Your playlists show up here.</p>
-              )}
-            </Card>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-sm text-white/45">Your playlists show up here.</p>
+                )}
+              </Card>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

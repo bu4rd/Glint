@@ -1,6 +1,27 @@
 import { openMenu } from "../components/ContextMenu";
 import { playlistMenu } from "../lib/menus";
-import { ArrowDownUp, Bookmark, BookmarkCheck, Check, Clock3, ListEnd, Search, Copy, FolderPlus, Heart, ImageDown, Loader2, Pause, Pencil, Play, Plus, Shuffle, Trash2, Palette, Share2 } from "lucide-react";
+import {
+  ArrowDownUp,
+  Bookmark,
+  BookmarkCheck,
+  Check,
+  Clock3,
+  ListEnd,
+  Search,
+  Copy,
+  FolderPlus,
+  Heart,
+  ImageDown,
+  Loader2,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Shuffle,
+  Trash2,
+  Palette,
+  Share2,
+} from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { Cover } from "../components/Cover";
@@ -18,6 +39,8 @@ import { sharePlaylist } from "../lib/share";
 import { exportCard } from "../lib/cards";
 import { media } from "../lib/media";
 import { askConfirm } from "../components/ConfirmDialog";
+import { Verified } from "../components/Badges";
+import { coverOf, madeForYou, tracksOfMix, week } from "../lib/madeForYou";
 
 type SortId = "custom" | "title" | "artist" | "album" | "duration";
 
@@ -56,16 +79,27 @@ interface ViewProps {
   playlistId?: string;
 }
 
-export function Verified({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-label="Verified artist" role="img">
-      <path fill="#3d91f4" d="M12 1.5l2.6 1.9 3.2-.1 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.1z" />
-      <path fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" d="M7.8 12.3l2.8 2.8 5.6-5.8" />
-    </svg>
-  );
-}
-
-function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actions, loading, error, empty, children, showAlbum = true, verified, banner, bio, look, onContextMenu, playlistId }: ViewProps) {
+function CollectionView({
+  kind,
+  title,
+  sub,
+  cover,
+  coverSrc,
+  tracks,
+  ref_,
+  actions,
+  loading,
+  error,
+  empty,
+  children,
+  showAlbum = true,
+  verified,
+  banner,
+  bio,
+  look,
+  onContextMenu,
+  playlistId,
+}: ViewProps) {
   const coverColor = useCoverColor(coverSrc, title);
   const color = look?.color ?? coverColor;
   const center = look?.align === "center";
@@ -76,7 +110,18 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
     const songs = !isArtist && tracks.length ? `${plural(tracks.length, "song")}, ${fmtLong(tracks.reduce((s, t) => s + t.duration, 0))}` : "";
     const line = [typeof sub === "string" ? sub : "", songs].filter(Boolean).join(" · ");
     void exportCard(
-      { kind: "page", title, sub: line || undefined, label: isArtist ? (verified ? "Verified artist" : "Artist") : kind, verified, banner: banner ?? null, cover: coverSrc ? (hiRes(coverSrc) ?? coverSrc) : null, round: isArtist, color, font: look?.font },
+      {
+        kind: "page",
+        title,
+        sub: line || undefined,
+        label: isArtist ? (verified ? "Verified artist" : "Artist") : kind,
+        verified,
+        banner: banner ?? null,
+        cover: coverSrc ? (hiRes(coverSrc) ?? coverSrc) : null,
+        round: isArtist,
+        color,
+        font: look?.font,
+      },
       title,
       mode,
     );
@@ -105,7 +150,13 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
     <div className="flex items-center gap-2">
       <label className="flex h-11 w-60 items-center gap-2.5 rounded-xl bg-white/[0.06] px-3.5 ring-1 ring-inset ring-white/[0.06] transition focus-within:bg-white/[0.09] focus-within:ring-white/20">
         <Search className="size-4 shrink-0 text-white/45" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search songs" spellCheck={false} className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/40" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search songs"
+          spellCheck={false}
+          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/40"
+        />
       </label>
       <button
         onClick={() => shown.forEach(addToQueue)}
@@ -118,13 +169,23 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
         label="Sort"
         on={sort !== "custom"}
         onClick={() => {}}
-        onPress={(e) => openMenu(e, SORTS.map((s) => ({ label: s.label, icon: sort === s.id ? <Check /> : undefined, run: () => setSort(s.id) })))}
+        onPress={(e) =>
+          openMenu(
+            e,
+            SORTS.map((s) => ({ label: s.label, icon: sort === s.id ? <Check /> : undefined, run: () => setSort(s.id) })),
+          )
+        }
       >
         <ArrowDownUp className="size-[18px]" />
       </RoundBtn>
     </div>
   );
-  const meta = [look?.owner, sub, tracks.length > 0 && !artist ? plural(tracks.length, "song") : null, tracks.length > 0 && !artist ? fmtLong(total) : null].filter(Boolean);
+  const meta = [
+    look?.owner,
+    sub,
+    tracks.length > 0 && !artist ? plural(tracks.length, "song") : null,
+    tracks.length > 0 && !artist ? fmtLong(total) : null,
+  ].filter(Boolean);
   const buttons = (
     <div className="flex items-center gap-2">
       <button
@@ -132,7 +193,13 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
         onClick={() => (isCur ? toggle() : start(false))}
         className="focus-ring inline-flex h-11 min-w-36 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-black transition hover:bg-white/90 active:scale-[0.98] disabled:opacity-40"
       >
-        {loading ? <Loader2 className="size-4 animate-spin" /> : isCur && playing ? <Pause className="size-4 fill-black" /> : <Play className="size-4 fill-black" />}
+        {loading ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : isCur && playing ? (
+          <Pause className="size-4 fill-black" />
+        ) : (
+          <Play className="size-4 fill-black" />
+        )}
         {isCur && playing ? "Pause" : "Play"}
       </button>
       <RoundBtn label="Shuffle" disabled={!tracks.length} onClick={() => start(true)}>
@@ -155,7 +222,11 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
   );
   const name = (
     <h1
-      className={clsx("flex min-w-0 items-center gap-3 font-bold leading-[1.02] tracking-[-0.035em]", titleSizeClass(look?.titleSize), center && "justify-center")}
+      className={clsx(
+        "flex min-w-0 items-center gap-3 font-bold leading-[1.02] tracking-[-0.035em]",
+        titleSizeClass(look?.titleSize),
+        center && "justify-center",
+      )}
       style={look?.font ? { fontFamily: fontFamily(look.font) } : undefined}
     >
       <span className="title-clamp line-clamp-2">{title}</span>
@@ -176,13 +247,14 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
   return (
     <div className="h-full overflow-y-auto" onContextMenu={onContextMenu}>
       {banner ? (
-
         <div ref={header} className="relative h-[min(50vh,440px)] min-h-[320px] overflow-hidden" style={look?.color ? { background: look.color } : undefined}>
           <img src={media(banner)} alt="" className="absolute inset-0 size-full object-cover object-[center_30%]" />
           <div className={clsx("absolute inset-0", center ? "bg-bg/30" : "bg-gradient-to-r from-bg/80 via-bg/20 to-transparent")} />
           <div className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-bg via-bg/50 to-transparent" />
           <div className={clsx("absolute inset-x-12 bottom-8 flex items-end gap-7", center && "flex-col items-center text-center")}>
-            {!artist && coverSrc !== undefined && look && <div className="size-44 shrink-0 overflow-hidden rounded-2xl shadow-2xl shadow-black/60 ring-1 ring-white/10">{cover}</div>}
+            {!artist && coverSrc !== undefined && look && (
+              <div className="size-44 shrink-0 overflow-hidden rounded-2xl shadow-2xl shadow-black/60 ring-1 ring-white/10">{cover}</div>
+            )}
             <div className="min-w-0">
               {name}
               <div className={clsx("mt-2 text-lg font-medium text-white/85", center && "flex justify-center")}>{look?.owner ?? sub}</div>
@@ -197,11 +269,20 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
               <img src={media(hiRes(coverSrc))} alt="" className="size-full object-cover" />
             </div>
           )}
-          <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, color-mix(in oklab, ${color} 55%, transparent), color-mix(in oklab, ${color} 14%, transparent) 70%, transparent)` }} />
+          <div
+            className="absolute inset-0"
+            style={{
+              background: `linear-gradient(180deg, color-mix(in oklab, ${color} 55%, transparent), color-mix(in oklab, ${color} 14%, transparent) 70%, transparent)`,
+            }}
+          />
           <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-bg to-transparent" />
 
           <div className={clsx("relative flex items-end gap-7 px-10 pb-8 pt-10", center && "flex-col items-center text-center")}>
-            <div className={clsx("size-[168px] shrink-0 overflow-hidden shadow-2xl shadow-black/50 ring-1 ring-white/10", artist ? "rounded-full" : "rounded-2xl")}>{cover}</div>
+            <div
+              className={clsx("size-[168px] shrink-0 overflow-hidden shadow-2xl shadow-black/50 ring-1 ring-white/10", artist ? "rounded-full" : "rounded-2xl")}
+            >
+              {cover}
+            </div>
             <div className={"min-w-0 max-w-3xl pb-1"}>
               {name}
               {meta.length > 0 && (
@@ -236,7 +317,11 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
           <>
             {artist && <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-[0.12em] text-white/35">Popular</p>}
             <div className="rounded-2xl bg-white/[0.025] p-2 ring-1 ring-inset ring-white/[0.05]">
-              {shown.length ? <TrackList tracks={shown} showCover showAlbum={showAlbum} playlistId={playlistId} /> : <p className="py-10 text-center text-sm text-muted">No songs match “{query.trim()}”.</p>}
+              {shown.length ? (
+                <TrackList tracks={shown} showCover showAlbum={showAlbum} playlistId={playlistId} />
+              ) : (
+                <p className="py-10 text-center text-sm text-muted">No songs match “{query.trim()}”.</p>
+              )}
             </div>
           </>
         ) : (
@@ -248,7 +333,21 @@ function CollectionView({ kind, title, sub, cover, coverSrc, tracks, ref_, actio
   );
 }
 
-export function RoundBtn({ label, onClick, onPress, disabled, on, children }: { label: string; onClick(): void; onPress?(e: React.MouseEvent): void; disabled?: boolean; on?: boolean; children: ReactNode }) {
+export function RoundBtn({
+  label,
+  onClick,
+  onPress,
+  disabled,
+  on,
+  children,
+}: {
+  label: string;
+  onClick(): void;
+  onPress?(e: React.MouseEvent): void;
+  disabled?: boolean;
+  on?: boolean;
+  children: ReactNode;
+}) {
   return (
     <button
       onClick={(e) => (onPress ? onPress(e) : onClick())}
@@ -314,21 +413,49 @@ export function RemoteItemPage({ id, initial }: { id: string; initial?: Ref }) {
       {p && p.albums.length > 0 && (
         <Shelf title="Albums">
           {p.albums.map((a) => (
-            <MediaCard key={a.id} cover={a.cover} seed={a.title} title={a.title} sub={String(a.year ?? "Album")} onHover={() => warmRef(a)} onOpen={() => openRef({ ...a, sub: `${a.year ?? "Album"} · ${p.title}` })} onPlay={() => playRef(a)} />
+            <MediaCard
+              key={a.id}
+              cover={a.cover}
+              seed={a.title}
+              title={a.title}
+              sub={String(a.year ?? "Album")}
+              onHover={() => warmRef(a)}
+              onOpen={() => openRef({ ...a, sub: `${a.year ?? "Album"} · ${p.title}` })}
+              onPlay={() => playRef(a)}
+            />
           ))}
         </Shelf>
       )}
       {p && p.singles.length > 0 && (
         <Shelf title="Singles" accent="& EPs">
           {p.singles.map((a) => (
-            <MediaCard key={a.id} cover={a.cover} seed={a.title} title={a.title} sub={a.sub} onHover={() => warmRef(a)} onOpen={() => openRef({ ...a, sub: `${a.sub} · ${p.title}` })} onPlay={() => playRef(a)} />
+            <MediaCard
+              key={a.id}
+              cover={a.cover}
+              seed={a.title}
+              title={a.title}
+              sub={a.sub}
+              onHover={() => warmRef(a)}
+              onOpen={() => openRef({ ...a, sub: `${a.sub} · ${p.title}` })}
+              onPlay={() => playRef(a)}
+            />
           ))}
         </Shelf>
       )}
       {more.length > 0 && (
         <Shelf title="More like" accent="this">
           {more.map((t) => (
-            <MediaCard key={t.id} cover={t.cover} seed={t.title} title={t.title} sub={t.artist} explicit={t.explicit} active={t.id === curId} onOpen={() => playSong(t)} onPlay={() => playSong(t)} />
+            <MediaCard
+              key={t.id}
+              cover={t.cover}
+              seed={t.title}
+              title={t.title}
+              sub={t.artist}
+              explicit={t.explicit}
+              active={t.id === curId}
+              onOpen={() => playSong(t)}
+              onPlay={() => playSong(t)}
+            />
           ))}
         </Shelf>
       )}
@@ -370,7 +497,11 @@ export function PlaylistPage({ id }: { id: string }) {
   const ownerPic = playlist.avatar ?? profileAvatar;
   const owner = (
     <span className="inline-flex items-center gap-2 font-semibold text-white/85">
-      {ownerPic ? <img src={media(ownerPic)} alt="" className="size-6 rounded-full object-cover" /> : <span className="grid size-6 place-items-center rounded-full bg-white/15 text-[11px] font-bold">{ownerName.slice(0, 1).toUpperCase()}</span>}
+      {ownerPic ? (
+        <img src={media(ownerPic)} alt="" className="size-6 rounded-full object-cover" />
+      ) : (
+        <span className="grid size-6 place-items-center rounded-full bg-white/15 text-[11px] font-bold">{ownerName.slice(0, 1).toUpperCase()}</span>
+      )}
       {ownerName}
     </span>
   );
@@ -412,7 +543,9 @@ export function PlaylistPage({ id }: { id: string }) {
   );
 }
 
-const Tile = ({ bg, children }: { bg: string; children: ReactNode }) => <div className={clsx("grid size-full place-items-center rounded-lg", bg)}>{children}</div>;
+const Tile = ({ bg, children }: { bg: string; children: ReactNode }) => (
+  <div className={clsx("grid size-full place-items-center rounded-lg", bg)}>{children}</div>
+);
 
 export function LikedPage() {
   const liked = useLibrary((s) => s.liked);
@@ -425,7 +558,11 @@ export function LikedPage() {
       title="Liked songs"
       sub={profileName || "Everything you hearted"}
       look={{ color: "#3a2bd8" }}
-      cover={<Tile bg="bg-gradient-to-br from-[#3a12ff] via-[#7a6cf0] to-[#b9f2dd]"><Heart className="size-24 fill-white text-white" strokeWidth={1.5} strokeLinejoin="round" /></Tile>}
+      cover={
+        <Tile bg="bg-gradient-to-br from-[#3a12ff] via-[#7a6cf0] to-[#b9f2dd]">
+          <Heart className="size-24 fill-white text-white" strokeWidth={1.5} strokeLinejoin="round" />
+        </Tile>
+      }
       coverSrc={null}
       tracks={tracks}
       empty="Tap the heart on any song to keep it here."
@@ -436,19 +573,36 @@ export function LikedPage() {
 export function RecentPage() {
   const history = useLibrary((s) => s.history);
   const byId = useTrackIndex();
-  const tracks = history.map((h) => byId.get(h.id)).filter((t): t is Track => !!t).slice(0, 100);
+  const tracks = history
+    .map((h) => byId.get(h.id))
+    .filter((t): t is Track => !!t)
+    .slice(0, 100);
   return (
     <CollectionView
       kind="History"
       title="Recently played"
       sub="The last 100 songs you listened to"
-      cover={<Tile bg="bg-gradient-to-br from-[#b8572a] to-[#4a200f]"><Clock3 className="size-20 text-white" /></Tile>}
+      cover={
+        <Tile bg="bg-gradient-to-br from-[#b8572a] to-[#4a200f]">
+          <Clock3 className="size-20 text-white" />
+        </Tile>
+      }
       coverSrc={null}
       tracks={tracks}
       empty="Songs you play show up here."
       actions={
         history.length > 0 && (
-          <RoundBtn label="Clear history" onClick={() => void askConfirm({ title: "Clear your listening history?", body: "Recently played and your recommendations start fresh.", action: "Clear", danger: true }).then((ok) => ok && useLibrary.setState({ history: [] }))}>
+          <RoundBtn
+            label="Clear history"
+            onClick={() =>
+              void askConfirm({
+                title: "Clear your listening history?",
+                body: "Recently played and your recommendations start fresh.",
+                action: "Clear",
+                danger: true,
+              }).then((ok) => ok && useLibrary.setState({ history: [] }))
+            }
+          >
             <Trash2 className="size-[18px]" />
           </RoundBtn>
         )
@@ -459,13 +613,20 @@ export function RecentPage() {
 
 export function LocalPage() {
   const tracks = useLibrary((s) => s.tracks);
-  const sorted = useMemo(() => [...tracks].sort((a, b) => a.artist.localeCompare(b.artist) || a.album.localeCompare(b.album) || (a.trackNo ?? 0) - (b.trackNo ?? 0)), [tracks]);
+  const sorted = useMemo(
+    () => [...tracks].sort((a, b) => a.artist.localeCompare(b.artist) || a.album.localeCompare(b.album) || (a.trackNo ?? 0) - (b.trackNo ?? 0)),
+    [tracks],
+  );
   return (
     <CollectionView
       kind="Folder"
       title="On this computer"
       sub="Music files you added to Glint"
-      cover={<Tile bg="bg-gradient-to-br from-[#1f8f8a] to-[#0d3940]"><FolderPlus className="size-20 text-white" /></Tile>}
+      cover={
+        <Tile bg="bg-gradient-to-br from-[#1f8f8a] to-[#0d3940]">
+          <FolderPlus className="size-20 text-white" />
+        </Tile>
+      }
       coverSrc={null}
       tracks={sorted}
       empty="Add a folder and Glint reads the tags, covers and lyrics."
@@ -479,6 +640,25 @@ export function LocalPage() {
           </RoundBtn>
         </>
       }
+    />
+  );
+}
+
+export function MixPage({ id }: { id: string }) {
+  const mix = useMemo(() => madeForYou().find((m) => m.id === id), [id]);
+  const q = useQuery(mix ? `mix:${id}:${week()}` : null, () => tracksOfMix(mix!));
+  if (!mix) return <p className="px-10 pt-28 text-sm text-white/45">This mix isn't ready yet. Play a few more songs.</p>;
+  return (
+    <CollectionView
+      kind="Made for you"
+      title={mix.title}
+      sub={mix.sub}
+      cover={<Cover src={coverOf(mix)} className="size-full" rounded="rounded-lg" mark={false} />}
+      coverSrc={null}
+      tracks={q.data ?? []}
+      loading={q.loading}
+      error={q.error}
+      empty="Couldn't build this mix right now. Try again in a moment."
     />
   );
 }

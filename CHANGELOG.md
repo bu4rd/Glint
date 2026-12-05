@@ -2,6 +2,29 @@
 
 All notable changes to Glint are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-05
+
+### Added
+- **AI DJ:** tell it a vibe, an artist or a moment and it starts a fresh set for you, with a male or female voice.
+- **Made for you** on Home: Discover Weekly, On Repeat, Repeat Rewind, Daily Mixes, genre mixes and mood mixes.
+- **Your Mix** in Library: 100 songs from the artists you love, built from your picks.
+- A short **taste setup** the first time you open Glint: genres, favorite artists, versions you like and how much new music you want. Every step can be skipped.
+- **Popular artists** on Home with 100 artists to explore.
+- **User search** with profiles and colored badges.
+- More **Discord** options: status line, timeline, artwork, badge, show while paused and both buttons.
+- More **YouTube** options: ask to sign in and a data saver audio quality.
+- Right-click the tiles at the top of Home to replace, move or remove them.
+- Snowfall works on every appearance.
+- Hold and drag any row sideways to scroll it.
+
+### Changed
+- A new glowing intro when Glint opens.
+- Autoplay follows your taste and keeps remixes to the versions you like.
+- A tighter sidebar and a smaller search bar.
+- Live radio is gone from Home.
+- No music plays the very first time you open Glint.
+- Limits: 50 playlists, 1,000 liked songs, 5,000 songs per playlist, 500 saved albums and playlists, 30 image uploads per hour and profile pictures up to 8 MB.
+
 ## [1.2.1] - 2026-12-04
 
 ### Added
@@ -23,7 +46,7 @@ All notable changes to Glint are listed here. The format follows [Keep a Changel
 - **Import from anywhere**: Spotify, Apple Music, YouTube Music, YouTube (playlists and video tracklists), SoundCloud, Deezer, TIDAL, TikTok sounds, Bandcamp, any music page, a pasted song list or a file.
 - **Spotify Liked Songs from this PC**: copy them in the Spotify app and import in one click, or use your Spotify data export. They go straight into your Liked songs.
 - **Themes**: Match song (your cover art colors the whole app), Modern, Spotify style, Midnight, AMOLED, Sunset, Ocean, Rose, Forest, Retro and Christmas with snowfall.
-- **Make it yours**: pick every color, glow and font yourself in Settings → Appearance → Your own, with one-click reset.
+- **Make it yours**: pick every color, glow and font yourself in Settings â†’ Appearance â†’ Your own, with one-click reset.
 - **Sidebar**: quick links to your pages, Liked songs, Recently played and playlists. Turn it on with the button in the top left corner.
 - **Play when Glint opens**: continue your last song, start something new, or stay quiet.
 - Quick play buttons on cards, playlists and the queue.
@@ -77,6 +100,7 @@ All notable changes to Glint are listed here. The format follows [Keep a Changel
 - Share pages with a preview player and embeddable cards.
 - Signing in to YouTube (TV-style code) for age-restricted songs; the token is encrypted with Windows DPAPI.
 
+[1.3.0]: https://github.com/bytezlol/Glint/releases/tag/v1.3.0
 [1.2.1]: https://github.com/bytezlol/Glint/releases/tag/v1.2.1
 [1.1.2]: https://github.com/bytezlol/Glint/releases/tag/v1.1.2
 [1.1.1]: https://github.com/bytezlol/Glint/releases/tag/v1.1.1

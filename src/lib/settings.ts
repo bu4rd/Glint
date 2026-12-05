@@ -1,17 +1,30 @@
+import { NO_TASTE, type Taste } from "./taste";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CollectionRef } from "./library";
 import { DEFAULT_CUSTOM, type CustomTheme, type ThemeId } from "./themes";
 
-export type Page = "home" | "search" | "library" | "liked" | "recent" | "local" | "discover" | "radio" | "settings" | "profile";
+export interface DiscordLook {
+  status: "title" | "artist" | "app";
+  timeline: boolean;
+  artwork: boolean;
+  badge: boolean;
+  paused: boolean;
+  playButton: boolean;
+  getButton: boolean;
+}
+
+export const DISCORD_LOOK: DiscordLook = { status: "title", timeline: true, artwork: true, badge: true, paused: false, playButton: true, getButton: false };
+
+export type Page = "home" | "search" | "dj" | "library" | "liked" | "recent" | "local" | "discover" | "radio" | "settings" | "profile";
 
 export type Route =
   | { page: Page }
-
   | { page: "item"; id: string; ref?: Omit<CollectionRef, "at"> }
-
   | { page: "playlist"; id: string }
-  | { page: "album"; id: string };
+  | { page: "album"; id: string }
+  | { page: "user"; id: string }
+  | { page: "mix"; id: string };
 
 interface Settings {
   route: Route;
@@ -26,8 +39,14 @@ interface Settings {
 
   welcome: boolean;
   startPlay: "last" | "new" | "off";
+  djVoice: "male" | "female";
+  taste: Taste;
+  tasteAsked: boolean;
+  discord: DiscordLook;
+  ytAskSignIn: boolean;
+  ytQuality: "high" | "saver";
   theme: ThemeId;
-  snow: boolean;
+  snowfall: boolean | null;
   sidebar: boolean;
   custom: CustomTheme;
 
@@ -40,7 +59,33 @@ interface Settings {
 
   profileName: string;
   profileAvatar: string | null;
-  set(patch: Partial<Pick<Settings, "doubleClick" | "startEmpty" | "welcome" | "startPlay" | "theme" | "snow" | "sidebar" | "custom" | "openAtLogin" | "outputDevice" | "pauseOnDeviceChange" | "volumeStep" | "profileName" | "profileAvatar">>): void;
+  set(
+    patch: Partial<
+      Pick<
+        Settings,
+        | "doubleClick"
+        | "startEmpty"
+        | "welcome"
+        | "startPlay"
+        | "djVoice"
+        | "taste"
+        | "tasteAsked"
+        | "discord"
+        | "ytAskSignIn"
+        | "ytQuality"
+        | "theme"
+        | "snowfall"
+        | "sidebar"
+        | "custom"
+        | "openAtLogin"
+        | "outputDevice"
+        | "pauseOnDeviceChange"
+        | "volumeStep"
+        | "profileName"
+        | "profileAvatar"
+      >
+    >,
+  ): void;
   go(r: Route): void;
 
   setPage(p: Page): void;
@@ -66,8 +111,14 @@ export const useSettings = create<Settings>()(
       startEmpty: false,
       welcome: true,
       startPlay: "last",
+      djVoice: "male",
+      taste: NO_TASTE,
+      tasteAsked: false,
+      discord: DISCORD_LOOK,
+      ytAskSignIn: true,
+      ytQuality: "high",
       theme: "glint",
-      snow: true,
+      snowfall: null,
       sidebar: false,
       custom: DEFAULT_CUSTOM,
       openAtLogin: true,
@@ -97,10 +148,34 @@ export const useSettings = create<Settings>()(
       setOnlineLyrics: (onlineLyrics) => set({ onlineLyrics }),
       setSearchSource: (searchSource) => set({ searchSource }),
     }),
-    { name: "glint-settings", partialize: (s) => ({
-        onlineLyrics: s.onlineLyrics, view: s.view, searchSource: s.searchSource, doubleClick: s.doubleClick, startEmpty: s.startEmpty, welcome: s.welcome, startPlay: s.startPlay, theme: s.theme, snow: s.snow, sidebar: s.sidebar, custom: s.custom, openAtLogin: s.openAtLogin,
-        outputDevice: s.outputDevice, pauseOnDeviceChange: s.pauseOnDeviceChange, volumeStep: s.volumeStep, profileName: s.profileName, profileAvatar: s.profileAvatar,
-      }) },
+    {
+      name: "glint-settings",
+      partialize: (s) => ({
+        onlineLyrics: s.onlineLyrics,
+        view: s.view,
+        searchSource: s.searchSource,
+        doubleClick: s.doubleClick,
+        startEmpty: s.startEmpty,
+        welcome: s.welcome,
+        startPlay: s.startPlay,
+        djVoice: s.djVoice,
+        taste: s.taste,
+        tasteAsked: s.tasteAsked,
+        discord: s.discord,
+        ytAskSignIn: s.ytAskSignIn,
+        ytQuality: s.ytQuality,
+        theme: s.theme,
+        snowfall: s.snowfall,
+        sidebar: s.sidebar,
+        custom: s.custom,
+        openAtLogin: s.openAtLogin,
+        outputDevice: s.outputDevice,
+        pauseOnDeviceChange: s.pauseOnDeviceChange,
+        volumeStep: s.volumeStep,
+        profileName: s.profileName,
+        profileAvatar: s.profileAvatar,
+      }),
+    },
   ),
 );
 

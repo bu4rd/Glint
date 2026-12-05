@@ -1,36 +1,130 @@
 /// <reference types="vite/client" />
 interface ImportedTrack {
-  id: string; title: string; artist: string; album: string; albumArtist: string; duration: number;
-  trackNo: number | null; year: number | null; genre: string | null; cover: string | null; src: string; path: string; addedAt: number;
+  id: string;
+  title: string;
+  artist: string;
+  album: string;
+  albumArtist: string;
+  duration: number;
+  trackNo: number | null;
+  year: number | null;
+  genre: string | null;
+  cover: string | null;
+  src: string;
+  path: string;
+  addedAt: number;
 }
 type StreamSource = "youtube" | "soundcloud";
 interface RemoteTrack {
-  id: string; source: StreamSource; title: string; artist: string; artistId: string | null; artists?: { id: string | null; name: string }[]; album: string | null; albumId: string | null;
-  duration: number; cover: string | null; explicit: boolean; plays: number | null;
+  id: string;
+  source: StreamSource;
+  title: string;
+  artist: string;
+  artistId: string | null;
+  artists?: { id: string | null; name: string }[];
+  album: string | null;
+  albumId: string | null;
+  duration: number;
+  cover: string | null;
+  explicit: boolean;
+  plays: number | null;
 }
-interface RemoteItem { id: string; source: StreamSource; type: "artist" | "album" | "playlist"; title: string; sub: string; cover: string | null; year?: number }
-interface RemotePage extends RemoteItem { tracks: RemoteTrack[]; albums: RemoteItem[]; singles: RemoteItem[]; description?: string; verified?: boolean; banner?: string | null; listeners?: string | null; followers?: number | null }
-interface LyricMatch { track: RemoteTrack; title: string; artist: string; cover: string | null; snippet: string }
-interface Imported { name: string; owner?: string | null; cover?: string | null; service: string; tracks: RemoteTrack[]; missing: string[] }
-interface GateStatus { verified: boolean; authorized: boolean; user?: string | null }
-interface AppUpdate { version: string; current: string; notes: string; date?: string | null; url: string; size: number; sameVersion: boolean; build: number }
-interface SearchAnswer { lyrics?: LyricMatch[]; tracks: RemoteTrack[]; artists: RemoteItem[]; albums: RemoteItem[]; playlists: RemoteItem[] }
+interface RemoteItem {
+  id: string;
+  source: StreamSource;
+  type: "artist" | "album" | "playlist";
+  title: string;
+  sub: string;
+  cover: string | null;
+  year?: number;
+}
+interface RemotePage extends RemoteItem {
+  tracks: RemoteTrack[];
+  albums: RemoteItem[];
+  singles: RemoteItem[];
+  description?: string;
+  verified?: boolean;
+  banner?: string | null;
+  listeners?: string | null;
+  followers?: number | null;
+}
+interface LyricMatch {
+  track: RemoteTrack;
+  title: string;
+  artist: string;
+  cover: string | null;
+  snippet: string;
+}
+interface Imported {
+  name: string;
+  owner?: string | null;
+  cover?: string | null;
+  service: string;
+  tracks: RemoteTrack[];
+  missing: string[];
+}
+interface GateStatus {
+  verified: boolean;
+  authorized: boolean;
+  user?: string | null;
+}
+interface AppUpdate {
+  version: string;
+  current: string;
+  notes: string;
+  date?: string | null;
+  url: string;
+  size: number;
+  sameVersion: boolean;
+  build: number;
+}
+interface SearchAnswer {
+  lyrics?: LyricMatch[];
+  tracks: RemoteTrack[];
+  artists: RemoteItem[];
+  albums: RemoteItem[];
+  playlists: RemoteItem[];
+}
 type YoutubeStatus =
   | { state: "signed-out" }
   | { state: "waiting"; code: { userCode: string; verificationUrl: string; expiresAt: number } }
   | { state: "signed-in"; name?: string; photo?: string }
   | { state: "error"; message: string };
 interface SharedThing {
-  id: string; kind: "playlist" | "track"; title: string; description?: string; owner?: string; avatar?: string | null;
-  cover?: string | null; banner?: string | null; color: string; font?: string;
+  id: string;
+  kind: "playlist" | "track";
+  title: string;
+  description?: string;
+  owner?: string;
+  avatar?: string | null;
+  cover?: string | null;
+  banner?: string | null;
+  color: string;
+  font?: string;
   tracks: { id: string; kind: string; title: string; artist: string; album?: string; duration: number; cover?: string | null; explicit?: boolean }[];
 }
 interface CacheStats {
-  cache: number; cacheSongs: number; downloads: number; downloadSongs: number; free: number; disk: number;
+  cache: number;
+  cacheSongs: number;
+  downloads: number;
+  downloadSongs: number;
+  free: number;
+  disk: number;
   settings: { maxCache: number; maxDownloads: number; downloadLiked: boolean };
 }
 type MemoryCard =
-  | { kind: "page"; title: string; sub?: string; label?: string; verified?: boolean; banner?: string | null; cover?: string | null; round?: boolean; color?: string; font?: string }
+  | {
+      kind: "page";
+      title: string;
+      sub?: string;
+      label?: string;
+      verified?: boolean;
+      banner?: string | null;
+      cover?: string | null;
+      round?: boolean;
+      color?: string;
+      font?: string;
+    }
   | { kind: "lyrics"; lines: string[]; title: string; artist: string; cover?: string | null; color?: string };
 interface GlintBridge {
   store: { set(key: string, value: string): void; remove(key: string): void };
@@ -93,10 +187,28 @@ interface GlintBridge {
     signIn(): Promise<{ userCode: string; verificationUrl: string; expiresAt: number }>;
     cancel(): void;
     signOut(): void;
+    quality(saver: boolean): void;
     onStatus(cb: (s: YoutubeStatus) => void): () => void;
   };
+  dj: {
+    plan(request: string, taste: string, recent: string): Promise<{ intro: string; picks: { title: string; artist: string }[] }>;
+    voice(text: string, voice: "male" | "female"): Promise<ArrayBuffer>;
+  };
   discord: {
-    setSong(song: { id?: string; title: string; artist: string; album?: string; cover?: string | null; duration: number; position: number; playing: boolean; url?: string } | null): void;
+    setSong(
+      song: {
+        id?: string;
+        title: string;
+        artist: string;
+        album?: string;
+        cover?: string | null;
+        duration: number;
+        position: number;
+        playing: boolean;
+        url?: string;
+        look?: import("./lib/settings").DiscordLook;
+      } | null,
+    ): void;
     setEnabled(on: boolean): void;
     status(): Promise<{ state: "off" | "no-app-id" | "connecting" | "connected" | "no-discord"; user?: string }>;
   };

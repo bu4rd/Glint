@@ -17,6 +17,7 @@ import { UpdateDialog } from "./components/UpdateDialog";
 import { PlayerBar } from "./components/PlayerBar";
 import { NowPlaying } from "./components/NowPlaying";
 import { Welcome } from "./components/Welcome";
+import { TasteSetup } from "./components/TasteSetup";
 import { DiscordGate } from "./components/DiscordGate";
 import { Home } from "./pages/Home";
 import { Search } from "./pages/Search";
@@ -25,7 +26,9 @@ import { Radio } from "./pages/Radio";
 import { Discover } from "./pages/Discover";
 import { Settings } from "./pages/Settings";
 import { Profile } from "./pages/Profile";
-import { LikedPage, LocalAlbumPage, LocalPage, PlaylistPage, RecentPage, RemoteItemPage } from "./pages/Collection";
+import { UserPage } from "./pages/User";
+import { Dj } from "./pages/Dj";
+import { LikedPage, LocalAlbumPage, LocalPage, PlaylistPage, RecentPage, RemoteItemPage, MixPage } from "./pages/Collection";
 import { useSettings, type Route } from "./lib/settings";
 import { next, prev, seek, getTime, toggle, usePlayer, setVolume, toggleMute, setNowPlayingOpen } from "./lib/player";
 import { useRadioNowPlaying } from "./lib/radio";
@@ -39,8 +42,14 @@ function Page({ route }: { route: Route }) {
       return <LocalAlbumPage id={route.id} />;
     case "playlist":
       return <PlaylistPage id={route.id} />;
+    case "mix":
+      return <MixPage id={route.id} />;
+    case "user":
+      return <UserPage handle={route.id} />;
     case "search":
       return <Search />;
+    case "dj":
+      return <Dj />;
     case "library":
       return <Library />;
     case "liked":
@@ -141,6 +150,7 @@ export default function App() {
       <ImportDialog />
       <UpdateDialog />
       <NowPlaying />
+      <TasteSetup />
       <Welcome />
       <DiscordGate />
     </div>

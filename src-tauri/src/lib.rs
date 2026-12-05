@@ -1,6 +1,7 @@
 mod cache;
 mod commands;
 mod discord;
+mod dj;
 mod error;
 mod gate;
 mod http;
@@ -157,6 +158,7 @@ pub fn run() {
             commands::youtube_sign_in,
             commands::youtube_cancel,
             commands::youtube_sign_out,
+            commands::youtube_quality,
             commands::share_create,
             commands::thumbar_icons,
             commands::thumbar_state,
@@ -164,6 +166,8 @@ pub fn run() {
             gate::gate_check,
             gate::gate_start,
             gate::gate_invite,
+            dj::dj_plan,
+            dj::dj_voice,
             updater::update_check,
             updater::update_install,
             commands::yt_interpreter,

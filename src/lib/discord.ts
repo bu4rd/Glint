@@ -1,4 +1,5 @@
 import { usePlayer, usePlayhead } from "./player";
+import { DISCORD_LOOK, useSettings } from "./settings";
 
 export const discordOn = () => localStorage.getItem("glint-discord") !== "0";
 export function setDiscordOn(on: boolean) {
@@ -14,7 +15,7 @@ function sync(force = false) {
   if (!bridge) return;
   const p = usePlayer.getState();
   const t = p.current();
-  if (!t || t.kind === "radio" && !p.playing) {
+  if (!t || (t.kind === "radio" && !p.playing)) {
     if (last !== "none" || force) bridge.setSong(null);
     last = "none";
     return;
@@ -37,6 +38,7 @@ function sync(force = false) {
     position: time,
     playing: p.playing,
     url,
+    look: { ...DISCORD_LOOK, ...useSettings.getState().discord },
   });
 }
 
@@ -44,5 +46,6 @@ export function initDiscord() {
   window.glint?.discord?.setEnabled(discordOn());
   usePlayer.subscribe(() => sync());
   usePlayhead.subscribe(() => sync());
+  useSettings.subscribe((s, old) => s.discord !== old.discord && sync(true));
   sync(true);
 }

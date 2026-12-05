@@ -3,6 +3,7 @@ import { Check, Copy, ExternalLink, Loader2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { GlintMark } from "./Logo";
+import { useSettings } from "../lib/settings";
 
 export const useSignIn = create<{ open: boolean }>(() => ({ open: false }));
 export const openYoutubeSignIn = () => useSignIn.setState({ open: true });
@@ -10,6 +11,10 @@ export const openYoutubeSignIn = () => useSignIn.setState({ open: true });
 export const useYoutube = create<{ status: YoutubeStatus }>(() => ({ status: { state: "signed-out" } }));
 window.glint?.youtube?.status().then((status) => useYoutube.setState({ status }));
 window.glint?.youtube?.onStatus((status) => useYoutube.setState({ status }));
+
+const syncQuality = () => window.glint?.youtube?.quality(useSettings.getState().ytQuality === "saver");
+syncQuality();
+useSettings.subscribe((s, old) => s.ytQuality !== old.ytQuality && syncQuality());
 
 function Splash({ tone = "white" }: { tone?: string }) {
   const dots = Array.from({ length: 14 }, (_, i) => (i / 14) * Math.PI * 2);
@@ -54,8 +59,9 @@ export function YoutubeSignIn() {
     setError(null);
     window.glint?.youtube
       ?.signIn()
-      .catch((e: unknown) => setError(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "Couldn't reach YouTube."));
-
+      .catch((e: unknown) =>
+        setError(e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "Couldn't reach YouTube."),
+      );
   }, [open]);
 
   useEffect(() => {
@@ -74,12 +80,20 @@ export function YoutubeSignIn() {
   const code = status.state === "waiting" ? status.code : null;
   const link = code ? `${code.verificationUrl}?user_code=${encodeURIComponent(code.userCode)}` : "https://www.google.com/device";
 
-  const host = code ? `${new URL(code.verificationUrl).host.replace(/^www\./, "")}${new URL(code.verificationUrl).pathname.replace(/\/$/, "")}` : "google.com/device";
+  const host = code
+    ? `${new URL(code.verificationUrl).host.replace(/^www\./, "")}${new URL(code.verificationUrl).pathname.replace(/\/$/, "")}`
+    : "google.com/device";
 
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[60] grid place-items-center bg-black/60 backdrop-blur-md" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => e.target === e.currentTarget && close()}>
+        <motion.div
+          className="fixed inset-0 z-[60] grid place-items-center bg-black/60 backdrop-blur-md"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onMouseDown={(e) => e.target === e.currentTarget && close()}
+        >
           <motion.div
             initial={{ opacity: 0, scale: 0.9, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -88,7 +102,11 @@ export function YoutubeSignIn() {
             className="relative w-[440px] overflow-hidden rounded-3xl border border-white/10 bg-surface/95 p-8 text-center shadow-2xl shadow-black/70"
           >
             <div className="pointer-events-none absolute -top-24 left-1/2 size-72 -translate-x-1/2 rounded-full bg-white/[0.07] blur-3xl" />
-            <button onClick={close} aria-label="Close" className="absolute right-4 top-4 grid size-8 place-items-center rounded-lg text-white/50 transition hover:bg-white/[0.08] hover:text-white">
+            <button
+              onClick={close}
+              aria-label="Close"
+              className="absolute right-4 top-4 grid size-8 place-items-center rounded-lg text-white/50 transition hover:bg-white/[0.08] hover:text-white"
+            >
               <X className="size-4" />
             </button>
 
@@ -113,7 +131,9 @@ export function YoutubeSignIn() {
             ) : (
               <>
                 <h2 className="mt-6 text-2xl font-bold tracking-[-0.03em]">Sign in to YouTube</h2>
-                <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-white/55">Lets Glint play age-restricted songs. Enter this code at {host} with your Google account. You never type your password into Glint.</p>
+                <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-white/55">
+                  Lets Glint play age-restricted songs. Enter this code at {host} with your Google account. You never type your password into Glint.
+                </p>
 
                 <div className="mt-6 flex min-h-16 items-center justify-center gap-1.5">
                   {code ? (
@@ -158,7 +178,10 @@ export function YoutubeSignIn() {
                   </button>
                 </div>
                 {(status.state === "error" || error) && (
-                  <button onClick={() => (setError(null), window.glint?.youtube?.signIn().catch(() => setError("Couldn't reach YouTube.")))} className="mt-3 text-xs font-semibold text-white/60 hover:text-white">
+                  <button
+                    onClick={() => (setError(null), window.glint?.youtube?.signIn().catch(() => setError("Couldn't reach YouTube.")))}
+                    className="mt-3 text-xs font-semibold text-white/60 hover:text-white"
+                  >
                     Get a new code
                   </button>
                 )}

@@ -8,6 +8,7 @@ import { createEffects, applySpeed, onTrackChange } from "./effects";
 import { useSettings } from "./settings";
 import { media } from "./media";
 import { openYoutubeSignIn, useYoutube } from "../components/YoutubeSignIn";
+import { shapeForTaste } from "./taste";
 
 type Repeat = "off" | "all" | "one";
 export type ShuffleMode = "off" | "on" | "smart";
@@ -112,9 +113,16 @@ export function getHeardTime() {
   return Math.max(0, a.currentTime - Math.min(lag, 0.5) * a.playbackRate);
 }
 
+let duck = 1;
+
+export function setDuck(v: number) {
+  duck = Math.max(0, Math.min(1, v));
+  applyVolume();
+}
+
 function applyVolume() {
   const { volume, muted } = get();
-  for (const a of els) a.volume = muted ? 0 : volume * volume;
+  for (const a of els) a.volume = muted ? 0 : volume * volume * duck;
 }
 applyVolume();
 
@@ -129,7 +137,8 @@ for (const a of els) {
     if (a !== el()) return;
 
     if (document.hidden) {
-      if (Math.floor(a.currentTime / 10) !== Math.floor(hiddenSaved / 10)) localStorage.setItem("glint-queue-time", String(Math.round((hiddenSaved = a.currentTime))));
+      if (Math.floor(a.currentTime / 10) !== Math.floor(hiddenSaved / 10))
+        localStorage.setItem("glint-queue-time", String(Math.round((hiddenSaved = a.currentTime))));
       return;
     }
     setTime(a.currentTime);
@@ -146,7 +155,7 @@ for (const a of els) {
 
     window.glint?.sources?.why(t.id).then((why) => {
       if (get().current()?.id !== t.id) return;
-      if (why && /sign in/i.test(why) && useYoutube.getState().status.state !== "signed-in") {
+      if (why && /sign in/i.test(why) && useSettings.getState().ytAskSignIn && useYoutube.getState().status.state !== "signed-in") {
         waitingForSignIn = t.id;
         set({ error: null, notice: `Sign in with YouTube to play “${t.title}”. It's age-restricted.` });
         openYoutubeSignIn();
@@ -233,10 +242,10 @@ async function autoplayFill() {
       perArtist.set(a, (perArtist.get(a) ?? 0) + 1);
       return perArtist.get(a)! <= 2;
     });
-    if (fresh.length) set({ queue: [...st.queue, ...fresh.slice(0, 20).map((t) => ({ ...t, recommended: true }))] });
+    const picks = shapeForTaste(seed, fresh, useSettings.getState().taste);
+    if (picks.length) set({ queue: [...st.queue, ...picks.slice(0, 20).map((t) => ({ ...t, recommended: true }))] });
     prefetchNext();
   } catch {
-
   } finally {
     autoplaying = null;
   }
@@ -265,7 +274,9 @@ export function play() {
     ensureGraph();
     ctx?.resume();
   }
-  el().play().catch(() => set({ playing: false, buffering: false }));
+  el()
+    .play()
+    .catch(() => set({ playing: false, buffering: false }));
 }
 
 export function pause() {
@@ -336,7 +347,7 @@ async function doSmartFill() {
   }
 }
 
-const shuffled = <T,>(a: T[]) => {
+const shuffled = <T>(a: T[]) => {
   const b = [...a];
   for (let i = b.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -357,8 +368,7 @@ export function next(auto = false) {
   else if (get().shuffle === "smart" && queue[index]?.kind !== "radio") {
     smartFill().then(() => get().index + 1 < get().queue.length && (set({ index: get().index + 1 }), load()));
     return;
-  }
-  else if (repeat === "all" || !auto) set({ index: 0 });
+  } else if (repeat === "all" || !auto) set({ index: 0 });
   else {
     set({ playing: false });
     return;
@@ -468,9 +478,7 @@ function restoreQueue() {
     const at = Number(localStorage.getItem(TIME_KEY)) || saved.time;
     a.addEventListener("loadedmetadata", () => at > 0 && at < a.duration - 2 && ((a.currentTime = at), setTime(at)), { once: true });
     setTime(at);
-  } catch {
-
-  }
+  } catch {}
 }
 restoreQueue();
 
@@ -490,16 +498,23 @@ export async function setOutputDevice(id: string) {
   for (const target of [ctx as unknown as Sink | null, local as unknown as Sink, stream as unknown as Sink]) {
     try {
       await target?.setSinkId?.(id);
-    } catch {
-
-    }
+    } catch {}
   }
 }
 
 let outputs = "";
-navigator.mediaDevices?.enumerateDevices().then((d) => (outputs = d.filter((x) => x.kind === "audiooutput").map((x) => x.deviceId).join()));
+navigator.mediaDevices?.enumerateDevices().then(
+  (d) =>
+    (outputs = d
+      .filter((x) => x.kind === "audiooutput")
+      .map((x) => x.deviceId)
+      .join()),
+);
 navigator.mediaDevices?.addEventListener?.("devicechange", async () => {
-  const now = (await navigator.mediaDevices.enumerateDevices()).filter((x) => x.kind === "audiooutput").map((x) => x.deviceId).join();
+  const now = (await navigator.mediaDevices.enumerateDevices())
+    .filter((x) => x.kind === "audiooutput")
+    .map((x) => x.deviceId)
+    .join();
   if (now !== outputs && useSettings.getState().pauseOnDeviceChange && get().playing) pause();
   outputs = now;
 });

@@ -14,6 +14,8 @@ permissions = [
   "allow-discord-set-enabled",
   "allow-discord-set-song",
   "allow-discord-status",
+  "allow-dj-plan",
+  "allow-dj-voice",
   "allow-export-save-png",
   "allow-fetch-data-url",
   "allow-gate-check",
@@ -48,6 +50,7 @@ permissions = [
   "allow-youtube-cancel",
   "allow-youtube-sign-in",
   "allow-youtube-sign-out",
+  "allow-youtube-quality",
   "allow-youtube-status",
 ]
 

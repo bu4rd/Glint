@@ -49,6 +49,8 @@ export interface Playlist {
 
   cover?: string | null;
 
+  mix?: "remix";
+
   banner?: string | null;
 
   owner?: string;

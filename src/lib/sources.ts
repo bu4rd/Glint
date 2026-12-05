@@ -42,7 +42,8 @@ export const sources = {
   warm: (id: string) => window.glint?.sources?.warm(id),
 };
 
-export const sourceLabel = (s: string) => (s === "youtube" ? "YouTube Music" : s === "soundcloud" ? "SoundCloud" : s === "audius" ? "Audius" : s === "local" ? "On this computer" : s);
+export const sourceLabel = (s: string) =>
+  s === "youtube" ? "YouTube Music" : s === "soundcloud" ? "SoundCloud" : s === "audius" ? "Audius" : s === "local" ? "On this computer" : s;
 
 const cache = new Map<string, Promise<unknown>>();
 
@@ -52,6 +53,25 @@ export function warm<T>(key: string, fn: () => Promise<T>) {
   cache.set(key, p);
   p.catch(() => cache.delete(key));
   setTimeout(() => cache.delete(key), 10 * 60_000);
+}
+
+let warmed = false;
+export function warmSearch() {
+  if (warmed || !sourcesAvailable()) return;
+  warmed = true;
+  void bridge()
+    .search("music", "youtube")
+    .catch(() => (warmed = false));
+}
+
+export function useSlowLoading(loading: boolean, ms = 450) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!loading) return setSlow(false);
+    const t = setTimeout(() => setSlow(true), ms);
+    return () => clearTimeout(t);
+  }, [loading, ms]);
+  return slow;
 }
 
 export function useQuery<T>(key: string | null, fn: () => Promise<T>) {
@@ -69,12 +89,17 @@ export function useQuery<T>(key: string | null, fn: () => Promise<T>) {
     }
     p.then(
       (data) => alive && setState({ key, data, error: null }),
-      (e) => alive && setState({ key, data: null, error: e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "Something went wrong" }),
+      (e) =>
+        alive &&
+        setState({
+          key,
+          data: null,
+          error: e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "Something went wrong",
+        }),
     );
     return () => {
       alive = false;
     };
-
   }, [key]);
   const mine = state.key === key;
   return { data: mine ? state.data : null, error: mine ? state.error : null, loading: !!key && (!mine || (!state.data && !state.error)) };

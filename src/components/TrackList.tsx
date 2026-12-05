@@ -2,17 +2,14 @@ import { useSettings } from "../lib/settings";
 import { openMenu } from "./ContextMenu";
 import { trackMenu } from "../lib/menus";
 import { ArtistLinks } from "./ArtistLinks";
-import { Disc3, ExternalLink, Heart, ListEnd, ListPlus, MoreHorizontal, Pause, Play, Radio, Trash2, FolderOpen, User } from "lucide-react";
-import { useState } from "react";
+import { MoreHorizontal, Pause, Play } from "lucide-react";
 import clsx from "clsx";
 import { Cover } from "./Cover";
-import { Popover } from "./Popover";
-import { addToQueue, playNext, playSong, playTracks, toggle, usePlayer } from "../lib/player";
+import { addToQueue, playTracks, toggle, usePlayer } from "../lib/player";
 import { likedSet, useLibrary } from "../lib/library";
 import { fmtTime, type Track } from "../lib/types";
-import { go } from "../lib/settings";
 import { isStreamed, sources } from "../lib/sources";
-import { likeOrSave } from "./SaveSheet";
+import { SaveButton } from "./SaveSheet";
 
 export function TrackList({
   tracks,
@@ -56,7 +53,6 @@ function Row({
   const isCur = usePlayer((s) => s.current()?.id === t.id);
   const playing = usePlayer((s) => s.playing && s.current()?.id === t.id);
   const liked = useLibrary((s) => likedSet(s.liked).has(t.id));
-  const [menu, setMenu] = useState(false);
 
   return (
     <div
@@ -89,67 +85,18 @@ function Row({
         </div>
       </div>
       {showAlbum && <p className="truncate text-xs text-muted">{t.album}</p>}
-      <button
-        onClick={(e) => likeOrSave(e, t)}
-        aria-label={liked ? "Add to playlist" : "Like"}
-        className={clsx(
-          "grid size-7 place-items-center rounded-md transition",
-          liked ? "text-white" : "text-faint opacity-0 hover:text-white group-hover:opacity-100",
-        )}
-      >
-        <Heart className={clsx("size-3.5", liked && "fill-white")} />
-      </button>
+      <SaveButton track={t} className={clsx("size-7", !liked && "opacity-0 group-hover:opacity-100")} />
       <span className="text-right text-xs tabular-nums text-muted">{fmtTime(t.duration)}</span>
       <div className="relative">
         <button
-          onClick={() => setMenu((m) => !m)}
+          onClick={(e) => openMenu(e, trackMenu(t, { playlistId }))}
           aria-label="More"
           className="grid size-7 place-items-center rounded-md text-faint opacity-0 transition hover:bg-white/[0.07] hover:text-white group-hover:opacity-100"
         >
           <MoreHorizontal className="size-4" />
         </button>
-        <Popover open={menu} onClose={() => setMenu(false)} className="!top-8 w-56">
-          <TrackMenu t={t} close={() => setMenu(false)} />
-        </Popover>
       </div>
     </div>
-  );
-}
-
-export function TrackMenu({ t, close }: { t: Track; close(): void }) {
-  const playlists = useLibrary((s) => s.playlists);
-  const addToPlaylist = useLibrary((s) => s.addToPlaylist);
-  const createPlaylist = useLibrary((s) => s.createPlaylist);
-  const remove = useLibrary((s) => s.removeTracks);
-  const item = (icon: React.ReactNode, label: string, fn: () => void, danger = false) => (
-    <button
-      key={label}
-      onClick={() => (fn(), close())}
-      className={clsx(
-        "flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm hover:bg-white/[0.06]",
-        danger ? "text-red-300" : "text-white/85",
-      )}
-    >
-      {icon}
-      <span className="truncate">{label}</span>
-    </button>
-  );
-  return (
-    <>
-      {item(<ListPlus className="size-4" />, "Play next", () => playNext(t))}
-      {item(<ListEnd className="size-4" />, "Add to queue", () => addToQueue(t))}
-      <div className="my-1 h-px bg-line" />
-      <p className="px-2 py-1 text-[11px] font-semibold text-faint">Add to playlist</p>
-      {playlists.map((p) => item(<span className="size-4" />, p.name, () => addToPlaylist(p.id, [t])))}
-      {item(<span className="size-4 text-center">+</span>, "New playlist", () => createPlaylist(`Playlist ${playlists.length + 1}`, [t]))}
-      <div className="my-1 h-px bg-line" />
-      {isStreamed(t) && t.artistId && item(<User className="size-4" />, "Go to artist", () => go({ page: "item", id: t.artistId! }))}
-      {isStreamed(t) && t.albumId && item(<Disc3 className="size-4" />, "Go to album", () => go({ page: "item", id: t.albumId! }))}
-      {isStreamed(t) && item(<Radio className="size-4" />, "Start radio", () => playSong(t))}
-      {t.path && window.glint && item(<FolderOpen className="size-4" />, "Show in folder", () => window.glint!.reveal(t.path!))}
-      {t.permalink && item(<ExternalLink className="size-4" />, "Open on Audius", () => window.open(t.permalink, "_blank"))}
-      {t.kind === "local" && item(<Trash2 className="size-4" />, "Remove from library", () => remove([t.id]), true)}
-    </>
   );
 }
 

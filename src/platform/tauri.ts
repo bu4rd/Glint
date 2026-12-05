@@ -89,7 +89,7 @@ function createBridge(): GlintBridge {
       set: (patch) => invoke("cache_set", { patch }),
       clear: (downloadsToo) => invoke("cache_clear", { downloadsToo }),
       open: () => quiet(invoke("cache_open")),
-      liked: (ids) => quiet(invoke("cache_liked", { ids })),
+      offline: (ids) => quiet(invoke("cache_offline", { ids })),
     },
     appInfo: () => invoke("app_info"),
     openDataFolder: () => quiet(invoke("app_open_data")),

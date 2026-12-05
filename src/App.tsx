@@ -4,6 +4,7 @@ import { modKey } from "./platform/os";
 import { TitleBar } from "./components/TitleBar";
 import { ThemeLayer } from "./components/ThemeLayer";
 import { Sidebar } from "./components/Sidebar";
+import { NowPanel } from "./components/NowPanel";
 import { Toasts } from "./components/ImportToast";
 import { TrackToasts } from "./components/TrackToasts";
 import { YoutubeSignIn } from "./components/YoutubeSignIn";
@@ -75,6 +76,7 @@ function Page({ route }: { route: Route }) {
 export default function App() {
   const route = useSettings((s) => s.route);
   const hasTrack = usePlayer((s) => s.index >= 0);
+  const nowPanel = useSettings((s) => s.nowPanel);
   const sidebar = useSettings((s) => s.sidebar);
   useRadioNowPlaying();
 
@@ -138,6 +140,7 @@ export default function App() {
             </motion.div>
           </AnimatePresence>
         </main>
+        {hasTrack && nowPanel && ["playlist", "liked", "mix", "item", "album", "recent"].includes(route.page) && <NowPanel />}
       </div>
       {hasTrack && <PlayerBar />}
       <Toasts />

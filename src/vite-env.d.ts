@@ -172,7 +172,7 @@ interface GlintBridge {
     set(patch: Partial<CacheStats["settings"]>): Promise<void>;
     clear(downloadsToo: boolean): Promise<void>;
     open(): void;
-    liked(ids: string[]): void;
+    offline(ids: string[]): void;
   };
   appInfo(): Promise<{ version: string; build: number; runtime: string; webview: string; data: string }>;
   openDataFolder(): void;

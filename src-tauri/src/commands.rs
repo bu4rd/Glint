@@ -172,8 +172,8 @@ pub fn cache_open(app: AppHandle) -> Result<()> {
 }
 
 #[tauri::command]
-pub fn cache_liked(ids: Vec<String>) {
-    playback::download_liked(ids.into_iter().take(5000).collect());
+pub fn cache_offline(ids: Vec<String>) {
+    playback::download_offline(ids.into_iter().take(10_000).collect());
 }
 
 #[derive(Serialize)]

@@ -1,7 +1,7 @@
 import { openMenu } from "./ContextMenu";
 import { trackMenu } from "../lib/menus";
 import { ArtistLinks } from "./ArtistLinks";
-import { Heart, ListMusic, Orbit, SlidersHorizontal, Loader2, Maximize2, Mic2, Radio, Volume1, Volume2, VolumeX, X } from "lucide-react";
+import { ListMusic, Orbit, PanelRight, SlidersHorizontal, Loader2, Maximize2, Mic2, Radio, Volume1, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Cover } from "./Cover";
@@ -27,12 +27,11 @@ import {
   toggleSpatial,
   usePlayer,
 } from "../lib/player";
-import { useLibrary } from "../lib/library";
 import { fmtTime } from "../lib/types";
-import { go } from "../lib/settings";
+import { useSettings } from "../lib/settings";
 import { useCoverColor } from "../lib/color";
 import { NextIcon, PauseIcon, PlayIcon, PrevIcon, RepeatIcon, ShuffleIcon } from "./PlayerIcons";
-import { likeOrSave } from "./SaveSheet";
+import { SaveButton } from "./SaveSheet";
 
 export function PlayerBar() {
   const t = usePlayer((s) => s.current());
@@ -44,7 +43,8 @@ export function PlayerBar() {
   const shuffle = usePlayer((s) => s.shuffle);
   const repeat = usePlayer((s) => s.repeat);
   const spatial = usePlayer((s) => s.spatial);
-  const liked = useLibrary((s) => (t ? s.liked.includes(t.id) : false));
+  const nowPanel = useSettings((s) => s.nowPanel);
+  const setSettings = useSettings((s) => s.set);
   const [queueOpen, setQueueOpen] = useState(false);
   const [soundOpen, setSoundOpen] = useState(false);
 
@@ -84,15 +84,7 @@ export function PlayerBar() {
               <ArtistLinks t={t} />
             </p>
           </div>
-          {!radio && (
-            <button
-              onClick={(e) => likeOrSave(e, t)}
-              aria-label={liked ? "Add to playlist" : "Like"}
-              className={clsx("ml-1 shrink-0 rounded-lg p-1.5 transition hover:bg-white/[0.07]", liked ? "text-white" : "text-faint hover:text-white")}
-            >
-              <Heart className={clsx("size-4", liked && "fill-white")} />
-            </button>
-          )}
+          {!radio && <SaveButton track={t} className="ml-1.5 p-1" />}
         </div>
 
         <div className="flex flex-col items-center gap-1.5">
@@ -150,6 +142,9 @@ export function PlayerBar() {
           </Ctl>
           <Ctl label="Lyrics" onClick={() => setNowPlayingOpen(true)} disabled={radio}>
             {radio ? <Radio className="size-4" /> : <Mic2 className="size-4" />}
+          </Ctl>
+          <Ctl label="Now playing view" on={nowPanel} onClick={() => setSettings({ nowPanel: !nowPanel })}>
+            <PanelRight className="size-4" />
           </Ctl>
           <div className="relative">
             <Ctl label="Queue" on={queueOpen} onClick={() => setQueueOpen((o) => !o)}>

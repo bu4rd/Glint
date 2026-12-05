@@ -74,16 +74,45 @@ export function useSlowLoading(loading: boolean, ms = 450) {
   return slow;
 }
 
+const DISK = "glint-q:";
+const KEEP = /^(home|page|mix|tracks|genre|radio|new):/;
+
+function fromDisk<T>(key: string | null): T | null {
+  if (!key || !KEEP.test(key)) return null;
+  try {
+    return JSON.parse(localStorage.getItem(DISK + key) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+function toDisk(key: string, data: unknown) {
+  if (!KEEP.test(key) || data == null) return;
+  try {
+    const index = (JSON.parse(localStorage.getItem(DISK) ?? "[]") as string[]).filter((k) => k !== key);
+    index.unshift(key);
+    for (const old of index.splice(40)) localStorage.removeItem(DISK + old);
+    localStorage.setItem(DISK, JSON.stringify(index));
+    localStorage.setItem(DISK + key, JSON.stringify(data));
+  } catch {
+    localStorage.removeItem(DISK + key);
+  }
+}
+
 export function useQuery<T>(key: string | null, fn: () => Promise<T>) {
-  const [state, setState] = useState<{ key: string | null; data: T | null; error: string | null }>({ key: null, data: null, error: null });
+  const [state, setState] = useState<{ key: string | null; data: T | null; error: string | null }>(() => ({ key, data: fromDisk<T>(key), error: null }));
   useEffect(() => {
     if (!key) return setState({ key: null, data: null, error: null });
     let alive = true;
-    setState((s) => (s.key === key ? s : { key, data: null, error: null }));
+    setState((s) => (s.key === key ? s : { key, data: fromDisk<T>(key), error: null }));
     let p = cache.get(key) as Promise<T> | undefined;
     if (!p) {
       p = fn();
       cache.set(key, p);
+      p.then(
+        (data) => toDisk(key, data),
+        () => {},
+      );
       p.catch(() => cache.delete(key));
       setTimeout(() => cache.delete(key), 10 * 60_000);
     }
@@ -91,11 +120,15 @@ export function useQuery<T>(key: string | null, fn: () => Promise<T>) {
       (data) => alive && setState({ key, data, error: null }),
       (e) =>
         alive &&
-        setState({
-          key,
-          data: null,
-          error: e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "Something went wrong",
-        }),
+        setState((s) =>
+          s.key === key && s.data
+            ? s
+            : {
+                key,
+                data: null,
+                error: e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") : "Something went wrong",
+              },
+        ),
     );
     return () => {
       alive = false;

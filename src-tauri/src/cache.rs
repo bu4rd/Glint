@@ -147,17 +147,13 @@ fn evict(s: &mut State) {
 
 pub fn set_pinned(ids: &[String]) -> Vec<String> {
     let mut s = STATE.lock();
-    let want: std::collections::HashSet<&String> = if s.settings.download_liked { ids.iter().collect() } else { Default::default() };
+    let want: std::collections::HashSet<&String> = ids.iter().collect();
     for (id, e) in s.index.iter_mut() {
         e.pinned = want.contains(id);
     }
     evict(&mut s);
     save(&s);
     want.into_iter().filter(|id| !s.index.contains_key(*id)).cloned().collect()
-}
-
-pub fn settings() -> Settings {
-    STATE.lock().settings
 }
 
 pub fn set_settings(patch: SettingsPatch) -> Result<()> {

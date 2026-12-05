@@ -104,9 +104,20 @@ export const POPULAR_ARTISTS = [
   "Selena Gomez",
 ];
 
+const DISK = "glint-artists";
+const disk: Record<string, Ref> = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(DISK) ?? "{}");
+  } catch {
+    return {};
+  }
+})();
 const found = new Map<string, Promise<Ref | null>>();
 
+export const knownArtist = (name: string): Ref | null => disk[name] ?? null;
+
 export function findArtist(name: string): Promise<Ref | null> {
+  if (disk[name]) return Promise.resolve(disk[name]);
   if (!found.has(name))
     found.set(
       name,
@@ -114,9 +125,20 @@ export function findArtist(name: string): Promise<Ref | null> {
         .search(name, "youtube")
         .then((r) => {
           const a = r.artists[0];
-          return a ? { id: a.id, source: a.source, type: "artist" as const, title: a.title, sub: "Artist", cover: hiRes(a.cover) ?? a.cover } : null;
+          if (!a) return null;
+          const ref = { id: a.id, source: a.source, type: "artist" as const, title: a.title, sub: "Artist", cover: hiRes(a.cover) ?? a.cover };
+          disk[name] = ref;
+          localStorage.setItem(DISK, JSON.stringify(disk));
+          return ref;
         })
         .catch(() => null),
     );
   return found.get(name)!;
+}
+
+export async function warmArtists(names: string[] = POPULAR_ARTISTS) {
+  for (const name of names) {
+    const ref = disk[name] ?? (await findArtist(name));
+    if (ref?.cover) new Image().src = ref.cover;
+  }
 }

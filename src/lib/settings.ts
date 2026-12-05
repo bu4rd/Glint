@@ -38,7 +38,7 @@ interface Settings {
   startEmpty: boolean;
 
   welcome: boolean;
-  startPlay: "last" | "new" | "off";
+  openPlay: "last" | "new" | "off";
   djVoice: "male" | "female";
   taste: Taste;
   tasteAsked: boolean;
@@ -48,6 +48,7 @@ interface Settings {
   theme: ThemeId;
   snowfall: boolean | null;
   sidebar: boolean;
+  nowPanel: boolean;
   custom: CustomTheme;
 
   openAtLogin: boolean;
@@ -66,7 +67,7 @@ interface Settings {
         | "doubleClick"
         | "startEmpty"
         | "welcome"
-        | "startPlay"
+        | "openPlay"
         | "djVoice"
         | "taste"
         | "tasteAsked"
@@ -76,6 +77,7 @@ interface Settings {
         | "theme"
         | "snowfall"
         | "sidebar"
+        | "nowPanel"
         | "custom"
         | "openAtLogin"
         | "outputDevice"
@@ -110,7 +112,7 @@ export const useSettings = create<Settings>()(
       doubleClick: "play",
       startEmpty: false,
       welcome: true,
-      startPlay: "last",
+      openPlay: "off",
       djVoice: "male",
       taste: NO_TASTE,
       tasteAsked: false,
@@ -120,6 +122,7 @@ export const useSettings = create<Settings>()(
       theme: "glint",
       snowfall: null,
       sidebar: false,
+      nowPanel: true,
       custom: DEFAULT_CUSTOM,
       openAtLogin: true,
       outputDevice: "",
@@ -157,7 +160,7 @@ export const useSettings = create<Settings>()(
         doubleClick: s.doubleClick,
         startEmpty: s.startEmpty,
         welcome: s.welcome,
-        startPlay: s.startPlay,
+        openPlay: s.openPlay,
         djVoice: s.djVoice,
         taste: s.taste,
         tasteAsked: s.tasteAsked,
@@ -167,6 +170,7 @@ export const useSettings = create<Settings>()(
         theme: s.theme,
         snowfall: s.snowfall,
         sidebar: s.sidebar,
+        nowPanel: s.nowPanel,
         custom: s.custom,
         openAtLogin: s.openAtLogin,
         outputDevice: s.outputDevice,

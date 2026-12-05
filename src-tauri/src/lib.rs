@@ -144,7 +144,7 @@ pub fn run() {
             commands::cache_set,
             commands::cache_clear,
             commands::cache_open,
-            commands::cache_liked,
+            commands::cache_offline,
             commands::app_info,
             commands::app_open_data,
             commands::app_ready,

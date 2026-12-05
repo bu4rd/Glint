@@ -7,7 +7,7 @@ permissions = [
   "allow-app-open-data",
   "allow-app-ready",
   "allow-cache-clear",
-  "allow-cache-liked",
+  "allow-cache-offline",
   "allow-cache-open",
   "allow-cache-set",
   "allow-cache-stats",

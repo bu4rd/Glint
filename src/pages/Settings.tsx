@@ -35,7 +35,7 @@ import { discordOn, setDiscordOn } from "../lib/discord";
 import { useFx } from "../lib/effects";
 import { pickImage } from "../lib/images";
 import { forgetLyricsCache } from "../lib/lyrics";
-import { syncLikedDownloads } from "../lib/downloads";
+import { syncDownloads } from "../lib/downloads";
 import { media } from "../lib/media";
 import { askConfirm } from "../components/ConfirmDialog";
 import { checkForUpdates } from "../components/UpdateDialog";
@@ -528,7 +528,7 @@ function PlaybackSection() {
           ]}
         />
       </Row>
-      <Row title="Intro when Glint opens" hint="Play the Glint intro and start a song picked from what you played recently.">
+      <Row title="Intro when Glint opens" hint="Show the Glint intro animation when the app starts.">
         <Toggle on={s.welcome} onChange={(v) => s.set({ welcome: v })} />
       </Row>
       <Row title="Music taste" hint="Your genres, artists and favorite versions shape autoplay and the DJ.">
@@ -536,8 +536,8 @@ function PlaybackSection() {
       </Row>
       <Row title="Play when Glint opens" hint="Keep listening to your last song, start something new you may like, or stay quiet.">
         <Segmented
-          value={s.startPlay}
-          onChange={(v) => s.set({ startPlay: v })}
+          value={s.openPlay}
+          onChange={(v) => s.set({ openPlay: v })}
           options={[
             { value: "last", label: "Last song" },
             { value: "new", label: "Something new" },
@@ -777,7 +777,7 @@ function StorageSection() {
   const [num, unit] = fmtBytes(used).split(" ");
   const set = async (patch: Partial<CacheStats["settings"]>) => {
     await window.glint!.cache.set(patch);
-    if ("downloadLiked" in patch) syncLikedDownloads(true);
+    if ("downloadLiked" in patch) await syncDownloads(true);
     void refresh();
   };
   const songs = (bytes: number) => (bytes ? `About ${Math.round(bytes / (4.2 * 1024 ** 2)).toLocaleString()} songs` : "As much as fits");

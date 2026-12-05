@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { Cover } from "./Cover";
 import { useSettings } from "../lib/settings";
 import { hiRes, sources, sourcesAvailable } from "../lib/sources";
-import { findArtist, POPULAR_ARTISTS } from "../lib/artists";
+import { findArtist, knownArtist, POPULAR_ARTISTS } from "../lib/artists";
 import { buildYourMix } from "../lib/mix";
 import { DISCOVERY, GENRES, NO_TASTE, VERSIONS, type Taste } from "../lib/taste";
 
@@ -51,7 +51,7 @@ function Tile({
 }
 
 function ArtistCard({ artist, on, onClick }: { artist: Artist; on: boolean; onClick(): void }) {
-  const [cover, setCover] = useState(artist.cover);
+  const [cover, setCover] = useState(artist.cover ?? knownArtist(artist.name)?.cover ?? null);
   const box = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const el = box.current;

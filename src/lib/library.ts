@@ -50,6 +50,8 @@ interface LibraryState {
   saved: CollectionRef[];
   home: HomeLayout;
   setHome(home: HomeLayout): void;
+  offline: string[];
+  toggleOffline(id: string): void;
   importing: ImportJob | null;
   recordPlay(t: Track): void;
   touch(c: Omit<CollectionRef, "at">): void;
@@ -93,6 +95,8 @@ export const useLibrary = create<LibraryState>()(
       saved: [],
       home: HOME_LAYOUT,
       setHome: (home) => set({ home }),
+      offline: [],
+      toggleOffline: (id) => set((s) => ({ offline: s.offline.includes(id) ? s.offline.filter((x) => x !== id) : [...s.offline, id] })),
       importing: null,
       recordPlay: (t) =>
         set((s) => ({
@@ -105,7 +109,7 @@ export const useLibrary = create<LibraryState>()(
       toggleSave: (c) =>
         set((s) => {
           if (s.saved.some((r) => r.id === c.id)) return { saved: s.saved.filter((r) => r.id !== c.id) };
-          if (s.saved.length >= LIMITS.saved) return full("saved albums and playlists", LIMITS.saved), s;
+          if (s.saved.length >= LIMITS.saved) return (full("saved albums and playlists", LIMITS.saved), s);
           return { saved: [{ ...c, at: Date.now() }, ...s.saved] };
         }),
       addTracks: (t) =>
@@ -124,7 +128,7 @@ export const useLibrary = create<LibraryState>()(
       toggleLike: (t) =>
         set((s) => {
           if (s.liked.includes(t.id)) return { liked: s.liked.filter((i) => i !== t.id) };
-          if (s.liked.length >= LIMITS.liked) return full("liked songs", LIMITS.liked), s;
+          if (s.liked.length >= LIMITS.liked) return (full("liked songs", LIMITS.liked), s);
           return { liked: [t.id, ...s.liked], remote: remember(s.remote, [t]) };
         }),
       likeMany: (tracks) =>
@@ -136,10 +140,13 @@ export const useLibrary = create<LibraryState>()(
           return fresh.length ? { liked: [...fresh.map((t) => t.id), ...s.liked], remote: remember(s.remote, fresh) } : s;
         }),
       createPlaylist: (name, tracks = []) => {
-        if (get().playlists.length >= LIMITS.playlists) return full("playlists", LIMITS.playlists), "";
+        if (get().playlists.length >= LIMITS.playlists) return (full("playlists", LIMITS.playlists), "");
         tracks = tracks.slice(0, LIMITS.playlistTracks);
         const id = uid();
-        set((s) => ({ playlists: [...s.playlists, { id, name, trackIds: tracks.map((t) => t.id), createdAt: Date.now() }], remote: remember(s.remote, tracks) }));
+        set((s) => ({
+          playlists: [...s.playlists, { id, name, trackIds: tracks.map((t) => t.id), createdAt: Date.now() }],
+          remote: remember(s.remote, tracks),
+        }));
         if (tracks.length === 1) notifyPlaylistAdd(tracks[0], name);
         return id;
       },
@@ -151,22 +158,30 @@ export const useLibrary = create<LibraryState>()(
         if (added.length < fresh.length) full("songs in a playlist", LIMITS.playlistTracks);
         set((s) => ({
           remote: remember(s.remote, tracks),
-          playlists: s.playlists.map((x) =>
-            x.id === pid ? { ...x, trackIds: [...x.trackIds, ...added.map((t) => t.id)] } : x,
-          ),
+          playlists: s.playlists.map((x) => (x.id === pid ? { ...x, trackIds: [...x.trackIds, ...added.map((t) => t.id)] } : x)),
         }));
         if (added.length === 1) notifyPlaylistAdd(added[0], p.name);
       },
       removePlaylist: (pid) => set((s) => ({ playlists: s.playlists.filter((p) => p.id !== pid) })),
       updatePlaylist: (pid, patch) => set((s) => ({ playlists: s.playlists.map((p) => (p.id === pid ? { ...p, ...patch } : p)) })),
-      removeFromPlaylist: (pid, trackId) => set((s) => ({ playlists: s.playlists.map((p) => (p.id === pid ? { ...p, trackIds: p.trackIds.filter((i) => i !== trackId) } : p)) })),
+      removeFromPlaylist: (pid, trackId) =>
+        set((s) => ({ playlists: s.playlists.map((p) => (p.id === pid ? { ...p, trackIds: p.trackIds.filter((i) => i !== trackId) } : p)) })),
       setImporting: (importing) => set({ importing }),
     }),
     {
       name: "glint-library",
       partialize: (s) => ({
-        tracks: s.tracks.filter((t) => !t.ephemeral), playlists: s.playlists, liked: s.liked, remote: s.remote,
-        history: s.history, counts: s.counts, plays: s.plays, recent: s.recent, saved: s.saved, home: s.home,
+        tracks: s.tracks.filter((t) => !t.ephemeral),
+        playlists: s.playlists,
+        liked: s.liked,
+        remote: s.remote,
+        history: s.history,
+        counts: s.counts,
+        plays: s.plays,
+        recent: s.recent,
+        saved: s.saved,
+        home: s.home,
+        offline: s.offline,
       }),
     },
   ),
@@ -251,13 +266,22 @@ export async function importFiles(all: File[]) {
         covers.set(key, cover);
       }
       out.push({
-        id: `web-${f.name}-${f.size}`, kind: "local", title: c.title ?? f.name.replace(/\.[^.]+$/, ""), artist: c.artist ?? albumArtist,
-        album, albumArtist, duration: m.format.duration ?? 0, trackNo: c.trackNumber ?? null, year: c.year ?? null,
-        genre: c.genres?.[0] ?? null, cover, src: URL.createObjectURL(f), addedAt: Date.now(), ephemeral: true,
+        id: `web-${f.name}-${f.size}`,
+        kind: "local",
+        title: c.title ?? f.name.replace(/\.[^.]+$/, ""),
+        artist: c.artist ?? albumArtist,
+        album,
+        albumArtist,
+        duration: m.format.duration ?? 0,
+        trackNo: c.trackNumber ?? null,
+        year: c.year ?? null,
+        genre: c.genres?.[0] ?? null,
+        cover,
+        src: URL.createObjectURL(f),
+        addedAt: Date.now(),
+        ephemeral: true,
       });
-    } catch {
-
-    }
+    } catch {}
   }
   lib.setImporting(null);
   lib.addTracks(out);

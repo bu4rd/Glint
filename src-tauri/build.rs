@@ -6,7 +6,7 @@ const COMMANDS: &[&str] = &[
     "app_open_data",
     "app_ready",
     "cache_clear",
-    "cache_liked",
+    "cache_offline",
     "cache_open",
     "cache_set",
     "cache_stats",

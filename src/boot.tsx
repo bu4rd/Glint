@@ -8,6 +8,8 @@ import { initDiscord } from "./lib/discord";
 import { initLinks } from "./lib/links";
 import { initShares } from "./lib/share";
 import { initDownloads } from "./lib/downloads";
+import { warmArtists } from "./lib/artists";
+import { sourcesAvailable } from "./lib/sources";
 import { useSettings } from "./lib/settings";
 import { initThemes } from "./lib/themes";
 import { installDragScroll } from "./lib/dragScroll";
@@ -30,6 +32,7 @@ initDiscord();
 initLinks();
 initShares();
 initDownloads();
+if (sourcesAvailable()) setTimeout(() => void warmArtists(), 6000);
 
 void window.glint?.autostart?.(useSettings.getState().openAtLogin);
 

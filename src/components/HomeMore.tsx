@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { findArtist, POPULAR_ARTISTS } from "../lib/artists";
+import { findArtist, knownArtist, POPULAR_ARTISTS } from "../lib/artists";
 import { coverOf, madeForYou, tracksOfMix } from "../lib/madeForYou";
 import { Heading, MediaCard, Shelf, TrackTile } from "./Shelf";
 import { useLibrary, useTrackIndex } from "../lib/library";
@@ -18,10 +18,10 @@ const artistKey = (t: Track) => (t.artistId ?? t.artist).toLowerCase();
 
 function PopularArtist({ name }: { name: string }) {
   const box = useRef<HTMLDivElement>(null);
-  const [ref, setRef] = useState<Ref | null>(null);
+  const [ref, setRef] = useState<Ref | null>(() => knownArtist(name));
   useEffect(() => {
     const el = box.current;
-    if (!el) return;
+    if (!el || ref) return;
     const seen = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) return;

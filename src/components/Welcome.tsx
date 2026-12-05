@@ -29,8 +29,10 @@ async function pickSongs(): Promise<Track[]> {
 }
 
 function startMusic() {
+  if (sessionStorage.getItem("glint-opened")) return;
+  sessionStorage.setItem("glint-opened", "1");
   if (!useLibrary.getState().history.length || !useSettings.getState().tasteAsked) return;
-  const mode = useSettings.getState().startPlay;
+  const mode = useSettings.getState().openPlay;
   const last = usePlayer.getState().current();
   if (mode === "last" && last) play();
   else if (mode !== "off")
@@ -41,12 +43,12 @@ function startMusic() {
 
 export function Welcome() {
   const enabled = useSettings((s) => s.welcome);
+  useEffect(startMusic, []);
   const [phase, setPhase] = useState<"in" | "out" | "done">(() => (enabled && !sessionStorage.getItem(SEEN) ? "in" : "done"));
 
   useEffect(() => {
     if (phase !== "in") return;
     sessionStorage.setItem(SEEN, "1");
-    startMusic();
     const skip = () => setPhase("out");
     const timer = setTimeout(skip, HOLD);
     window.addEventListener("keydown", skip, { once: true });

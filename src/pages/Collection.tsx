@@ -21,7 +21,9 @@ import {
   Trash2,
   Palette,
   Share2,
+  CircleArrowDown,
 } from "lucide-react";
+import { setLikedOffline, useLikedOffline } from "../lib/downloads";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { Cover } from "../components/Cover";
@@ -487,6 +489,8 @@ export function PlaylistPage({ id }: { id: string }) {
   const profileName = useSettings((s) => s.profileName);
   const profileAvatar = useSettings((s) => s.profileAvatar);
   const removePlaylist = useLibrary((s) => s.removePlaylist);
+  const offline = useLibrary((s) => s.offline.includes(id));
+  const toggleOffline = useLibrary((s) => s.toggleOffline);
   const byId = useTrackIndex();
   const go = useSettings((s) => s.go);
   if (!playlist) return <p className="py-20 text-center text-sm text-muted">This playlist was deleted.</p>;
@@ -521,6 +525,11 @@ export function PlaylistPage({ id }: { id: string }) {
       empty="Add songs with right-click → Add to playlist, or the ··· menu on any song."
       actions={
         <>
+          {window.glint?.cache && (
+            <RoundBtn label={offline ? "Remove download" : "Download"} on={offline} onClick={() => toggleOffline(id)}>
+              <CircleArrowDown className={clsx("size-[18px]", offline && "text-accent")} />
+            </RoundBtn>
+          )}
           <RoundBtn label="Customize" onClick={() => editPlaylist(id)}>
             <Palette className="size-[18px]" />
           </RoundBtn>
@@ -549,6 +558,7 @@ const Tile = ({ bg, children }: { bg: string; children: ReactNode }) => (
 
 export function LikedPage() {
   const liked = useLibrary((s) => s.liked);
+  const offline = useLikedOffline((s) => s.on);
   const profileName = useSettings((s) => s.profileName);
   const byId = useTrackIndex();
   const tracks = liked.map((id) => byId.get(id)).filter((t): t is Track => !!t);
@@ -566,6 +576,13 @@ export function LikedPage() {
       coverSrc={null}
       tracks={tracks}
       empty="Tap the heart on any song to keep it here."
+      actions={
+        window.glint?.cache && (
+          <RoundBtn label={offline ? "Remove download" : "Download"} on={offline} onClick={() => void setLikedOffline(!offline)}>
+            <CircleArrowDown className={clsx("size-[18px]", offline && "text-accent")} />
+          </RoundBtn>
+        )
+      }
     />
   );
 }

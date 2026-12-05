@@ -297,17 +297,19 @@ pub fn prefetch(id: &str) {
 
 static DOWNLOADING: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(Default::default);
 
-pub fn download_liked(ids: Vec<String>) {
+static WANTED: LazyLock<Mutex<Vec<String>>> = LazyLock::new(Default::default);
+
+pub fn download_offline(ids: Vec<String>) {
+    *WANTED.lock() = ids;
     tauri::async_runtime::spawn(async move {
-        let missing = cache::set_pinned(&ids);
         let Ok(_guard) = DOWNLOADING.try_lock() else { return };
-        for id in missing {
-            if !cache::settings().download_liked {
-                break;
-            }
+        let mut tried = std::collections::HashSet::new();
+        loop {
+            let wanted = WANTED.lock().clone();
+            let Some(id) = cache::set_pinned(&wanted).into_iter().find(|id| !tried.contains(id)) else { break };
+            tried.insert(id.clone());
             fill(&id, true).await;
         }
-        cache::set_pinned(&ids);
     });
 }
 

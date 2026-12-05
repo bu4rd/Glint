@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Heart, ListMusic, Plus, Search } from "lucide-react";
+import { Check, CirclePlus, Heart, ListMusic, Plus, Search } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
@@ -19,6 +19,30 @@ export function likeOrSave(e: React.MouseEvent, track: Track) {
   const lib = useLibrary.getState();
   if (lib.liked.includes(track.id)) openSaveSheet(e, track);
   else lib.toggleLike(track);
+}
+
+export function SaveButton({ track, className, size = "size-4" }: { track: Track; className?: string; size?: string }) {
+  const liked = useLibrary((s) => s.liked.includes(track.id));
+  return (
+    <button
+      onClick={(e) => likeOrSave(e, track)}
+      aria-label={liked ? "Add to playlist" : "Add to Liked songs"}
+      title={liked ? "Add to playlist" : "Add to Liked songs"}
+      className={clsx(
+        "grid shrink-0 place-items-center rounded-full transition hover:scale-105",
+        liked ? "text-accent" : "text-faint hover:text-white",
+        className,
+      )}
+    >
+      {liked ? (
+        <span className={clsx("grid place-items-center rounded-full bg-accent text-black", size)}>
+          <Check className="size-[70%]" strokeWidth={3.5} />
+        </span>
+      ) : (
+        <CirclePlus className={size} />
+      )}
+    </button>
+  );
 }
 
 const close = () => useSheet.setState({ track: null });

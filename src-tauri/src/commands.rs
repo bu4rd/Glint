@@ -1,7 +1,7 @@
 use crate::error::{Error, Result};
 use crate::sources::import::{self, Imported};
 use crate::sources::{self, RemotePage, RemoteTrack, Scope, SearchAnswer};
-use crate::{cache, discord, library, playback, share, store, taskbar, youtube};
+use crate::{cache, discord, library, playback, store, taskbar, youtube};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -320,11 +320,6 @@ pub fn youtube_cancel() {
 #[tauri::command]
 pub fn youtube_sign_out() {
     youtube::auth::sign_out();
-}
-
-#[tauri::command]
-pub fn share_create(snapshot: share::NewShare) -> Result<serde_json::Value> {
-    Ok(serde_json::to_value(share::create(snapshot)?)?)
 }
 
 #[tauri::command]

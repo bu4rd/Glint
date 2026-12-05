@@ -10,6 +10,7 @@ import { likedSet, useLibrary } from "../lib/library";
 import { fmtTime, type Track } from "../lib/types";
 import { isStreamed, sources } from "../lib/sources";
 import { SaveButton } from "./SaveSheet";
+import { allowed, useBlocked } from "../lib/blocked";
 
 export function TrackList({
   tracks,
@@ -24,6 +25,8 @@ export function TrackList({
   compact?: boolean;
   playlistId?: string;
 }) {
+  useBlocked((s) => s.ids);
+  tracks = allowed(tracks);
   return (
     <div className="flex flex-col">
       {tracks.map((t, i) => (

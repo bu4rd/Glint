@@ -7,6 +7,7 @@ import { useRef, type ReactNode } from "react";
 import clsx from "clsx";
 import { Cover } from "./Cover";
 import { EqBars } from "./TrackList";
+import { useBlocked } from "../lib/blocked";
 import { addToQueue, playTracks, toggle, usePlayer } from "../lib/player";
 import { useSettings } from "../lib/settings";
 import { fmtTime, type Track } from "../lib/types";

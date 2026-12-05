@@ -2,17 +2,27 @@ import { useEffect, useState } from "react";
 import type { Track } from "./types";
 import { useSettings } from "./settings";
 import { alignToVideo } from "./align";
+import { API } from "./account";
 
-export interface Line { time: number; text: string }
+export interface Line {
+  time: number;
+  text: string;
+}
 
-export type Lyrics = { synced: true; lines: Line[]; estimated?: boolean; source?: string; shift?: number; aligned?: boolean } | { synced: false; text: string; source?: string } | null;
+export type Lyrics =
+  | { synced: true; lines: Line[]; estimated?: boolean; source?: string; shift?: number; aligned?: boolean }
+  | { synced: false; text: string; source?: string }
+  | null;
 
 export function parseLrc(lrc: string): Line[] {
   const out: Line[] = [];
   for (const raw of lrc.split(/\r?\n/)) {
     const stamps = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
     if (!stamps.length) continue;
-    const text = raw.replace(/\[[^\]]*\]/g, "").replace(/<[^>]*>/g, "").trim();
+    const text = raw
+      .replace(/\[[^\]]*\]/g, "")
+      .replace(/<[^>]*>/g, "")
+      .trim();
     for (const s of stamps) out.push({ time: Number(s[1]) * 60 + Number(s[2]), text });
   }
   return out.sort((a, b) => a.time - b.time);
@@ -36,9 +46,7 @@ function toDisk(id: string, l: Lyrics) {
     const next = [id, ...keys.filter((k) => k !== id)];
     for (const old of next.slice(400)) localStorage.removeItem(DISK + old);
     localStorage.setItem("lyricscache", JSON.stringify(next.slice(0, 400)));
-  } catch {
-
-  }
+  } catch {}
 }
 export function forgetLyricsCache() {
   const keys = JSON.parse(localStorage.getItem("lyricscache") ?? "[]") as string[];
@@ -76,6 +84,14 @@ async function load(t: Track, online: boolean): Promise<Lyrics> {
     }
   }
   if (!online) return null;
+  const custom: { synced: boolean; body: string } | null = await fetch(`${API}/lyrics/${encodeURIComponent(t.id)}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+  if (custom?.synced) {
+    const lines = parseLrc(custom.body);
+    if (lines.length) return { synced: true, lines, source: "Glint", aligned: true };
+  }
+  if (custom?.body) return { synced: false, text: custom.body, source: "Glint" };
   const { title, artist, altered } = lookupName(t);
   type Found = { id?: number; syncedLyrics?: string | null; plainLyrics?: string | null; duration?: number };
 
@@ -92,7 +108,8 @@ async function load(t: Track, online: boolean): Promise<Lyrics> {
       if (k !== 1) return { synced: true, source, lines: lines.map((l) => ({ ...l, time: l.time * k })) };
 
       const extra = !altered && j.duration && t.duration ? t.duration - j.duration : 0;
-      if (extra >= 2.5 && extra <= 120) return { synced: true, source, shift: Math.round(extra * 10) / 10, lines: lines.map((l) => ({ ...l, time: l.time + extra })) };
+      if (extra >= 2.5 && extra <= 120)
+        return { synced: true, source, shift: Math.round(extra * 10) / 10, lines: lines.map((l) => ({ ...l, time: l.time + extra })) };
       return { synced: true, source, lines };
     }
     const spreadOut = j.plainLyrics ? spread(j.plainLyrics, t.duration) : null;
@@ -103,7 +120,9 @@ async function load(t: Track, online: boolean): Promise<Lyrics> {
   if (t.album && t.kind === "local") q.set("album_name", t.album);
   if (t.duration && !altered) q.set("duration", String(Math.round(t.duration)));
   const [exact, list] = await Promise.all([
-    fetch(`https://lrclib.net/api/get?${q}`).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<Found | null>,
+    fetch(`https://lrclib.net/api/get?${q}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null) as Promise<Found | null>,
     fetch(`https://lrclib.net/api/search?${new URLSearchParams({ track_name: title, artist_name: artist })}`)
       .then((r) => (r.ok ? r.json() : []))
       .catch(() => []) as Promise<Found[]>,
@@ -111,7 +130,10 @@ async function load(t: Track, online: boolean): Promise<Lyrics> {
 
   const all = [exact, ...list].filter(ok).filter((x) => x.syncedLyrics);
 
-  const lengths = all.map((x) => x.duration ?? 0).filter((d) => d > 0).sort((a, b) => a - b);
+  const lengths = all
+    .map((x) => x.duration ?? 0)
+    .filter((d) => d > 0)
+    .sort((a, b) => a - b);
   const songLength = lengths[Math.floor(lengths.length / 2)] ?? 0;
   const longerVersion = !altered && !!t.duration && !!songLength && t.duration - songLength >= 2.5 && t.duration - songLength <= 120;
   const near = (x: Found) => longerVersion || !t.duration || altered || !x.duration || Math.abs(x.duration - t.duration) < 6;
@@ -137,7 +159,7 @@ async function load(t: Track, online: boolean): Promise<Lyrics> {
 
 const REPORTS = "glint-lyrics-reports";
 const OFFSETS = "glint-lyrics-offsets";
-const readJson = <T,>(k: string, d: T): T => {
+const readJson = <T>(k: string, d: T): T => {
   try {
     return (JSON.parse(localStorage.getItem(k) ?? "") as T) ?? d;
   } catch {
@@ -243,7 +265,6 @@ export function useLyrics(t: Track | null) {
     return () => {
       alive = false;
     };
-
   }, [id, online, reload]);
   return state;
 }

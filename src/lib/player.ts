@@ -8,6 +8,7 @@ import { createEffects, applySpeed, onTrackChange } from "./effects";
 import { useSettings } from "./settings";
 import { media } from "./media";
 import { openYoutubeSignIn, useYoutube } from "../components/YoutubeSignIn";
+import { allowed, isBlocked } from "./blocked";
 import { shapeForTaste } from "./taste";
 
 type Repeat = "off" | "all" | "one";
@@ -243,7 +244,15 @@ async function autoplayFill() {
       return perArtist.get(a)! <= 2;
     });
     const picks = shapeForTaste(seed, fresh, useSettings.getState().taste);
-    if (picks.length) set({ queue: [...st.queue, ...picks.slice(0, 20).map((t) => ({ ...t, recommended: true }))] });
+    if (picks.length)
+      set({
+        queue: [
+          ...st.queue,
+          ...allowed(picks)
+            .slice(0, 20)
+            .map((t) => ({ ...t, recommended: true })),
+        ],
+      });
     prefetchNext();
   } catch {
   } finally {
@@ -298,7 +307,9 @@ export function playSomething() {
   if (list.length) playTracks(list, 0, { shuffle: !recent.length });
 }
 
-export function playTracks(tracks: Track[], start = 0, opts: { shuffle?: boolean } = {}) {
+export function playTracks(list: Track[], start = 0, opts: { shuffle?: boolean } = {}) {
+  const tracks = allowed(list);
+  if (tracks !== list) start = Math.max(0, tracks.indexOf(list[start]));
   if (!tracks.length) return;
   const cur = get().shuffle;
   const mode: ShuffleMode = opts.shuffle === false ? "off" : opts.shuffle ? (cur === "smart" ? "smart" : "on") : cur;
@@ -425,6 +436,7 @@ export function cycleRepeat() {
 }
 
 export function playNext(t: Track) {
+  if (isBlocked(t.id)) return;
   const { queue, index } = get();
   if (index < 0) return playTracks([t]);
   const q = [...queue];
@@ -433,6 +445,7 @@ export function playNext(t: Track) {
 }
 
 export function addToQueue(t: Track) {
+  if (isBlocked(t.id)) return;
   if (get().index < 0) return playTracks([t]);
   set({ queue: [...get().queue, t] });
 }

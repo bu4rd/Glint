@@ -4,17 +4,32 @@ import { playTracks, usePlayer } from "./player";
 import { coverColorOf } from "./color";
 import { useSettings } from "./settings";
 import type { Track } from "./types";
+import { API, useAccount } from "./account";
 
 export const useShareDialog = create<{ open: { title: string; url: string; embed: string } | null; busy: boolean }>(() => ({ open: null, busy: false }));
 
-const snapTrack = (t: Track) => ({ id: t.id, kind: t.kind, title: t.title, artist: t.artist, album: t.album, duration: t.duration, cover: t.cover, explicit: t.explicit });
+const snapTrack = (t: Track) => ({
+  id: t.id,
+  kind: t.kind,
+  title: t.title,
+  artist: t.artist,
+  album: t.album,
+  duration: t.duration,
+  cover: t.cover,
+  explicit: t.explicit,
+});
 
 async function makeShare(snapshot: Record<string, unknown>, title: string) {
-  const bridge = window.glint?.share;
-  if (!bridge) return;
   useShareDialog.setState({ busy: true });
   try {
-    const r = await bridge.create(snapshot);
+    const token = useAccount.getState().token;
+    const res = await fetch(`${API}/shares`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(snapshot),
+    });
+    if (!res.ok) throw new Error();
+    const r: { url: string; embed: string } = await res.json();
     useShareDialog.setState({ open: { title, url: r.url, embed: r.embed } });
   } catch {
     usePlayer.setState({ notice: "Couldn't create the share link." });
@@ -32,8 +47,15 @@ export async function sharePlaylist(pid: string) {
   const cover = p.cover ?? tracks.find((t) => t.cover)?.cover ?? null;
   const color = p.color ?? (await coverColorOf(cover?.startsWith("https://") ? cover : null, p.name));
   await makeShare(
-
-    { kind: "playlist", title: p.name, description: p.description, owner: p.owner || useSettings.getState().profileName || undefined, cover: p.cover ?? null, color, tracks: tracks.map(snapTrack) },
+    {
+      kind: "playlist",
+      title: p.name,
+      description: p.description,
+      owner: p.owner || useAccount.getState().me?.name || useSettings.getState().profileName || undefined,
+      cover: p.cover?.startsWith("https://") ? p.cover : null,
+      color,
+      tracks: tracks.map(snapTrack),
+    },
     p.name,
   );
 }
@@ -66,7 +88,11 @@ function fromShare(t: SharedThing["tracks"][number]): Track | null {
 }
 
 export function initShares() {
-  window.glint?.share?.onOpen(({ share, play }) => {
+  window.glint?.share?.onOpen(async ({ id, play }) => {
+    const share: SharedThing | null = await fetch(`${API}/shares/${encodeURIComponent(id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+    if (!share) return void usePlayer.setState({ notice: "This share doesn't exist any more." });
     const tracks = share.tracks.map(fromShare).filter((t): t is Track => !!t);
     if (play) return playTracks(tracks, 0, { shuffle: false });
     const lib = useLibrary.getState();
@@ -79,7 +105,7 @@ export function initShares() {
     lib.updatePlaylist(pid, {
       description: share.description,
       owner: share.owner,
-      cover: share.cover?.startsWith("glint-media://") || share.cover?.startsWith("https://") ? share.cover : null,
+      cover: share.cover?.startsWith("https://") ? share.cover : null,
       color: share.color?.startsWith("#") ? share.color : null,
     });
     usePlayer.setState({ notice: `Saved “${share.title}” to your library.` });

@@ -31,7 +31,6 @@ permissions = [
   "allow-library-lyrics",
   "allow-library-remove",
   "allow-lyrics-genius",
-  "allow-share-create",
   "allow-sources-page",
   "allow-sources-prefetch",
   "allow-sources-radio",

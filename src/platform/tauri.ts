@@ -95,7 +95,6 @@ function createBridge(): GlintBridge {
     openDataFolder: () => quiet(invoke("app_open_data")),
     autostart: (on) => invoke("app_autostart", { on }),
     share: {
-      create: (snapshot) => invoke("share_create", { snapshot }),
       onOpen: (cb) => on("glint:share", cb),
     },
     onOpen: (cb) => on("glint:open", cb),

@@ -178,8 +178,7 @@ interface GlintBridge {
   openDataFolder(): void;
   autostart(on?: boolean): Promise<{ on: boolean; available: boolean }>;
   share: {
-    create(snapshot: unknown): Promise<{ id: string; url: string; embed: string }>;
-    onOpen(cb: (e: { share: SharedThing; play: boolean }) => void): () => void;
+    onOpen(cb: (e: { id: string; play: boolean }) => void): () => void;
   };
   onOpen(cb: (link: { id: string; position: number; along: boolean }) => void): () => void;
   youtube: {

@@ -1,4 +1,5 @@
-import { Bot, Clock3, Compass, Heart, HardDrive, Home, Library, ListMusic, Plus, Radio, Search, Settings2 } from "lucide-react";
+import { Bot, Clock3, Compass, Heart, HardDrive, Home, Library, ListMusic, Plus, Radio, Search, Settings2, ShieldCheck } from "lucide-react";
+import { useAccount } from "../lib/account";
 import type { ReactNode } from "react";
 import clsx from "clsx";
 import { Cover } from "./Cover";
@@ -74,6 +75,7 @@ export function Sidebar() {
   const playlists = useLibrary((s) => s.playlists);
   const createPlaylist = useLibrary((s) => s.createPlaylist);
   const byId = useTrackIndex();
+  const admin = useAccount((s) => !!s.me?.admin);
 
   return (
     <aside className="relative z-20 -mt-2 flex w-[68px] shrink-0 flex-col items-center gap-1 pb-4 pl-3">
@@ -82,6 +84,11 @@ export function Sidebar() {
           {n.icon}
         </RailButton>
       ))}
+      {admin && (
+        <RailButton label="Admin" active={isOn(route, "admin")} onClick={() => go({ page: "admin" })}>
+          <ShieldCheck />
+        </RailButton>
+      )}
       <span className="my-1.5 h-px w-7 shrink-0 bg-white/10" />
       <div className="no-scrollbar flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto py-1">
         {PINNED.map((p) => (

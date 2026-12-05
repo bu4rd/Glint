@@ -1,4 +1,0 @@
-body{background:#0a0a0c;display:flex;flex-direction:column;align-items:center;min-height:100%}
-header{display:flex;align-items:center;gap:10px;width:min(760px,100% - 32px);height:72px;font-weight:800;font-size:20px;letter-spacing:-.02em}header svg{width:24px;height:24px}
-main{width:min(760px,100% - 32px);height:420px;margin-top:8px}
-.hint{width:min(760px,100% - 32px);margin:16px 0 40px;font-size:13px;color:rgb(255 255 255/.45)}.hint code{color:rgb(255 255 255/.7)}

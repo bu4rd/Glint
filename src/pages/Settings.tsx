@@ -20,7 +20,14 @@ import {
   Plus,
   RotateCcw,
   X,
+  AtSign,
+  KeyRound,
+  LogOut,
+  Mail,
+  PenLine,
 } from "lucide-react";
+import { changePassword, chooseImage, deleteAccount, logout, removeAvatar, updateMe, uploadAvatar, useAccount } from "../lib/account";
+import { openAccount } from "../components/AccountDialog";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { ALT, MOD } from "../platform/os";
@@ -266,10 +273,145 @@ function ProfileChip({ onClick }: { onClick(): void }) {
   );
 }
 
+const notify = (notice: string) => {
+  usePlayer.setState({ notice });
+  setTimeout(() => usePlayer.getState().notice === notice && usePlayer.setState({ notice: null }), 3500);
+};
+const failed = (e: unknown) => notify(e instanceof Error ? e.message : "Something went wrong.");
+
+function SaveField({
+  value,
+  onSave,
+  clean = (v: string) => v,
+  wide,
+  multiline,
+}: {
+  value: string;
+  onSave(v: string): Promise<void>;
+  clean?(v: string): string;
+  wide?: boolean;
+  multiline?: boolean;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const commit = () => draft.trim() !== value && onSave(draft.trim()).catch((e) => (failed(e), setDraft(value)));
+  const Tag = multiline ? "textarea" : "input";
+  return (
+    <Tag
+      value={draft}
+      onChange={(e) => setDraft(clean(e.target.value))}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === "Enter" && !multiline && (e.currentTarget as HTMLElement).blur()}
+      rows={multiline ? 2 : undefined}
+      className={clsx(
+        "rounded-lg bg-white/[0.07] px-3 py-2 text-sm outline-none ring-1 ring-inset ring-white/10 focus:ring-white/35",
+        wide ? "w-72 resize-none" : "w-48",
+      )}
+    />
+  );
+}
+
+function SecretForm({ fields, action, danger, onDone }: { fields: string[]; action: string; danger?: boolean; onDone(values: string[]): Promise<void> }) {
+  const [values, setValues] = useState(fields.map(() => ""));
+  const [busy, setBusy] = useState(false);
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setBusy(true);
+        await onDone(values).catch(failed);
+        setBusy(false);
+      }}
+      className="flex flex-wrap items-center gap-2 px-5 pb-4 pl-[76px]"
+    >
+      {fields.map((label, i) => (
+        <input
+          key={label}
+          type="password"
+          placeholder={label}
+          value={values[i]}
+          onChange={(e) => setValues((v) => v.map((x, k) => (k === i ? e.target.value : x)))}
+          className="h-9 w-52 rounded-lg bg-white/[0.07] px-3 text-sm outline-none ring-1 ring-inset ring-white/10 focus:ring-white/35"
+          required
+        />
+      ))}
+      <button
+        disabled={busy}
+        className={clsx(
+          "h-9 rounded-full px-4 text-sm font-bold transition hover:scale-[1.03] disabled:opacity-50",
+          danger ? "bg-red-500/15 text-red-300" : "bg-white text-black",
+        )}
+      >
+        {action}
+      </button>
+    </form>
+  );
+}
+
+function AccountCard() {
+  const me = useAccount((s) => s.me);
+  const [open, setOpen] = useState<"password" | "delete" | null>(null);
+  if (!me)
+    return (
+      <Card title="Glint account">
+        <Row icon={<User />} title="Not signed in" hint="Sign in to get a profile with a username people can find.">
+          <div className="flex gap-2">
+            <Small onClick={() => openAccount("login")}>Sign in</Small>
+            <Small onClick={() => openAccount("register")}>Create account</Small>
+          </div>
+        </Row>
+      </Card>
+    );
+  return (
+    <Card title="Glint account">
+      <Row icon={<AtSign />} title="Username" hint="Small letters, numbers, dots and underscores. Every username can only be taken once.">
+        <SaveField
+          value={me.handle}
+          clean={(v) =>
+            v
+              .toLowerCase()
+              .replace(/[^a-z0-9_.]/g, "")
+              .slice(0, 32)
+          }
+          onSave={(handle) => updateMe({ handle })}
+        />
+      </Row>
+      <Row icon={<PenLine />} title="Bio" hint="Shown on your profile.">
+        <SaveField value={me.bio} wide multiline clean={(v) => v.slice(0, 300)} onSave={(bio) => updateMe({ bio })} />
+      </Row>
+      <Row icon={<Mail />} title="Email" hint={me.email} />
+      <Row icon={<KeyRound />} title="Password" hint="Change the password you sign in with.">
+        <Small onClick={() => setOpen(open === "password" ? null : "password")}>Change</Small>
+      </Row>
+      {open === "password" && (
+        <SecretForm
+          fields={["Current password", "New password"]}
+          action="Save password"
+          onDone={async ([current, next]) => {
+            await changePassword(current, next);
+            setOpen(null);
+            notify("Password changed.");
+          }}
+        />
+      )}
+      <Row icon={<LogOut />} title="Sign out" hint={`Signed in as @${me.handle}`}>
+        <Small onClick={() => void logout()}>Sign out</Small>
+      </Row>
+      <Row icon={<Trash2 />} title="Delete account" hint="Removes your Glint profile for good. Your music on this computer stays.">
+        <Small danger onClick={() => setOpen(open === "delete" ? null : "delete")}>
+          Delete
+        </Small>
+      </Row>
+      {open === "delete" && <SecretForm fields={["Your password"]} action="Delete my account" danger onDone={([password]) => deleteAccount(password)} />}
+    </Card>
+  );
+}
+
 function ProfileSection() {
   const name = useSettings((s) => s.profileName);
   const avatar = useSettings((s) => s.profileAvatar);
   const set = useSettings((s) => s.set);
+  const me = useAccount((s) => s.me);
   const liked = useLibrary((s) => s.liked.length);
   const playlists = useLibrary((s) => s.playlists.length);
   const yt = useYoutube((s) => s.status);
@@ -278,6 +420,11 @@ function ProfileSection() {
       <div className="mb-7 flex items-center gap-5">
         <button
           onClick={async () => {
+            if (me) {
+              const file = await chooseImage();
+              if (file) await uploadAvatar(file).catch(failed);
+              return;
+            }
             const url = await pickImage(400, true);
             if (url) set({ profileAvatar: url });
           }}
@@ -296,7 +443,8 @@ function ProfileSection() {
         <div className="min-w-0 flex-1">
           <input
             value={name}
-            onChange={(e) => set({ profileName: e.target.value.slice(0, 40) })}
+            onChange={(e) => set({ profileName: e.target.value.slice(0, me ? 64 : 40) })}
+            onBlur={() => me && name.trim() && name.trim() !== me.name && updateMe({ name: name.trim() }).catch(failed)}
             placeholder="Your name"
             className="w-full bg-transparent text-3xl font-bold tracking-[-0.02em] outline-none placeholder:text-white/25"
           />
@@ -304,8 +452,9 @@ function ProfileSection() {
             {liked} liked songs · {playlists} playlists
           </p>
         </div>
-        {avatar && <Small onClick={() => set({ profileAvatar: null })}>Remove picture</Small>}
+        {avatar && <Small onClick={() => (me ? void removeAvatar().catch(failed) : set({ profileAvatar: null }))}>Remove picture</Small>}
       </div>
+      <AccountCard />
       <Card title="Connected">
         <Row icon={<Youtube />} title="YouTube" hint={yt.state === "signed-in" ? `Signed in${yt.name ? ` as ${yt.name}` : ""}` : "Not signed in"}>
           {yt.state === "signed-in" ? (

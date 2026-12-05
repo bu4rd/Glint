@@ -10,7 +10,9 @@ import { go, useSettings } from "../lib/settings";
 import { openRef, playRef, warmRef } from "../lib/collections";
 import { media } from "../lib/media";
 import { fmtTime, type Track } from "../lib/types";
-import { userOf, type GlintUser } from "../lib/users";
+import type { GlintUser } from "../lib/users";
+import { useAccount } from "../lib/account";
+import { openAccount } from "../components/AccountDialog";
 import { Badges, Verified } from "../components/Badges";
 
 const MONTH = 30 * 24 * 3600_000;
@@ -90,10 +92,11 @@ function NowPlayingCard() {
 export function Profile({ user }: { user?: GlintUser }) {
   const ownName = useSettings((s) => s.profileName);
   const ownAvatar = useSettings((s) => s.profileAvatar);
-  const mine = !user || user.handle === ownName.trim().toLowerCase();
-  const shown = user ?? userOf(ownName.trim().toLowerCase());
-  const name = user?.name ?? (ownName || "You");
-  const avatar = mine && ownAvatar ? media(ownAvatar) : shown?.avatar;
+  const me = useAccount((s) => s.me);
+  const mine = !user || user.handle === me?.handle;
+  const shown = user ?? me;
+  const name = user?.name ?? (me?.name || ownName || "You");
+  const avatar = mine && ownAvatar ? media(ownAvatar) : (shown?.avatar ?? undefined);
   const plays = useLibrary((s) => s.plays);
   const counts = useLibrary((s) => s.counts);
   const history = useLibrary((s) => s.history);
@@ -159,7 +162,7 @@ export function Profile({ user }: { user?: GlintUser }) {
                 {shown && <Badges ids={shown.badges} />}
               </div>
               <p className="mt-2 text-[15px] text-white/50">
-                {mine ? `${listened(stats.secs)} listened${stats.monthly ? " this month" : ""}` : `@${shown?.handle}`}
+                {mine ? `${me ? `@${me.handle} · ` : ""}${listened(stats.secs)} listened${stats.monthly ? " this month" : ""}` : `@${shown?.handle}`}
               </p>
             </div>
           </div>
@@ -173,6 +176,14 @@ export function Profile({ user }: { user?: GlintUser }) {
                   @{discord}
                 </span>
               )}
+              {!me && (
+                <button
+                  onClick={() => openAccount("register")}
+                  className="inline-flex h-9 items-center rounded-full bg-accent px-4 text-sm font-bold text-black transition hover:scale-[1.03]"
+                >
+                  Create account
+                </button>
+              )}
               <button
                 onClick={() => go({ page: "settings" })}
                 className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-3.5 text-sm font-semibold transition hover:bg-white/[0.14]"
@@ -184,7 +195,7 @@ export function Profile({ user }: { user?: GlintUser }) {
         </header>
 
         {!mine ? (
-          <p className="rounded-2xl bg-white/[0.04] p-5 text-[15px] text-white/70 ring-1 ring-inset ring-white/[0.05]">{user?.bio}</p>
+          <p className="rounded-2xl bg-white/[0.04] p-5 text-[15px] text-white/70 ring-1 ring-inset ring-white/[0.05]">{user?.bio || "No bio yet."}</p>
         ) : (
           <div className="grid grid-cols-2 items-start gap-4">
             <div className="space-y-4">

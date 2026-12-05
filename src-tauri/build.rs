@@ -30,7 +30,6 @@ const COMMANDS: &[&str] = &[
     "library_lyrics",
     "library_remove",
     "lyrics_genius",
-    "share_create",
     "sources_page",
     "sources_prefetch",
     "sources_radio",

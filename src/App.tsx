@@ -5,6 +5,8 @@ import { TitleBar } from "./components/TitleBar";
 import { ThemeLayer } from "./components/ThemeLayer";
 import { Sidebar } from "./components/Sidebar";
 import { NowPanel } from "./components/NowPanel";
+import { AccountDialog } from "./components/AccountDialog";
+import { AdminPage } from "./pages/Admin";
 import { Toasts } from "./components/ImportToast";
 import { TrackToasts } from "./components/TrackToasts";
 import { YoutubeSignIn } from "./components/YoutubeSignIn";
@@ -68,6 +70,8 @@ function Page({ route }: { route: Route }) {
       return <Settings />;
     case "profile":
       return <Profile />;
+    case "admin":
+      return <AdminPage />;
     default:
       return <Home />;
   }
@@ -156,6 +160,7 @@ export default function App() {
       <NowPlaying />
       <TasteSetup />
       <SaveSheet />
+      <AccountDialog />
       <Welcome />
       <DiscordGate />
     </div>

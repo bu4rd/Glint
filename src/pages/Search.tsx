@@ -14,7 +14,8 @@ import { trackMenu } from "../lib/menus";
 import { fmtTime } from "../lib/types";
 import { isImportLink, openImport } from "../components/Import";
 import { Badges, Verified } from "../components/Badges";
-import { findUsers } from "../lib/users";
+import { searchUsers } from "../lib/account";
+import { useBlocked } from "../lib/blocked";
 
 export function Search() {
   const source = "all" as const;
@@ -37,9 +38,11 @@ export function Search() {
 
   useRememberSearch(query);
   const res = useQuery(query && sourcesAvailable() ? `search:${source}:${query}` : null, () => sources.search(query, source));
-  const tracks = useMemo(() => (res.data?.tracks ?? []).map(toTrack), [res.data]);
+  const blocked = useBlocked((s) => s.ids);
+  const tracks = useMemo(() => (res.data?.tracks ?? []).map(toTrack).filter((t) => !blocked.has(t.id)), [res.data, blocked]);
   const r = res.data;
-  const users = useMemo(() => findUsers(query), [query]);
+  const who = query.trim().toLowerCase().replace(/^@/, "");
+  const users = useQuery(who ? `users:${who}` : null, () => searchUsers(who)).data ?? [];
   const nothing = r && !users.length && !tracks.length && !r.artists.length && !r.albums.length && !r.playlists.length;
   const [tab, setTab] = useState<Tab>("all");
   useEffect(() => setTab("all"), [query]);

@@ -1,5 +1,8 @@
 import { motion } from "framer-motion";
-import { ChevronLeft, Copy, Minus, PanelLeftClose, PanelLeftOpen, Settings2, Square, X } from "lucide-react";
+import { ChevronLeft, Copy, LogIn, LogOut, Minus, PanelLeftClose, PanelLeftOpen, Settings2, ShieldCheck, Square, User, X } from "lucide-react";
+import { openMenu, type MenuItem } from "./ContextMenu";
+import { logout, useAccount } from "../lib/account";
+import { openAccount } from "./AccountDialog";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Logo } from "./Logo";
@@ -116,7 +119,7 @@ export function TitleBar() {
         >
           <Settings2 className="size-[18px]" />
         </button>
-        <ProfileButton active={route.page === "profile"} onClick={() => go({ page: "profile" })} />
+        <ProfileButton active={route.page === "profile" || route.page === "admin"} onClick={(e) => openMenu(e, profileMenu(go))} />
         <WindowControls className="ml-2" />
       </div>
     </header>
@@ -172,7 +175,18 @@ export function Switch({ on, onChange }: { on: boolean; onChange(v: boolean): vo
   );
 }
 
-function ProfileButton({ active, onClick }: { active: boolean; onClick(): void }) {
+function profileMenu(go: (r: { page: Page }) => void): MenuItem[] {
+  const me = useAccount.getState().me;
+  return [
+    { label: me ? `@${me.handle}` : "Profile", icon: <User />, run: () => go({ page: "profile" }) },
+    ...(me?.admin ? [{ label: "Admin", icon: <ShieldCheck />, run: () => go({ page: "admin" }) }] : []),
+    { label: "Settings", icon: <Settings2 />, run: () => go({ page: "settings" }) },
+    { divider: true },
+    me ? { label: "Sign out", icon: <LogOut />, run: () => void logout() } : { label: "Sign in", icon: <LogIn />, run: () => openAccount("login") },
+  ];
+}
+
+function ProfileButton({ active, onClick }: { active: boolean; onClick(e: React.MouseEvent): void }) {
   const name = useSettings((s) => s.profileName) || "You";
   const avatar = useSettings((s) => s.profileAvatar);
   return (

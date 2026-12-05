@@ -29,6 +29,7 @@ fn open_link(app: &AppHandle, link: &str) {
     let query: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
     match url.host_str() {
         Some("share") => share::open(app, &id, query.get("play").is_some_and(|p| p == "1")),
+        Some("discord") => gate::receive(app, query.get("t").cloned().unwrap_or_default()),
         Some("play") if playback::is_playable_id(&id) => {
             let t: f64 = query.get("t").and_then(|t| t.parse().ok()).unwrap_or(0.0);
             let at: f64 = query.get("at").and_then(|t| t.parse().ok()).unwrap_or(0.0);
@@ -95,7 +96,6 @@ pub fn run() {
                 });
             }
             discord::start(handle.clone());
-            share::start();
             youtube::tv::init(handle.clone());
             tauri::async_runtime::spawn(youtube::auth::restore(handle.clone()));
 
@@ -159,7 +159,6 @@ pub fn run() {
             commands::youtube_cancel,
             commands::youtube_sign_out,
             commands::youtube_quality,
-            commands::share_create,
             commands::thumbar_icons,
             commands::thumbar_state,
             gate::gate_status,

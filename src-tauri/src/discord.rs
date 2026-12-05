@@ -9,7 +9,7 @@ use tokio::sync::mpsc;
 
 pub const APP_ID: &str = "1577395161439281162";
 
-const LINK_PAGE: &str = "https://resonant-fox-0a45fb.netlify.app";
+const LINK_PAGE: &str = "https://useglint.lol/listen";
 
 const GET_GLINT: &str = "https://github.com/bytezlol/Glint/releases/latest";
 
@@ -147,8 +147,8 @@ fn activity(song: &Song) -> Value {
             .append_pair("ar", &song.artist.chars().take(60).collect::<String>());
         let base = q.finish();
         let with_cover =
-            https(&song.cover).map(|c| format!("{LINK_PAGE}/?{base}&co={}", url::form_urlencoded::byte_serialize(c.as_bytes()).collect::<String>()));
-        let url = with_cover.filter(|u| u.len() <= 512).unwrap_or_else(|| format!("{LINK_PAGE}/?{base}"));
+            https(&song.cover).map(|c| format!("{LINK_PAGE}?{base}&co={}", url::form_urlencoded::byte_serialize(c.as_bytes()).collect::<String>()));
+        let url = with_cover.filter(|u| u.len() <= 512).unwrap_or_else(|| format!("{LINK_PAGE}?{base}"));
         if url.len() <= 512 {
             buttons.push(json!({ "label": "Play on Glint", "url": url }));
         }

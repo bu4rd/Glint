@@ -1,0 +1,141 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { Loader2, X } from "lucide-react";
+import { useState } from "react";
+import { create } from "zustand";
+import { GlintMark } from "./Logo";
+import { login, register } from "../lib/account";
+
+type Mode = "login" | "register";
+
+const useDialog = create<{ mode: Mode | null }>(() => ({ mode: null }));
+
+export const openAccount = (mode: Mode = "login") => useDialog.setState({ mode });
+const close = () => useDialog.setState({ mode: null });
+
+function Field({ label, ...rest }: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  return (
+    <label className="block text-left">
+      <span className="mb-1.5 block text-[13px] font-bold text-white/70">{label}</span>
+      <input
+        {...rest}
+        className="h-11 w-full rounded-xl bg-white/[0.07] px-3.5 text-[15px] outline-none ring-1 ring-inset ring-white/10 transition placeholder:text-white/30 focus:ring-white/40"
+      />
+    </label>
+  );
+}
+
+function Form({ mode }: { mode: Mode }) {
+  const [form, setForm] = useState({ login: "", email: "", handle: "", name: "", password: "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({
+      ...f,
+      [k]:
+        k === "handle"
+          ? e.target.value
+              .toLowerCase()
+              .replace(/[^a-z0-9_.]/g, "")
+              .slice(0, 32)
+          : e.target.value,
+    }));
+  const creating = mode === "register";
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      if (creating) await register({ email: form.email, handle: form.handle, name: form.name || form.handle, password: form.password });
+      else await login(form.login, form.password);
+      close();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="relative mt-6 space-y-3.5">
+      {creating ? (
+        <>
+          <Field label="Email" type="email" autoComplete="email" value={form.email} onChange={set("email")} autoFocus required />
+          <Field
+            label="Username"
+            autoComplete="username"
+            value={form.handle}
+            onChange={set("handle")}
+            placeholder="only small letters, numbers, . and _"
+            minLength={3}
+            required
+          />
+          <Field label="Display name" value={form.name} onChange={set("name")} placeholder="Shown on your profile" maxLength={64} />
+        </>
+      ) : (
+        <Field label="Email or username" autoComplete="username" value={form.login} onChange={set("login")} autoFocus required />
+      )}
+      <Field
+        label="Password"
+        type="password"
+        autoComplete={creating ? "new-password" : "current-password"}
+        value={form.password}
+        onChange={set("password")}
+        minLength={creating ? 8 : 1}
+        required
+      />
+      {error && <p className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-left text-sm font-medium text-red-300">{error}</p>}
+      <button
+        disabled={busy}
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-bold text-black transition hover:scale-[1.02] disabled:opacity-60"
+      >
+        {busy && <Loader2 className="size-4 animate-spin" />}
+        {creating ? "Create account" : "Sign in"}
+      </button>
+      <p className="pt-1 text-sm text-white/55">
+        {creating ? "Already have an account? " : "New to Glint? "}
+        <button type="button" onClick={() => openAccount(creating ? "login" : "register")} className="font-bold text-white underline-offset-4 hover:underline">
+          {creating ? "Sign in" : "Create an account"}
+        </button>
+      </p>
+    </form>
+  );
+}
+
+export function AccountDialog() {
+  const mode = useDialog((s) => s.mode);
+  return (
+    <AnimatePresence>
+      {mode && (
+        <motion.div
+          className="fixed inset-0 z-[60] grid place-items-center bg-black/60 backdrop-blur-md"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onMouseDown={(e) => e.target === e.currentTarget && close()}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ type: "spring", bounce: 0.28, duration: 0.55 }}
+            className="relative w-[420px] overflow-hidden rounded-3xl border border-white/10 bg-surface/95 p-8 text-center shadow-2xl shadow-black/70"
+          >
+            <div className="pointer-events-none absolute -top-24 left-1/2 size-72 -translate-x-1/2 rounded-full bg-white/[0.07] blur-3xl" />
+            <button
+              onClick={close}
+              aria-label="Close"
+              className="absolute right-4 top-4 grid size-8 place-items-center rounded-lg text-white/50 transition hover:bg-white/[0.08] hover:text-white"
+            >
+              <X className="size-4" />
+            </button>
+            <GlintMark className="relative mx-auto size-14 text-white" />
+            <h2 className="relative mt-4 text-2xl font-bold tracking-[-0.02em]">{mode === "register" ? "Create your Glint account" : "Sign in to Glint"}</h2>
+            <p className="relative mt-1.5 text-sm text-white/55">{mode === "register" ? "Get a profile people can find and follow." : "Welcome back."}</p>
+            <Form key={mode} mode={mode} />
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

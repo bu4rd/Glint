@@ -1,24 +1,16 @@
 use crate::error::{Error, Result};
 use crate::http::client;
-use axum::extract::Query;
-use axum::response::Html;
-use axum::routing::get;
-use axum::Json;
-use axum::Router;
 use parking_lot::Mutex;
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::collections::HashMap;
 use std::sync::LazyLock;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_opener::OpenerExt;
 
 pub const INVITE: &str = "glintnow";
-const PORT: u16 = 53134;
 const API: &str = "https://discord.com/api/v10";
 
 static TOKEN: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
-static RUNNING: LazyLock<Mutex<bool>> = LazyLock::new(|| Mutex::new(false));
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -37,9 +29,7 @@ fn saved() -> Option<String> {
     v["user"].as_str().map(str::to_owned)
 }
 
-fn redirect() -> String {
-    format!("http://127.0.0.1:{PORT}/discord")
-}
+const REDIRECT: &str = "https://useglint.lol/discord";
 
 async fn guild_id() -> Result<String> {
     let v: Value = client().get(format!("{API}/invites/{INVITE}")).send().await?.error_for_status()?.json().await?;
@@ -73,56 +63,23 @@ pub async fn gate_check() -> Result<GateStatus> {
     verify(&token).await
 }
 
-const PAGE: &str = include_str!("gate.html");
-
-async fn serve(app: AppHandle) {
-    let Ok(listener) = tokio::net::TcpListener::bind(("127.0.0.1", PORT)).await else {
-        *RUNNING.lock() = false;
+pub fn receive(app: &AppHandle, token: String) {
+    if token.is_empty() || token.len() > 200 {
         return;
-    };
-    let (done_tx, done_rx) = tokio::sync::oneshot::channel::<()>();
-    let done = std::sync::Arc::new(Mutex::new(Some(done_tx)));
-    let router = Router::new().route("/discord", get(|| async { Html(PAGE) })).route(
-        "/token",
-        get(move |Query(q): Query<HashMap<String, String>>| {
-            let (app, done) = (app.clone(), done.clone());
-            async move {
-                let token = q.get("t").cloned().unwrap_or_default();
-                if token.is_empty() {
-                    return Json(
-                        json!({ "state": "fail", "title": "Sign in was cancelled", "text": "Discord didn't let Glint in. Go back to Glint and try again." }),
-                    );
-                }
-                *TOKEN.lock() = Some(token.clone());
-                let status = verify(&token).await.unwrap_or(GateStatus { verified: false, authorized: true, user: None });
-                let _ = app.emit("gate:status", status.clone());
-                if let Some(tx) = done.lock().take() {
-                    let _ = tx.send(());
-                }
-                Json(if status.verified {
-                    json!({ "state": "ok", "title": "Authentication complete", "text": "You may now close this window" })
-                } else {
-                    json!({ "state": "almost", "title": "Almost there", "text": "Join the Glint Discord, then press Check again in Glint." })
-                })
-            }
-        }),
-    );
-    let stop = async {
-        let _ = tokio::time::timeout(std::time::Duration::from_secs(600), done_rx).await;
-        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-    };
-    let _ = axum::serve(listener, router).with_graceful_shutdown(stop).await;
-    *RUNNING.lock() = false;
+    }
+    *TOKEN.lock() = Some(token.clone());
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let status = verify(&token).await.unwrap_or(GateStatus { verified: false, authorized: true, user: None });
+        let _ = app.emit("gate:status", status);
+    });
 }
 
 #[tauri::command]
 pub fn gate_start(app: AppHandle) -> Result<()> {
-    if !std::mem::replace(&mut *RUNNING.lock(), true) {
-        tauri::async_runtime::spawn(serve(app.clone()));
-    }
     let url = url::Url::parse_with_params(
         "https://discord.com/oauth2/authorize",
-        &[("client_id", crate::discord::APP_ID), ("response_type", "token"), ("redirect_uri", &redirect()), ("scope", "identify guilds"), ("prompt", "none")],
+        &[("client_id", crate::discord::APP_ID), ("response_type", "token"), ("redirect_uri", REDIRECT), ("scope", "identify guilds"), ("prompt", "none")],
     )
     .map_err(|e| Error::msg(e.to_string()))?;
     app.opener().open_url(url.as_str(), None::<&str>).map_err(|e| Error::msg(e.to_string()))

@@ -1,7 +1,22 @@
 import { motion } from "framer-motion";
-import { ChevronLeft, Copy, LogIn, LogOut, Minus, PanelLeftClose, PanelLeftOpen, Settings2, ShieldCheck, Square, User, X } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ChevronLeft,
+  Copy,
+  LogIn,
+  LogOut,
+  Plus,
+  Minus,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings2,
+  ShieldCheck,
+  Square,
+  User,
+  X,
+} from "lucide-react";
 import { openMenu, type MenuItem } from "./ContextMenu";
-import { logout, useAccount } from "../lib/account";
+import { logout, MAX_ACCOUNTS, switchAccount, useAccount, type SavedAccount } from "../lib/account";
 import { openAccount } from "./AccountDialog";
 import { useEffect, useState } from "react";
 import clsx from "clsx";
@@ -175,6 +190,28 @@ export function Switch({ on, onChange }: { on: boolean; onChange(v: boolean): vo
   );
 }
 
+function AccountIcon({ account }: { account: SavedAccount }) {
+  return account.me.avatar ? (
+    <img src={account.me.avatar} alt="" className="size-4 rounded-full object-cover" />
+  ) : (
+    <span className="grid size-4 place-items-center rounded-full bg-white/15 text-[9px] font-bold">{account.me.name.slice(0, 1).toUpperCase()}</span>
+  );
+}
+
+function switchMenu(): MenuItem {
+  const { accounts, token } = useAccount.getState();
+  return {
+    label: "Switch account",
+    icon: <ArrowLeftRight />,
+    sub: [
+      ...accounts
+        .filter((a) => a.token !== token)
+        .map((a) => ({ label: `@${a.me.handle}`, icon: <AccountIcon account={a} />, run: () => switchAccount(a.token) })),
+      ...(accounts.length < MAX_ACCOUNTS ? [{ label: "Add account", icon: <Plus />, run: () => openAccount("login") }] : []),
+    ],
+  };
+}
+
 function profileMenu(go: (r: { page: Page }) => void): MenuItem[] {
   const me = useAccount.getState().me;
   return [
@@ -182,6 +219,7 @@ function profileMenu(go: (r: { page: Page }) => void): MenuItem[] {
     ...(me?.admin ? [{ label: "Admin", icon: <ShieldCheck />, run: () => go({ page: "admin" }) }] : []),
     { label: "Settings", icon: <Settings2 />, run: () => go({ page: "settings" }) },
     { divider: true },
+    ...(me ? [switchMenu()] : []),
     me ? { label: "Sign out", icon: <LogOut />, run: () => void logout() } : { label: "Sign in", icon: <LogIn />, run: () => openAccount("login") },
   ];
 }

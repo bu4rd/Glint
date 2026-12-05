@@ -1,6 +1,7 @@
 import { report, useAccount } from "./account";
 import { useLibrary } from "./library";
 import { usePlayer, usePlayhead } from "./player";
+import { monthStats, recentPlays, trackIndex } from "./profileStats";
 import type { Track } from "./types";
 
 const MIN_PLAY = 30;
@@ -18,22 +19,30 @@ function sendNow() {
   void report(
     "/me/now",
     "PUT",
-    t ? { title: t.title, artist: t.artist, cover: https(t.cover), duration: duration || t.duration, position: usePlayhead.getState().time, paused: !playing } : {},
+    t
+      ? { title: t.title, artist: t.artist, cover: https(t.cover), duration: duration || t.duration, position: usePlayhead.getState().time, paused: !playing }
+      : {},
   );
 }
 
-function sendPlaylists() {
-  const { playlists, tracks, remote } = useLibrary.getState();
-  const index = new Map([...Object.values(remote), ...tracks].map((t) => [t.id, t]));
-  void report(
-    "/me/playlists",
-    "PUT",
-    playlists.slice(0, 12).map((p) => ({
+function sendProfile() {
+  const lib = useLibrary.getState();
+  const byId = trackIndex(lib);
+  const stats = monthStats(lib, byId);
+  const song = (t: Track) => ({ title: t.title, artist: t.artist, cover: https(t.cover) });
+  void report("/me/profile", "PUT", {
+    secs: Math.round(stats.secs),
+    monthly: stats.monthly,
+    tracks: stats.tracks.map(song),
+    artists: stats.artists.map((a) => ({ name: a.name, cover: https(a.cover) })),
+    recent: recentPlays(lib.history, byId).map(({ t, at }) => ({ ...song(t), at })),
+    saved: lib.saved.slice(0, 8).map((r) => ({ title: r.title, cover: https(r.cover), round: r.type === "artist" })),
+    playlists: lib.playlists.slice(0, 4).map((p) => ({
       name: p.name,
       count: p.trackIds.length,
-      cover: https(p.cover) ?? https(p.trackIds.map((id) => index.get(id)?.cover).find((c) => https(c))),
+      cover: https(p.cover) ?? https(p.trackIds.map((id) => byId.get(id)?.cover).find((c) => https(c))),
     })),
-  );
+  });
 }
 
 function track(time: number) {
@@ -55,10 +64,10 @@ const nowSoon = () => {
   nowTimer = window.setTimeout(sendNow, 800);
 };
 
-let listTimer = 0;
-const listsSoon = () => {
-  clearTimeout(listTimer);
-  listTimer = window.setTimeout(sendPlaylists, 5000);
+let profileTimer = 0;
+const profileSoon = () => {
+  clearTimeout(profileTimer);
+  profileTimer = window.setTimeout(sendProfile, 4000);
 };
 
 export function initSync() {
@@ -67,13 +76,17 @@ export function initSync() {
     if (s.current()?.id !== prev.current()?.id || s.playing !== prev.playing) nowSoon();
   });
   usePlayhead.subscribe((s, prev) => Math.abs(s.time - prev.time) > 3 && nowSoon());
-  useLibrary.subscribe((s, prev) => s.playlists !== prev.playlists && listsSoon());
+  useLibrary.subscribe(
+    (s, prev) =>
+      (s.playlists !== prev.playlists || s.history !== prev.history || s.plays !== prev.plays || s.saved !== prev.saved || s.counts !== prev.counts) &&
+      profileSoon(),
+  );
   useAccount.subscribe((s, prev) => {
     if (!s.token || s.token === prev.token) return;
-    sendPlaylists();
+    sendProfile();
     sendNow();
   });
   window.setInterval(() => usePlayer.getState().playing && sendNow(), 60_000);
   window.addEventListener("beforeunload", () => report("/me/now", "PUT", {}));
-  if (useAccount.getState().token) listsSoon();
+  if (useAccount.getState().token) profileSoon();
 }

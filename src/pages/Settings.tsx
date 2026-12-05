@@ -367,7 +367,7 @@ function AccountCard() {
       <Row
         icon={<AtSign />}
         title="Username"
-        hint="Small letters, numbers and underscores. Every name can only be taken once, and you can change it every 5 hours."
+        hint="1 to 10 small letters, numbers or underscores, with at least one letter. Each username can only be taken once, and you can change it every 5 hours."
       >
         <SaveField
           value={me.handle}

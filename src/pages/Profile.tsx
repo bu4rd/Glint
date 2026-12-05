@@ -13,9 +13,8 @@ import { fmtTime, type Track } from "../lib/types";
 import type { GlintUser } from "../lib/users";
 import { refreshMe, useAccount } from "../lib/account";
 import { openAccount } from "../components/AccountDialog";
-import { BadgeList, Verified } from "../components/Badges";
-
-const MONTH = 30 * 24 * 3600_000;
+import { Badges, Verified } from "../components/Badges";
+import { listened, monthStats, recentPlays } from "../lib/profileStats";
 
 function ago(at: number) {
   const m = Math.max(1, Math.round((Date.now() - at) / 60_000));
@@ -25,14 +24,6 @@ function ago(at: number) {
   const d = Math.round(h / 24);
   return `${d} day${d === 1 ? "" : "s"}`;
 }
-
-function listened(secs: number) {
-  const m = Math.round(secs / 60);
-  if (m < 60) return `${m} Min`;
-  return `${Math.floor(m / 60)}H ${m % 60} Min`;
-}
-
-const artistKey = (t: Track) => t.artistId ?? t.artist.split(/\s*,\s*/)[0].toLowerCase();
 
 function Card({
   title,
@@ -109,38 +100,8 @@ export function Profile({ user }: { user?: GlintUser }) {
   useEffect(() => void (mine && refreshMe().catch(() => {})), [mine]);
   useEffect(() => void window.glint?.discord?.status().then((s) => setDiscord(s.state === "connected" ? (s.user ?? null) : null)), []);
 
-  const stats = useMemo(() => {
-    const since = Date.now() - MONTH;
-    const month = (plays ?? []).filter((p) => p.at >= since);
-    const monthly = month.length >= 5;
-    const tally = new Map<string, number>();
-    if (monthly) for (const p of month) tally.set(p.id, (tally.get(p.id) ?? 0) + 1);
-    else for (const [id, n] of Object.entries(counts)) tally.set(id, n);
-    const ranked = [...tally.entries()]
-      .map(([id, n]) => ({ t: byId.get(id), n }))
-      .filter((x): x is { t: Track; n: number } => !!x.t)
-      .sort((a, b) => b.n - a.n);
-    const artists = new Map<string, { name: string; cover: string | null; id?: string; n: number }>();
-    for (const { t, n } of ranked) {
-      const k = artistKey(t);
-      const a = artists.get(k);
-      if (a) a.n += n;
-      else artists.set(k, { name: t.artist.split(/\s*,\s*/)[0], cover: t.cover, id: t.artistId, n });
-    }
-    const secs = monthly
-      ? month.reduce((s, p) => s + (p.secs || byId.get(p.id)?.duration || 0), 0)
-      : ranked.reduce((s, { t, n }) => s + (t.duration || 0) * n, 0);
-    return { monthly, tracks: ranked.slice(0, 5).map((x) => x.t), artists: [...artists.values()].sort((a, b) => b.n - a.n).slice(0, 5), secs };
-  }, [plays, counts, byId]);
-
-  const recent = useMemo(
-    () =>
-      history
-        .slice(0, 5)
-        .map((h) => ({ t: byId.get(h.id), at: h.at }))
-        .filter((x): x is { t: Track; at: number } => !!x.t),
-    [history, byId],
-  );
+  const stats = useMemo(() => monthStats({ plays, counts }, byId), [plays, counts, byId]);
+  const recent = useMemo(() => recentPlays(history, byId), [history, byId]);
   const period = stats.monthly ? "Month" : "All time";
 
   return (
@@ -160,11 +121,11 @@ export function Profile({ user }: { user?: GlintUser }) {
               <div className="flex items-center gap-3">
                 <h1 className="truncate text-[44px] font-bold leading-none tracking-[-0.04em]">{name}</h1>
                 {shown?.badges.includes("verified") && <Verified className="size-8 shrink-0" />}
+                {shown && <Badges ids={shown.badges} />}
               </div>
               <p className="mt-2 text-[15px] text-white/50">
                 {mine ? `${me ? `@${me.handle} · ` : ""}${listened(stats.secs)} listened${stats.monthly ? " this month" : ""}` : `@${shown?.handle}`}
               </p>
-              {shown && <BadgeList ids={shown.badges} />}
             </div>
           </div>
           {mine && (

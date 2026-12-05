@@ -5,12 +5,20 @@ import type { GlintUser, Me } from "./users";
 
 export const API = "https://useglint.lol";
 
+export const MAX_ACCOUNTS = 3;
+
+export interface SavedAccount {
+  token: string;
+  me: Me;
+}
+
 interface AccountState {
   token: string | null;
   me: Me | null;
+  accounts: SavedAccount[];
 }
 
-export const useAccount = create<AccountState>()(persist<AccountState>(() => ({ token: null, me: null }), { name: "glint-account" }));
+export const useAccount = create<AccountState>()(persist<AccountState>(() => ({ token: null, me: null, accounts: [] }), { name: "glint-account" }));
 
 export class ApiError extends Error {
   constructor(
@@ -38,12 +46,64 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 function signedIn(me: Me, token = useAccount.getState().token) {
-  useAccount.setState({ token, me });
+  if (!token) return;
+  const others = useAccount.getState().accounts.filter((a) => a.token !== token && a.me.handle !== me.handle);
+  useAccount.setState({ token, me, accounts: [{ token, me }, ...others].slice(0, MAX_ACCOUNTS) });
   useSettings.getState().set({ profileName: me.name, profileAvatar: me.avatar });
 }
 
-function signedOut() {
-  useAccount.setState({ token: null, me: null });
+function use(account: SavedAccount | undefined) {
+  useAccount.setState({ token: account?.token ?? null, me: account?.me ?? null });
+  if (account) useSettings.getState().set({ profileName: account.me.name, profileAvatar: account.me.avatar });
+}
+
+function signedOut(token = useAccount.getState().token) {
+  const accounts = useAccount.getState().accounts.filter((a) => a.token !== token);
+  useAccount.setState({ accounts });
+  if (useAccount.getState().token !== token) return;
+  use(accounts[0]);
+  void refreshMe().catch(() => {});
+}
+
+export function switchAccount(token: string) {
+  const account = useAccount.getState().accounts.find((a) => a.token === token);
+  if (!account || account.token === useAccount.getState().token) return;
+  use(account);
+  void refreshMe().catch(() => {});
+}
+
+let live: AbortController | null = null;
+const BREAK = "\n\n";
+
+async function listen(token: string, signal: AbortSignal) {
+  const res = await fetch(`${API}/me/live`, { headers: { Authorization: `Bearer ${token}` }, signal });
+  if (res.status === 401) return signedOut(token);
+  if (!res.ok || !res.body) return;
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buffer += value;
+    for (let end = buffer.indexOf(BREAK); end >= 0; end = buffer.indexOf(BREAK)) {
+      const chunk = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      const event = /^event: (.+)$/m.exec(chunk)?.[1];
+      const data = /^data: (.+)$/m.exec(chunk)?.[1];
+      if (useAccount.getState().token !== token) return;
+      if (event === "me" && data) signedIn(JSON.parse(data) as Me, token);
+      if (event === "gone") return signedOut(token);
+    }
+  }
+}
+
+function connect() {
+  live?.abort();
+  const token = useAccount.getState().token;
+  if (!token) return;
+  const ctrl = (live = new AbortController());
+  const again = () => void (!ctrl.signal.aborted && window.setTimeout(() => live === ctrl && connect(), 5000));
+  listen(token, ctrl.signal).then(again, again);
 }
 
 export async function register(input: { email: string; handle: string; name: string; password: string }): Promise<string | null> {
@@ -63,8 +123,9 @@ export async function login(login: string, password: string) {
 }
 
 export async function logout() {
+  const token = useAccount.getState().token;
   await call("/auth/logout", json("POST", {})).catch(() => {});
-  signedOut();
+  signedOut(token);
 }
 
 export async function refreshMe() {
@@ -112,6 +173,8 @@ export function chooseImage(): Promise<File | null> {
 
 export function initAccount() {
   void refreshMe().catch(() => {});
+  connect();
+  useAccount.subscribe((s, prev) => s.token !== prev.token && connect());
 }
 
 export const report = (path: string, method: "POST" | "PUT", body: unknown) =>

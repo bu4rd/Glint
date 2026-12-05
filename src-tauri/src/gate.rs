@@ -3,10 +3,11 @@ use crate::http::client;
 use axum::extract::Query;
 use axum::response::Html;
 use axum::routing::get;
+use axum::Json;
 use axum::Router;
 use parking_lot::Mutex;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 use tauri::{AppHandle, Emitter};
@@ -56,7 +57,7 @@ async fn verify(token: &str) -> Result<GateStatus> {
     let guild = guild?;
     let member = guilds?.as_array().is_some_and(|list| list.iter().any(|g| g["id"].as_str() == Some(guild.as_str())));
     if member {
-        std::fs::write(file(), serde_json::json!({ "user": me["id"], "name": user }).to_string())?;
+        std::fs::write(file(), json!({ "user": me["id"], "name": user }).to_string())?;
     }
     Ok(GateStatus { verified: member, authorized: true, user })
 }
@@ -72,10 +73,7 @@ pub async fn gate_check() -> Result<GateStatus> {
     verify(&token).await
 }
 
-const PAGE: &str = r#"<!doctype html><meta charset="utf-8"><title>Glint</title>
-<style>body{margin:0;height:100vh;display:grid;place-items:center;background:#0a0a0c;color:#f4f4f6;font:600 18px system-ui,sans-serif}p{opacity:.6;font-weight:500;font-size:14px}</style>
-<div><h1 id="t">Connecting to Glint…</h1><p>You can close this tab and go back to Glint.</p></div>
-<script>const h=new URLSearchParams(location.hash.slice(1));fetch("/token?"+new URLSearchParams({t:h.get("access_token")||""})).then(r=>r.text()).then(x=>document.getElementById("t").textContent=x)</script>"#;
+const PAGE: &str = include_str!("gate.html");
 
 async fn serve(app: AppHandle) {
     let Ok(listener) = tokio::net::TcpListener::bind(("127.0.0.1", PORT)).await else {
@@ -91,7 +89,9 @@ async fn serve(app: AppHandle) {
             async move {
                 let token = q.get("t").cloned().unwrap_or_default();
                 if token.is_empty() {
-                    return "Discord didn't let Glint in. Try again from Glint.".to_owned();
+                    return Json(
+                        json!({ "state": "fail", "title": "Sign in was cancelled", "text": "Discord didn't let Glint in. Go back to Glint and try again." }),
+                    );
                 }
                 *TOKEN.lock() = Some(token.clone());
                 let status = verify(&token).await.unwrap_or(GateStatus { verified: false, authorized: true, user: None });
@@ -99,8 +99,11 @@ async fn serve(app: AppHandle) {
                 if let Some(tx) = done.lock().take() {
                     let _ = tx.send(());
                 }
-                if status.verified { "You're in. Welcome to Glint!" } else { "Almost there: join the Glint Discord, then press Check again in Glint." }
-                    .to_owned()
+                Json(if status.verified {
+                    json!({ "state": "ok", "title": "Authentication complete", "text": "You may now close this window" })
+                } else {
+                    json!({ "state": "almost", "title": "Almost there", "text": "Join the Glint Discord, then press Check again in Glint." })
+                })
             }
         }),
     );

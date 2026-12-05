@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glint</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:#121212;color:#fff;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+header{height:128px;display:flex;align-items:center;justify-content:center;gap:14px;border-bottom:1px solid #282828}
+header svg{width:52px;height:47px}
+header span{font-size:40px;font-weight:800;letter-spacing:-.04em}
+main{display:flex;flex-direction:column;align-items:center;text-align:center;padding:220px 24px 0}
+.badge{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;transition:background .3s}
+.wait{border:4px solid #2e2e2e;border-top-color:#fff;background:none;animation:spin .8s linear infinite}
+.ok{background:#a6e46c}
+.almost{background:#f5c542}
+.fail{background:#f4626a}
+.badge svg{width:34px;height:34px;opacity:0;transform:scale(.6);transition:.35s cubic-bezier(.2,.8,.2,1)}
+.ok svg,.almost svg,.fail svg{opacity:1;transform:none}
+h1{margin-top:64px;font-size:30px;font-weight:800;letter-spacing:-.02em}
+p{margin-top:16px;font-size:20px;font-weight:700;max-width:460px;line-height:1.4}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header><svg viewBox="384 384 470 420"><path fill="#fff" d="M632 388 L636 446 C641 494 672 522 722 522 L800 522 A48 48 0 0 1 848 570 L752 570 C686 570 636 616 636 690 L635 800 L630 800 C620 724 608 667 540 667 L440 667 A48.5 48.5 0 0 1 432 570 C536 558 604 532 619 460 Z"/></svg><span>Glint</span></header>
+<main>
+<div class="badge wait" id="b"><svg viewBox="0 0 24 24" fill="none" stroke="#121212" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path id="i" d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+<h1 id="t">Connecting to Glint…</h1>
+<p id="s">This only takes a moment.</p>
+</main>
+<script>
+const h = new URLSearchParams(location.hash.slice(1));
+const show = (state, title, text) => {
+  document.getElementById("b").className = "badge " + state;
+  if (state !== "ok") document.getElementById("i").setAttribute("d", state === "fail" ? "M7 7l10 10M17 7L7 17" : "M12 6v8M12 18h.01");
+  document.getElementById("t").textContent = title;
+  document.getElementById("s").textContent = text;
+};
+fetch("/token?" + new URLSearchParams({ t: h.get("access_token") || "" }))
+  .then((r) => r.json())
+  .then((r) => show(r.state, r.title, r.text))
+  .catch(() => show("fail", "Something went wrong", "Go back to Glint and try again."));
+</script>
+</body>
+</html>

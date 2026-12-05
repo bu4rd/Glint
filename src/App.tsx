@@ -18,6 +18,7 @@ import { PlayerBar } from "./components/PlayerBar";
 import { NowPlaying } from "./components/NowPlaying";
 import { Welcome } from "./components/Welcome";
 import { TasteSetup } from "./components/TasteSetup";
+import { SaveSheet } from "./components/SaveSheet";
 import { DiscordGate } from "./components/DiscordGate";
 import { Home } from "./pages/Home";
 import { Search } from "./pages/Search";
@@ -151,6 +152,7 @@ export default function App() {
       <UpdateDialog />
       <NowPlaying />
       <TasteSetup />
+      <SaveSheet />
       <Welcome />
       <DiscordGate />
     </div>

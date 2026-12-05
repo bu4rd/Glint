@@ -12,12 +12,27 @@ import { Slider } from "./Slider";
 import { Progress } from "./Progress";
 import { Popover } from "./Popover";
 import { TrackPlayCover } from "./TrackList";
-import { cycleRepeat, next, playAt, prev, removeFromQueue, seek, setNowPlayingOpen, setVolume, toggle, toggleMute, toggleShuffle, toggleSpatial, usePlayer } from "../lib/player";
+import {
+  cycleRepeat,
+  next,
+  playAt,
+  prev,
+  removeFromQueue,
+  seek,
+  setNowPlayingOpen,
+  setVolume,
+  toggle,
+  toggleMute,
+  toggleShuffle,
+  toggleSpatial,
+  usePlayer,
+} from "../lib/player";
 import { useLibrary } from "../lib/library";
 import { fmtTime } from "../lib/types";
 import { go } from "../lib/settings";
 import { useCoverColor } from "../lib/color";
 import { NextIcon, PauseIcon, PlayIcon, PrevIcon, RepeatIcon, ShuffleIcon } from "./PlayerIcons";
+import { likeOrSave } from "./SaveSheet";
 
 export function PlayerBar() {
   const t = usePlayer((s) => s.current());
@@ -30,7 +45,6 @@ export function PlayerBar() {
   const repeat = usePlayer((s) => s.repeat);
   const spatial = usePlayer((s) => s.spatial);
   const liked = useLibrary((s) => (t ? s.liked.includes(t.id) : false));
-  const toggleLike = useLibrary((s) => s.toggleLike);
   const [queueOpen, setQueueOpen] = useState(false);
   const [soundOpen, setSoundOpen] = useState(false);
 
@@ -49,9 +63,11 @@ export function PlayerBar() {
   return (
     <div className="relative z-30 px-4 pb-4">
       <div className="relative grid h-[80px] grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] items-center gap-6 rounded-[22px] bg-surface px-3 pr-4 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] ring-1 ring-inset ring-white/[0.07]">
-
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px]">
-          <div className="absolute -left-10 -top-16 h-48 w-[45%] opacity-[0.22] blur-3xl transition-[background] duration-700" style={{ background: `radial-gradient(closest-side, ${color}, transparent)` }} />
+          <div
+            className="absolute -left-10 -top-16 h-48 w-[45%] opacity-[0.22] blur-3xl transition-[background] duration-700"
+            style={{ background: `radial-gradient(closest-side, ${color}, transparent)` }}
+          />
           <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
         </div>
         <div className="flex min-w-0 items-center gap-3" onContextMenu={(e) => t.kind !== "radio" && openMenu(e, trackMenu(t))}>
@@ -69,7 +85,11 @@ export function PlayerBar() {
             </p>
           </div>
           {!radio && (
-            <button onClick={() => toggleLike(t)} aria-label={liked ? "Unlike" : "Like"} className={clsx("ml-1 shrink-0 rounded-lg p-1.5 transition hover:bg-white/[0.07]", liked ? "text-white" : "text-faint hover:text-white")}>
+            <button
+              onClick={(e) => likeOrSave(e, t)}
+              aria-label={liked ? "Add to playlist" : "Like"}
+              className={clsx("ml-1 shrink-0 rounded-lg p-1.5 transition hover:bg-white/[0.07]", liked ? "text-white" : "text-faint hover:text-white")}
+            >
               <Heart className={clsx("size-4", liked && "fill-white")} />
             </button>
           )}
@@ -77,14 +97,23 @@ export function PlayerBar() {
 
         <div className="flex flex-col items-center gap-1.5">
           <div className="flex items-center gap-4">
-            <Ctl label={shuffle === "smart" ? "Smart shuffle (click to turn off)" : shuffle === "on" ? "Shuffle (click for smart shuffle)" : "Shuffle"} on={shuffle !== "off"} onClick={toggleShuffle} disabled={radio}>
+            <Ctl
+              label={shuffle === "smart" ? "Smart shuffle (click to turn off)" : shuffle === "on" ? "Shuffle (click for smart shuffle)" : "Shuffle"}
+              on={shuffle !== "off"}
+              onClick={toggleShuffle}
+              disabled={radio}
+            >
               <ShuffleIcon className="size-[17px]" />
               {shuffle === "smart" && <GlintMark className="absolute -right-0.5 top-0 size-2.5 text-white" />}
             </Ctl>
             <Ctl label="Previous" onClick={prev}>
               <PrevIcon className="size-4" />
             </Ctl>
-            <button onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="focus-ring mx-1 grid size-9 place-items-center rounded-full bg-white text-black transition hover:scale-105 active:scale-95">
+            <button
+              onClick={toggle}
+              aria-label={playing ? "Pause" : "Play"}
+              className="focus-ring mx-1 grid size-9 place-items-center rounded-full bg-white text-black transition hover:scale-105 active:scale-95"
+            >
               {buffering ? <Loader2 className="size-4 animate-spin" /> : playing ? <PauseIcon className="size-4" /> : <PlayIcon className="size-4" />}
             </button>
             <Ctl label="Next" onClick={() => next()}>
@@ -99,7 +128,13 @@ export function PlayerBar() {
               <span className="size-1.5 rounded-full bg-red-400" /> Live
             </p>
           ) : (
-            <Progress duration={duration} className="flex w-full max-w-[640px] items-center gap-2 text-[11px] tabular-nums text-white/60" label="w-10" hint={fmtTime} fill={`linear-gradient(90deg, color-mix(in oklab, ${color} 70%, white), white)`} />
+            <Progress
+              duration={duration}
+              className="flex w-full max-w-[640px] items-center gap-2 text-[11px] tabular-nums text-white/60"
+              label="w-10"
+              hint={fmtTime}
+              fill={`linear-gradient(90deg, color-mix(in oklab, ${color} 70%, white), white)`}
+            />
           )}
         </div>
 
@@ -148,7 +183,14 @@ function Queue({ open, onClose }: { open: boolean; onClose(): void }) {
       </div>
       <div className="max-h-96 overflow-y-auto">
         {queue.map((q, i) => (
-          <div key={`${q.id}-${i}`} className={clsx("group flex items-center gap-3 rounded-xl px-2 py-1.5", i === index ? "bg-white/[0.07]" : "hover:bg-white/[0.04]", i < index && "opacity-45")}>
+          <div
+            key={`${q.id}-${i}`}
+            className={clsx(
+              "group flex items-center gap-3 rounded-xl px-2 py-1.5",
+              i === index ? "bg-white/[0.07]" : "hover:bg-white/[0.04]",
+              i < index && "opacity-45",
+            )}
+          >
             <button onClick={() => playAt(i)} className="focus-ring flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left">
               <TrackPlayCover t={q} className="size-9" />
               <span className="min-w-0">
@@ -160,7 +202,11 @@ function Queue({ open, onClose }: { open: boolean; onClose(): void }) {
               </span>
             </button>
             {i !== index && (
-              <button onClick={() => removeFromQueue(i)} aria-label="Remove from queue" className="rounded-md p-1 text-faint opacity-0 transition hover:text-white group-hover:opacity-100">
+              <button
+                onClick={() => removeFromQueue(i)}
+                aria-label="Remove from queue"
+                className="rounded-md p-1 text-faint opacity-0 transition hover:text-white group-hover:opacity-100"
+              >
                 <X className="size-3.5" />
               </button>
             )}

@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Copy, ExternalLink, Loader2, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
+import clsx from "clsx";
 import { create } from "zustand";
 import { GlintMark } from "./Logo";
 import { useSettings } from "../lib/settings";
@@ -80,9 +81,13 @@ export function YoutubeSignIn() {
   const code = status.state === "waiting" ? status.code : null;
   const link = code ? `${code.verificationUrl}?user_code=${encodeURIComponent(code.userCode)}` : "https://www.google.com/device";
 
-  const host = code
-    ? `${new URL(code.verificationUrl).host.replace(/^www\./, "")}${new URL(code.verificationUrl).pathname.replace(/\/$/, "")}`
-    : "google.com/device";
+  const opened = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open || !code || opened.current === code.userCode) return;
+    opened.current = code.userCode;
+    void navigator.clipboard.writeText(code.userCode).catch(() => {});
+    window.open(link, "_blank");
+  }, [open, code, link]);
 
   return (
     <AnimatePresence>
@@ -117,9 +122,14 @@ export function YoutubeSignIn() {
                 initial={{ scale: 0.3, rotate: -20, opacity: 0 }}
                 animate={{ scale: 1, rotate: 0, opacity: 1 }}
                 transition={{ type: "spring", bounce: 0.5, duration: 0.7 }}
-                className="relative grid size-20 place-items-center rounded-[26px] bg-white text-black shadow-xl shadow-white/10"
+                className={clsx(
+                  "relative grid size-20 place-items-center",
+                  status.state === "signed-in"
+                    ? "rounded-full bg-accent text-black shadow-xl shadow-accent/20"
+                    : "text-white drop-shadow-[0_0_24px_rgba(255,255,255,0.35)]",
+                )}
               >
-                {status.state === "signed-in" ? <Check className="size-9" strokeWidth={3} /> : <GlintMark className="size-9" />}
+                {status.state === "signed-in" ? <Check className="size-9" strokeWidth={3} /> : <GlintMark className="size-16" />}
               </motion.div>
             </div>
 
@@ -132,7 +142,8 @@ export function YoutubeSignIn() {
               <>
                 <h2 className="mt-6 text-2xl font-bold tracking-[-0.03em]">Sign in to YouTube</h2>
                 <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-white/55">
-                  Lets Glint play age-restricted songs. Enter this code at {host} with your Google account. You never type your password into Glint.
+                  Lets Glint play age-restricted songs. Google opens in your browser with this code ready, just pick your account. You never type your password
+                  into Glint.
                 </p>
 
                 <div className="mt-6 flex min-h-16 items-center justify-center gap-1.5">
@@ -165,7 +176,7 @@ export function YoutubeSignIn() {
                     onClick={() => window.open(link, "_blank")}
                     className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-black transition hover:bg-white/90 disabled:opacity-40"
                   >
-                    <ExternalLink className="size-4" /> Open {host}
+                    <ExternalLink className="size-4" /> Sign in with Google
                   </button>
                   <button
                     disabled={!code}

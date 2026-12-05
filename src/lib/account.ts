@@ -12,6 +12,15 @@ interface AccountState {
 
 export const useAccount = create<AccountState>()(persist<AccountState>(() => ({ token: null, me: null }), { name: "glint-account" }));
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code?: string,
+  ) {
+    super(message);
+  }
+}
+
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = useAccount.getState().token;
   const headers = new Headers(init.headers);
@@ -22,7 +31,7 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && token && !path.startsWith("/auth/")) signedOut();
-  if (!res.ok) throw new Error(data.error ?? "Something went wrong. Try again.");
+  if (!res.ok) throw new ApiError(data.error ?? "Something went wrong. Try again.", data.code);
   return data as T;
 }
 
@@ -37,10 +46,14 @@ function signedOut() {
   useAccount.setState({ token: null, me: null });
 }
 
-export async function register(input: { email: string; handle: string; name: string; password: string }) {
-  const { token, user } = await call<{ token: string; user: Me }>("/auth/register", json("POST", input));
-  signedIn(user, token);
+export async function register(input: { email: string; handle: string; name: string; password: string }): Promise<string | null> {
+  const r = await call<{ token: string; user: Me } | { pending: true; email: string }>("/auth/register", json("POST", input));
+  if ("pending" in r) return r.email;
+  signedIn(r.user, r.token);
+  return null;
 }
+
+export const resendConfirm = (login: string) => call("/auth/resend", json("POST", { login }));
 
 export async function login(login: string, password: string) {
   const { token, user } = await call<{ token: string; user: Me }>("/auth/login", json("POST", { login, password }));

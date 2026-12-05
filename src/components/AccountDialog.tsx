@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, X } from "lucide-react";
+import { Loader2, MailCheck, X } from "lucide-react";
 import { useState } from "react";
 import { create } from "zustand";
 import { GlintMark } from "./Logo";
-import { login, register } from "../lib/account";
+import { ApiError, login, register, resendConfirm } from "../lib/account";
 
-type Mode = "login" | "register";
+type Mode = "login" | "register" | "sent";
 
-const useDialog = create<{ mode: Mode | null }>(() => ({ mode: null }));
+const useDialog = create<{ mode: Mode | null; email: string }>(() => ({ mode: null, email: "" }));
 
 export const openAccount = (mode: Mode = "login") => useDialog.setState({ mode });
 const close = () => useDialog.setState({ mode: null });
@@ -24,10 +24,49 @@ function Field({ label, ...rest }: React.InputHTMLAttributes<HTMLInputElement> &
   );
 }
 
-function Form({ mode }: { mode: Mode }) {
+function Resend({ login: who }: { login: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
+  return (
+    <button
+      type="button"
+      disabled={state !== "idle"}
+      onClick={async () => {
+        setState("busy");
+        await resendConfirm(who).catch(() => {});
+        setState("sent");
+      }}
+      className="font-bold text-white underline-offset-4 hover:underline disabled:no-underline disabled:opacity-60"
+    >
+      {state === "sent" ? "Sent again" : state === "busy" ? "Sending…" : "Resend email"}
+    </button>
+  );
+}
+
+function Sent() {
+  const email = useDialog((s) => s.email);
+  return (
+    <div className="relative mt-6">
+      <p className="text-[15px] text-white/70">
+        We sent a link to <b className="text-white">{email}</b>. Open it to confirm your account, then sign in here.
+      </p>
+      <button
+        onClick={() => openAccount("login")}
+        className="mt-6 flex h-12 w-full items-center justify-center rounded-full bg-accent text-[15px] font-bold text-black transition hover:scale-[1.02]"
+      >
+        I confirmed it, sign in
+      </button>
+      <p className="mt-4 text-sm text-white/55">
+        No email? Check your spam folder or <Resend login={email} />
+      </p>
+    </div>
+  );
+}
+
+function Form({ mode }: { mode: "login" | "register" }) {
   const [form, setForm] = useState({ login: "", email: "", handle: "", name: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({
       ...f,
@@ -45,11 +84,15 @@ function Form({ mode }: { mode: Mode }) {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    setUnconfirmed(false);
     try {
-      if (creating) await register({ email: form.email, handle: form.handle, name: form.name || form.handle, password: form.password });
-      else await login(form.login, form.password);
+      if (creating) {
+        const pending = await register({ email: form.email, handle: form.handle, name: form.name || form.handle, password: form.password });
+        if (pending) return useDialog.setState({ mode: "sent", email: pending });
+      } else await login(form.login, form.password);
       close();
     } catch (err) {
+      setUnconfirmed(err instanceof ApiError && err.code === "unverified");
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setBusy(false);
@@ -84,7 +127,11 @@ function Form({ mode }: { mode: Mode }) {
         minLength={creating ? 8 : 1}
         required
       />
-      {error && <p className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-left text-sm font-medium text-red-300">{error}</p>}
+      {error && (
+        <p className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-left text-sm font-medium text-red-300">
+          {error} {unconfirmed && <Resend login={form.login} />}
+        </p>
+      )}
       <button
         disabled={busy}
         className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-bold text-black transition hover:scale-[1.02] disabled:opacity-60"
@@ -129,10 +176,24 @@ export function AccountDialog() {
             >
               <X className="size-4" />
             </button>
-            <GlintMark className="relative mx-auto size-14 text-white" />
-            <h2 className="relative mt-4 text-2xl font-bold tracking-[-0.02em]">{mode === "register" ? "Create your Glint account" : "Sign in to Glint"}</h2>
-            <p className="relative mt-1.5 text-sm text-white/55">{mode === "register" ? "Get a profile people can find and follow." : "Welcome back."}</p>
-            <Form key={mode} mode={mode} />
+            {mode === "sent" ? (
+              <>
+                <span className="relative mx-auto grid size-16 place-items-center rounded-full bg-accent text-black">
+                  <MailCheck className="size-7" />
+                </span>
+                <h2 className="relative mt-4 text-2xl font-bold tracking-[-0.02em]">Check your email</h2>
+                <Sent />
+              </>
+            ) : (
+              <>
+                <GlintMark className="relative mx-auto size-14 text-white" />
+                <h2 className="relative mt-4 text-2xl font-bold tracking-[-0.02em]">
+                  {mode === "register" ? "Create your Glint account" : "Sign in to Glint"}
+                </h2>
+                <p className="relative mt-1.5 text-sm text-white/55">{mode === "register" ? "Get a profile people can find and follow." : "Welcome back."}</p>
+                <Form key={mode} mode={mode} />
+              </>
+            )}
           </motion.div>
         </motion.div>
       )}

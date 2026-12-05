@@ -39,11 +39,14 @@ fn clip(s: &str, max: usize) -> String {
     s.chars().take(max).collect()
 }
 
+include!(concat!(env!("OUT_DIR"), "/dj_key.rs"));
+
 fn key() -> Result<String> {
+    let sealed: String = SEALED.iter().zip(MASK).map(|(s, m)| char::from(s ^ m)).collect();
     std::env::var("GEMINI_API_KEY")
         .ok()
         .filter(|k| !k.is_empty())
-        .or_else(|| option_env!("GEMINI_API_KEY").filter(|k| !k.is_empty()).map(str::to_owned))
+        .or_else(|| (!sealed.is_empty()).then_some(sealed))
         .ok_or_else(|| Error::msg("The DJ isn't set up yet."))
 }
 

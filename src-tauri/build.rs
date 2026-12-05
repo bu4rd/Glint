@@ -1,3 +1,5 @@
+use std::hash::{BuildHasher, Hasher};
+
 const COMMANDS: &[&str] = &[
     "app_autostart",
     "app_info",
@@ -54,6 +56,32 @@ const COMMANDS: &[&str] = &[
     "yt_interpreter",
 ];
 
+fn seal_dj_key() {
+    println!("cargo:rerun-if-env-changed=GEMINI_API_KEY");
+    let key = std::env::var("GEMINI_API_KEY").unwrap_or_default();
+    let random = std::collections::hash_map::RandomState::new();
+    let mask: Vec<u8> = (0..key.len())
+        .map(|i| {
+            let mut h = random.build_hasher();
+            h.write_usize(i);
+            h.finish() as u8
+        })
+        .collect();
+    let sealed: Vec<u8> = key.bytes().zip(&mask).map(|(b, m)| b ^ m).collect();
+    let out = std::path::Path::new(&std::env::var("OUT_DIR").expect("OUT_DIR")).join("dj_key.rs");
+    let n = key.len();
+    std::fs::write(
+        out,
+        format!(
+            "const MASK: [u8; {n}] = {mask:?};
+const SEALED: [u8; {n}] = {sealed:?};
+"
+        ),
+    )
+    .expect("failed to write dj_key.rs");
+}
+
 fn main() {
+    seal_dj_key();
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMMANDS))).expect("failed to run tauri-build");
 }

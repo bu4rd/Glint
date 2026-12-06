@@ -2,7 +2,7 @@ import { useSettings } from "../lib/settings";
 import { openMenu } from "./ContextMenu";
 import { trackMenu } from "../lib/menus";
 import { ArtistLinks } from "./ArtistLinks";
-import { MoreHorizontal, Pause, Play } from "lucide-react";
+import { MoreHorizontal, MoreVertical, Pause, Play } from "lucide-react";
 import clsx from "clsx";
 import { Cover } from "./Cover";
 import { addToQueue, playTracks, toggle, usePlayer } from "../lib/player";
@@ -11,7 +11,7 @@ import { fmtTime, type Track } from "../lib/types";
 import { isStreamed, sources } from "../lib/sources";
 import { SaveButton } from "./SaveSheet";
 import { useBlocked } from "../lib/blocked";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 export function TrackList({
   tracks,
@@ -29,6 +29,8 @@ export function TrackList({
   onMove?(id: string, before: string | null): void;
 }) {
   const blocked = useBlocked((s) => s.ids);
+  const ids = useMemo(() => new Set(tracks.map((t) => t.id)), [tracks]);
+  const here = usePlayer((s) => s.queue.length > 0 && s.queue.slice(0, 20).every((q) => ids.has(q.id)));
   const [drag, setDrag] = useState<{ id: string; over: number } | null>(null);
   const hold = useRef(0);
 
@@ -64,7 +66,7 @@ export function TrackList({
   };
 
   return (
-    <div className={clsx("flex flex-col", drag && "cursor-grabbing select-none")} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+    <div className={clsx("flex flex-col", showCover && "rounded-2xl bg-white/[0.04] p-1.5", drag && "cursor-grabbing select-none")} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       {tracks.map((t, i) => (
         <div
           key={t.id}
@@ -80,7 +82,7 @@ export function TrackList({
               "after:absolute after:inset-x-2 after:-bottom-px after:z-10 after:h-0.5 after:rounded-full after:bg-accent",
           )}
         >
-          <Row t={t} i={i} tracks={tracks} showCover={showCover} showAlbum={showAlbum} compact={compact} playlistId={playlistId} removed={blocked.has(t.id)} />
+          <Row t={t} i={i} tracks={tracks} showCover={showCover} showAlbum={showAlbum} compact={compact} playlistId={playlistId} removed={blocked.has(t.id)} here={here} />
         </div>
       ))}
     </div>
@@ -96,6 +98,7 @@ function Row({
   compact,
   playlistId,
   removed,
+  here,
 }: {
   t: Track;
   i: number;
@@ -105,10 +108,54 @@ function Row({
   compact: boolean;
   playlistId?: string;
   removed: boolean;
+  here: boolean;
 }) {
-  const isCur = usePlayer((s) => s.current()?.id === t.id);
-  const playing = usePlayer((s) => s.playing && s.current()?.id === t.id);
+  const isCur = usePlayer((s) => s.current()?.id === t.id) && here;
+  const playing = usePlayer((s) => s.playing && s.current()?.id === t.id) && here;
   const liked = useLibrary((s) => likedSet(s.liked).has(t.id));
+  const play = () => !removed && (isCur ? toggle() : playTracks(tracks, i));
+
+  if (showCover)
+    return (
+      <div
+        onDoubleClick={() => !removed && (useSettings.getState().doubleClick === "queue" ? addToQueue(t) : playTracks(tracks, i))}
+        onContextMenu={(e) => openMenu(e, trackMenu(t, { playlistId }))}
+        onMouseEnter={() => isStreamed(t) && sources.warm(t.id)}
+        className={clsx("group flex h-16 items-center gap-3 rounded-xl px-1.5 transition", isCur ? "bg-white/[0.07]" : "hover:bg-white/[0.05]", removed && "opacity-40 grayscale")}
+        title={removed ? "This song isn't available anymore" : undefined}
+      >
+        <button onClick={play} disabled={removed} className="focus-ring relative size-12 shrink-0 rounded-lg" aria-label={`${playing ? "Pause" : "Play"} ${t.title}`}>
+          <Cover src={t.cover} seed={t.album || t.title} className="size-12" rounded="rounded-lg" mark={false} />
+          <span className={clsx("absolute inset-0 grid place-items-center rounded-lg bg-black/55 transition", playing ? "opacity-100 group-hover:opacity-100" : "opacity-0 group-hover:opacity-100")}>
+            {playing ? (
+              <>
+                <EqBars className="group-hover:hidden" />
+                <Pause className="hidden size-4 fill-white text-white group-hover:block" />
+              </>
+            ) : (
+              <Play className="size-4 fill-white text-white" />
+            )}
+          </span>
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className={clsx("truncate text-[15px] font-medium", isCur && "text-accent")}>{t.title}</p>
+          <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted">
+            {t.explicit && <span className="grid size-3.5 shrink-0 place-items-center rounded-[3px] bg-white/20 text-[9px] font-bold text-white/80">E</span>}
+            <ArtistLinks t={t} />
+          </p>
+        </div>
+        {showAlbum && <p className="hidden w-1/4 truncate text-xs text-muted lg:block">{t.album}</p>}
+        <SaveButton track={t} className={clsx("size-7", !liked && "opacity-0 group-hover:opacity-100")} />
+        <span className="w-12 text-right text-xs tabular-nums text-muted">{fmtTime(t.duration)}</span>
+        <button
+          onClick={(e) => openMenu(e, trackMenu(t, { playlistId }))}
+          aria-label="More"
+          className="grid size-8 place-items-center rounded-md text-white/60 transition hover:bg-white/[0.07] hover:text-white"
+        >
+          <MoreVertical className="size-4" />
+        </button>
+      </div>
+    );
 
   return (
     <div

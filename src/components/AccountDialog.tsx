@@ -3,7 +3,7 @@ import { Loader2, MailCheck, X } from "lucide-react";
 import { useState } from "react";
 import { create } from "zustand";
 import { GlintMark } from "./Logo";
-import { ApiError, forgotPassword, login, register, resendConfirm } from "../lib/account";
+import { ApiError, forgotPassword, login, register, resendConfirm, signInWith } from "../lib/account";
 
 type Mode = "login" | "register" | "sent" | "forgot";
 
@@ -122,6 +122,7 @@ function Form({ mode }: { mode: "login" | "register" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unconfirmed, setUnconfirmed] = useState(false);
+  const [waiting, setWaiting] = useState<"google" | "discord" | null>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({
       ...f,
@@ -203,6 +204,28 @@ function Form({ mode }: { mode: "login" | "register" }) {
         {busy && <Loader2 className="size-4 animate-spin" />}
         {creating ? "Create account" : "Sign in"}
       </button>
+      <div className="flex items-center gap-3 py-1 text-xs font-bold text-white/35">
+        <span className="h-px flex-1 bg-white/10" /> or <span className="h-px flex-1 bg-white/10" />
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {(["google", "discord"] as const).map((p) => (
+          <button
+            key={p}
+            type="button"
+            disabled={!!waiting}
+            onClick={() => {
+              setWaiting(p);
+              signInWith(p)
+                .then(close, (e: Error) => setError(e.message))
+                .finally(() => setWaiting(null));
+            }}
+            className="flex h-11 items-center justify-center gap-2 rounded-full bg-white/[0.08] text-sm font-bold transition hover:bg-white/[0.14] disabled:opacity-60"
+          >
+            {waiting === p && <Loader2 className="size-4 animate-spin" />}
+            {p === "google" ? "Google" : "Discord"}
+          </button>
+        ))}
+      </div>
       <p className="pt-1 text-sm text-white/55">
         {creating ? "Already have an account? " : "New to Glint? "}
         <button type="button" onClick={() => openAccount(creating ? "login" : "register")} className="font-bold text-white underline-offset-4 hover:underline">

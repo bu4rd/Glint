@@ -65,7 +65,7 @@ export async function shareTrack(t: Track) {
   await makeShare({ kind: "track", title: t.title, owner: t.artist, cover: t.cover ?? null, color, tracks: [snapTrack(t)] }, t.title);
 }
 
-function fromShare(t: SharedThing["tracks"][number]): Track | null {
+export function fromShare(t: SharedThing["tracks"][number]): Track | null {
   const known = useLibrary.getState().remote[t.id] ?? useLibrary.getState().tracks.find((x) => x.id === t.id);
   if (known) return known;
   if (t.kind !== "youtube" && t.kind !== "soundcloud") return null;

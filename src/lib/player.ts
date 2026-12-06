@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { wanted } from "./hidden";
+import { diagnose } from "./diagnose";
 import type { Track } from "./types";
 import { recommend, rememberPlayed, smartOrder } from "./smart";
 import { useLibrary } from "./library";
@@ -154,7 +156,8 @@ for (const a of els) {
     set({ playing: false, buffering: false, error: `Couldn't play “${t?.title ?? "this song"}”.` });
     if (!t || !isStreamed(t)) return;
 
-    window.glint?.sources?.why(t.id).then((why) => {
+    window.glint?.sources?.why(t.id).then(async (found) => {
+      const why = !found || /^Neither/.test(found) ? ((await diagnose()) ?? found) : found;
       if (get().current()?.id !== t.id) return;
       if (why && /sign in/i.test(why) && useSettings.getState().ytAskSignIn && useYoutube.getState().status.state !== "signed-in") {
         waitingForSignIn = t.id;
@@ -237,7 +240,7 @@ async function autoplayFill() {
     const titles = new Set(st.queue.map((t) => core(t.title)));
     const perArtist = new Map<string, number>();
     const fresh = radio.filter((t) => {
-      if (ids.has(t.id) || titles.has(core(t.title))) return false;
+      if (!wanted(t) || ids.has(t.id) || titles.has(core(t.title))) return false;
       titles.add(core(t.title));
       const a = t.artist.toLowerCase();
       perArtist.set(a, (perArtist.get(a) ?? 0) + 1);

@@ -2,6 +2,32 @@
 
 All notable changes to Glint are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.2] - 2026-12-06
+
+### Added
+- **My Wave** on Home: an endless mix of what you love and new finds. Tune it with a style and how much new music you want.
+- **Artist Studio** by @javareed: apply as an artist and publish singles, EPs and albums on Glint.
+- Sign in with **Google** or **Discord**.
+- Change your email and see or sign out your **signed-in devices** in Settings.
+- **Don't recommend** a song or an artist, and bring them back in Settings.
+- **Private playlists**, and **Save a copy** of someone else's playlist from their profile.
+- **Remove from cache** for a single song.
+- Choose what happens to your **downloads when you sign out**.
+- **Global shortcuts** with Ctrl + Alt, finer volume with Shift + ↑ / ↓, and F11 for full screen.
+- Glint remembers your window size and position.
+
+### Changed
+- Songs in playlists and Liked songs have a new, roomier look.
+- Right-click any song on Home to add it to a playlist. Add to playlist now opens the playlist picker everywhere.
+- Home tiles show the artist instead of a Song label.
+- Glint now tells you why something isn't working: our servers, your internet, or a block on your network.
+- Your Glint sign-in is stored encrypted.
+
+### Fixed
+- The window stays above the taskbar after resizing and fits small screens.
+- The now playing animation only shows in the list you're actually playing from.
+- Broken audio files are no longer saved to the cache.
+
 ## [1.3.1] - 2026-12-06
 
 ### Added
@@ -123,6 +149,7 @@ All notable changes to Glint are listed here. The format follows [Keep a Changel
 - Share pages with a preview player and embeddable cards.
 - Signing in to YouTube (TV-style code) for age-restricted songs; the token is encrypted with Windows DPAPI.
 
+[1.3.2]: https://github.com/bytezlol/Glint/releases/tag/v1.3.2
 [1.3.1]: https://github.com/bytezlol/Glint/releases/tag/v1.3.1
 [1.3.0]: https://github.com/bytezlol/Glint/releases/tag/v1.3.0
 [1.2.1]: https://github.com/bytezlol/Glint/releases/tag/v1.2.1

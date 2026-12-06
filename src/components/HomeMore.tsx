@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MyWave } from "./MyWave";
+import { wanted } from "../lib/hidden";
 import { findArtist, knownArtist, POPULAR_ARTISTS } from "../lib/artists";
 import { coverOf, madeForYou, tracksOfMix } from "../lib/madeForYou";
 import { Heading, MediaCard, Shelf, TrackTile } from "./Shelf";
@@ -6,7 +8,7 @@ import { useLibrary, useTrackIndex } from "../lib/library";
 import { playTracks, usePlayer } from "../lib/player";
 import { isStreamed, sources, sourcesAvailable, toTrack, useQuery } from "../lib/sources";
 import { openRef, playRef, warmRef, type Ref } from "../lib/collections";
-import { refMenu } from "../lib/menus";
+import { refMenu, trackMenu } from "../lib/menus";
 import { recentSearches } from "../lib/searches";
 import { go } from "../lib/settings";
 import { useFrozenWhileHidden } from "../lib/visible";
@@ -56,7 +58,7 @@ function blend(lists: Track[][], skip: Set<string>, n: number, perArtist = 2): T
   for (let i = 0; out.length < n && lists.some((l) => i < l.length); i++)
     for (const l of lists) {
       const t = l[i];
-      if (!t || skip.has(t.id) || out.length >= n) continue;
+      if (!t || skip.has(t.id) || out.length >= n || !wanted(t)) continue;
       const k = artistKey(t);
       if ((per.get(k) ?? 0) >= perArtist) continue;
       per.set(k, (per.get(k) ?? 0) + 1);
@@ -154,11 +156,13 @@ export function HomeMore() {
         onOpen={() => playTracks(list, i)}
         onPlay={() => playTracks(list, i)}
         onHover={() => sources.warm(t.id)}
+        menu={() => trackMenu(t)}
       />
     ));
 
   return (
     <div className="relative px-12 pb-16 pt-4">
+      {online && played.length > 0 && <MyWave />}
       {(rows.picks.length > 0 || radios.loading) && (
         <section className="mb-12">
           <Heading accent="for you">Picked</Heading>
@@ -296,6 +300,7 @@ export function HomeMore() {
               active={curId === t.id}
               onOpen={() => playTracks(played.slice(0, 50), i)}
               onPlay={() => playTracks(played.slice(0, 50), i)}
+              menu={() => trackMenu(t)}
             />
           ))}
         </Shelf>

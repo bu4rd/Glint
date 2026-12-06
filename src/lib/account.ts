@@ -39,8 +39,9 @@ async function call<T>(path: string, init: RequestInit = {}, origin = API, authe
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (typeof init.body === "string") headers.set("Content-Type", "application/json");
-  const res = await fetch(origin + path, { ...init, headers }).catch(() => {
-    throw new Error("Can't reach Glint right now. Check your connection.");
+  const res = await fetch(origin + path, { ...init, headers }).catch(async () => {
+    const { diagnose } = await import("./diagnose");
+    throw new Error((await diagnose()) ?? "Can't reach Glint right now. Try again in a moment.");
   });
   const data = await res.json().catch(() => null);
   if (res.status === 401 && token && !path.startsWith("/auth/")) signedOut(token);
@@ -134,9 +135,48 @@ export async function login(login: string, password: string) {
 
 export async function logout() {
   const token = useAccount.getState().token;
+  const mode = useSettings.getState().signOutDownloads;
+  const drop =
+    !!window.glint &&
+    (mode === "remove" ||
+      (mode === "ask" &&
+        (await import("../components/ConfirmDialog").then(({ askConfirm }) =>
+          askConfirm({ title: "Delete your downloads too?", body: "Songs you downloaded stay on this computer unless you delete them now.", action: "Delete downloads", danger: true }),
+        ))));
   await call("/auth/logout", json("POST", {})).catch(() => {});
   signedOut(token);
+  if (drop) await window.glint!.cache.clear(true);
 }
+
+export async function signInWith(provider: "google" | "discord") {
+  const nonce = crypto.randomUUID();
+  const { openUrl } = await import("@tauri-apps/plugin-opener");
+  const url = `${API}/auth/oauth/${provider}?nonce=${nonce}`;
+  await openUrl(url).catch(() => window.open(url, "_blank"));
+  const until = Date.now() + 5 * 60_000;
+  while (Date.now() < until) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const r = await call<{ waiting: true } | { token: string; user: Me }>("/auth/oauth/poll", json("POST", { nonce })).catch(() => null);
+    if (r && "token" in r) return signedIn(r.user, r.token);
+  }
+  throw new Error("Sign-in took too long. Try again.");
+}
+
+export async function changeEmail(email: string, password: string) {
+  await call("/me/email", json("PUT", { email, password }));
+  await refreshMe();
+}
+
+export interface Device {
+  id: string;
+  agent: string;
+  created: string;
+  seen: string;
+  current: boolean;
+}
+
+export const devices = () => call<Device[]>("/me/sessions");
+export const signOutDevice = (id: string) => call(`/me/sessions/${id}`, { method: "DELETE" });
 
 export async function refreshMe() {
   const token = useAccount.getState().token;
@@ -168,6 +208,16 @@ export async function deleteAccount(password: string) {
   await call("/me", json("DELETE", { password }));
   signedOut();
 }
+
+export interface SharedPlaylist {
+  id: string;
+  name: string;
+  cover: string | null;
+  count: number;
+  tracks: { id: string; kind: string; title: string; artist: string; album?: string; duration: number; cover?: string | null; explicit?: boolean }[];
+}
+
+export const fetchPlaylists = (handle: string) => call<SharedPlaylist[]>(`/users/${encodeURIComponent(handle)}/playlists`);
 
 export const fetchUser = (handle: string) => call<GlintUser>(`/users/${encodeURIComponent(handle)}`);
 export const searchUsers = (q: string) => call<GlintUser[]>(`/users?q=${encodeURIComponent(q.replace(/^@/, ""))}`);

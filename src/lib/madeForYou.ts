@@ -1,4 +1,5 @@
 import { topArtists } from "./dj";
+import { onlyWanted } from "./hidden";
 import { useLibrary } from "./library";
 import { mixCover } from "./mix";
 import { useSettings } from "./settings";
@@ -59,11 +60,11 @@ function unique(tracks: Track[], skip = new Set<string>(), perArtist = 3): Track
   });
 }
 
-const radio = (id: string) => sources.radio(id).catch(() => [] as Track[]);
+const radio = (id: string) => sources.radio(id).then(onlyWanted, () => [] as Track[]);
 const search = (q: string) =>
   sources
     .search(q, "youtube")
-    .then((r) => r.tracks.map(toTrack))
+    .then((r) => onlyWanted(r.tracks.map(toTrack)))
     .catch(() => [] as Track[]);
 
 async function seedFor(artist: string): Promise<Track | null> {

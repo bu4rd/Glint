@@ -26,8 +26,11 @@ import {
   Mail,
   PenLine,
   Rocket,
+  MonitorSmartphone,
+  HardDriveDownload,
+  EyeOff,
 } from "lucide-react";
-import { changePassword, chooseImage, deleteAccount, logout, removeAvatar, updateMe, uploadAvatar, useAccount } from "../lib/account";
+import { changeEmail, changePassword, chooseImage, deleteAccount, devices, logout, removeAvatar, signOutDevice, updateMe, uploadAvatar, useAccount, type Device } from "../lib/account";
 import { openAccount } from "../components/AccountDialog";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import clsx from "clsx";
@@ -312,7 +315,42 @@ function SaveField({
   );
 }
 
-function SecretForm({ fields, action, danger, onDone }: { fields: string[]; action: string; danger?: boolean; onDone(values: string[]): Promise<void> }) {
+function Devices() {
+  const [list, setList] = useState<Device[] | null>(null);
+  const load = () => void devices().then(setList, failed);
+  useEffect(load, []);
+  if (!list) return <p className="px-5 pb-4 pl-[76px] text-sm text-white/45">Loading…</p>;
+  return (
+    <div className="flex flex-col gap-1.5 px-5 pb-4 pl-[76px]">
+      {list.map((d) => (
+        <div key={d.id} className="flex items-center gap-3 rounded-xl bg-white/[0.04] px-3.5 py-2.5">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{deviceName(d.agent)}</p>
+            <p className="text-xs text-white/45">{d.current ? "This device" : `Last used ${new Date(d.seen).toLocaleDateString()}`}</p>
+          </div>
+          {!d.current && (
+            <Small danger onClick={() => void signOutDevice(d.id).then(load, failed)}>
+              Sign out
+            </Small>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const deviceName = (agent: string) =>
+  /Glint/i.test(agent) || /tauri/i.test(agent)
+    ? `Glint app${/Windows/.test(agent) ? " on Windows" : /Mac/.test(agent) ? " on Mac" : /Linux/.test(agent) ? " on Linux" : ""}`
+    : /iPhone|iPad/.test(agent)
+      ? "iPhone or iPad"
+      : /Android/.test(agent)
+        ? "Android"
+        : /Windows|Mac|Linux/.test(agent)
+          ? `Browser on ${/Windows/.test(agent) ? "Windows" : /Mac/.test(agent) ? "Mac" : "Linux"}`
+          : agent || "Unknown device";
+
+function SecretForm({ fields, types, action, danger, onDone }: { fields: string[]; types?: string[]; action: string; danger?: boolean; onDone(values: string[]): Promise<void> }) {
   const [values, setValues] = useState(fields.map(() => ""));
   const [busy, setBusy] = useState(false);
   return (
@@ -328,7 +366,7 @@ function SecretForm({ fields, action, danger, onDone }: { fields: string[]; acti
       {fields.map((label, i) => (
         <input
           key={label}
-          type="password"
+          type={types?.[i] ?? "password"}
           placeholder={label}
           value={values[i]}
           onChange={(e) => setValues((v) => v.map((x, k) => (k === i ? e.target.value : x)))}
@@ -353,7 +391,9 @@ function AccountCard() {
   const me = useAccount((s) => s.me);
   const [discord, setDiscord] = useState<string | null>(null);
   useEffect(() => void window.glint?.discord?.status().then((s) => setDiscord(s.state === "connected" ? (s.user ?? null) : null)), []);
-  const [open, setOpen] = useState<"password" | "delete" | null>(null);
+  const [open, setOpen] = useState<"password" | "delete" | "email" | "devices" | null>(null);
+  const signOutDownloads = useSettings((s) => s.signOutDownloads);
+  const set = useSettings((s) => s.set);
   if (!me)
     return (
       <Card title="Glint account">
@@ -386,7 +426,21 @@ function AccountCard() {
       <Row icon={<PenLine />} title="Bio" hint="Shown on your profile.">
         <SaveField value={me.bio} wide multiline clean={(v) => v.slice(0, 300)} onSave={(bio) => updateMe({ bio })} />
       </Row>
-      <Row icon={<Mail />} title="Email" hint={me.email} />
+      <Row icon={<Mail />} title="Email" hint={me.email}>
+        <Small onClick={() => setOpen(open === "email" ? null : "email")}>Change</Small>
+      </Row>
+      {open === "email" && (
+        <SecretForm
+          fields={["New email", "Your password"]}
+          types={["email", "password"]}
+          action="Save email"
+          onDone={async ([email, password]) => {
+            await changeEmail(email, password);
+            setOpen(null);
+            notify("Email changed.");
+          }}
+        />
+      )}
       {discord ? (
         <Row icon={<Rocket />} title="Discord" hint={`Found @${discord} automatically. Boost the Glint server to get the Server Booster badge.`} />
       ) : (
@@ -414,9 +468,26 @@ function AccountCard() {
           }}
         />
       )}
+      <Row icon={<MonitorSmartphone />} title="Signed-in devices" hint="See where your account is signed in and sign out the ones you don't use.">
+        <Small onClick={() => setOpen(open === "devices" ? null : "devices")}>{open === "devices" ? "Hide" : "Show"}</Small>
+      </Row>
+      {open === "devices" && <Devices />}
       <Row icon={<LogOut />} title="Sign out" hint={`Signed in as @${me.handle}`}>
         <Small onClick={() => void logout()}>Sign out</Small>
       </Row>
+      {window.glint && (
+        <Row icon={<HardDriveDownload />} title="Downloads when you sign out" hint="Keep your offline songs on this computer or delete them when you sign out.">
+          <Segmented
+            value={signOutDownloads}
+            onChange={(v) => set({ signOutDownloads: v })}
+            options={[
+              { value: "ask", label: "Ask" },
+              { value: "keep", label: "Keep" },
+              { value: "remove", label: "Delete" },
+            ]}
+          />
+        </Row>
+      )}
       <Row icon={<Trash2 />} title="Delete account" hint="Removes your Glint profile for good. Your music on this computer stays.">
         <Small danger onClick={() => setOpen(open === "delete" ? null : "delete")}>
           Delete
@@ -749,6 +820,17 @@ function PlaybackSection() {
       <Row title="Find lyrics online" hint="LRCLIB first, Genius when it has none. Your .lrc files always win.">
         <Toggle on={s.onlineLyrics} onChange={s.setOnlineLyrics} />
       </Row>
+      <Row
+        icon={<EyeOff />}
+        title="Hidden from recommendations"
+        hint={
+          s.hiddenSongs.length || s.hiddenArtists.length
+            ? `${s.hiddenSongs.length} songs and ${s.hiddenArtists.length} artists won't show up in mixes, radio or My Wave.`
+            : "Right-click a song and pick Don't recommend to keep it out of mixes, radio and My Wave."
+        }
+      >
+        {(s.hiddenSongs.length > 0 || s.hiddenArtists.length > 0) && <Small onClick={() => s.set({ hiddenSongs: [], hiddenArtists: [] })}>Show again</Small>}
+      </Row>
     </Card>
   );
 }
@@ -797,10 +879,13 @@ const SHORTCUTS: [string, string[]][] = [
   ["Queue", ["Q"]],
   ["Full player / lyrics", ["F"]],
   ["Back / Forward", [ALT, "← / →"]],
+  ["Fine volume", ["Shift", "↑ / ↓"]],
+  ["Full screen", ["F11"]],
 ];
 
 function ShortcutsSection() {
   const step = useSettings((s) => s.volumeStep);
+  const hotkeys = useSettings((s) => s.hotkeys);
   const set = useSettings((s) => s.set);
   return (
     <>
@@ -826,7 +911,15 @@ function ShortcutsSection() {
             options={[0.01, 0.02, 0.05, 0.1].map((v) => ({ value: v, label: `${Math.round(v * 100)}%` }))}
           />
         </Row>
+        <Row title="Bigger steps" hint={`Hold ${MOD} with ↑ / ↓ for double steps, or Shift for 1% at a time.`} />
       </Card>
+      {window.glint && (
+        <Card title="Anywhere on your computer">
+          <Row title="Global shortcuts" hint="Ctrl + Alt + Space plays or pauses, ← / → skips, ↑ / ↓ changes the volume and M mutes, even while Glint is in the background.">
+            <Toggle on={hotkeys} onChange={(v) => (set({ hotkeys: v }), window.glint?.hotkeys.set(v))} />
+          </Row>
+        </Card>
+      )}
     </>
   );
 }

@@ -62,6 +62,7 @@ export interface Playlist {
 
   align?: "left" | "center";
   titleSize?: "m" | "l" | "xl";
+  private?: boolean;
 }
 
 export const PLAYLIST_FONTS: { id: string; label: string; family: string }[] = [

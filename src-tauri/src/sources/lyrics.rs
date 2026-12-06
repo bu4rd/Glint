@@ -119,7 +119,13 @@ pub async fn words(app: &AppHandle, title: &str, artist: &str) -> Result<Option<
         }
         _ => None,
     };
-    LYRICS.lock().insert(key, found.clone());
+    {
+        let mut all = LYRICS.lock();
+        if all.len() >= 300 {
+            all.clear();
+        }
+        all.insert(key, found.clone());
+    }
     Ok(found)
 }
 

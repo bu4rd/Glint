@@ -15,6 +15,8 @@ export function openSaveSheet(e: React.MouseEvent, track: Track) {
   useSheet.setState({ track, at: { x: r.left + r.width / 2, y: r.top } });
 }
 
+export const openSaveSheetAt = (track: Track, at: { x: number; y: number }) => useSheet.setState({ track, at });
+
 export function likeOrSave(e: React.MouseEvent, track: Track) {
   const lib = useLibrary.getState();
   if (lib.liked.includes(track.id)) openSaveSheet(e, track);
@@ -180,8 +182,8 @@ function Sheet({ track, at }: { track: Track; at: { x: number; y: number } }) {
             on={like}
             onClick={() => setLike((v) => !v)}
             cover={
-              <span className="grid size-12 shrink-0 place-items-center rounded-md bg-gradient-to-br from-[#a6e46c] to-[#3f7d20] text-black">
-                <Heart className="size-5 fill-black" />
+              <span className="grid size-12 shrink-0 place-items-center rounded-md bg-gradient-to-br from-[#3a12ff] via-[#7a6cf0] to-[#b9f2dd] text-white">
+                <Heart className="size-5 fill-white" strokeWidth={1.5} strokeLinejoin="round" />
               </span>
             }
           />

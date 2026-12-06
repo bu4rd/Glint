@@ -19,11 +19,16 @@ export interface MenuItem {
 
 const useMenu = create<{ at: { x: number; y: number } | null; items: MenuItem[] }>(() => ({ at: null, items: [] }));
 
+let last = { x: 0, y: 0 };
+
 export function openMenu(e: React.MouseEvent | MouseEvent, items: MenuItem[]) {
   e.preventDefault();
   e.stopPropagation();
-  useMenu.setState({ at: { x: e.clientX, y: e.clientY }, items });
+  last = { x: e.clientX, y: e.clientY };
+  useMenu.setState({ at: last, items });
 }
+
+export const menuPoint = () => last;
 const closeMenu = () => useMenu.setState({ at: null });
 
 function List({ items, x, y, nested }: { items: MenuItem[]; x: number; y: number; nested?: boolean }) {

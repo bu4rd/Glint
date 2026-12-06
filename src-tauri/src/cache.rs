@@ -109,8 +109,12 @@ fn total(s: &State, pinned: bool) -> u64 {
     s.index.values().filter(|e| e.pinned == pinned).map(|e| e.size).sum()
 }
 
+fn real_mp3(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"ID3") || (bytes[0] == 0xFF && bytes[1] & 0xE0 == 0xE0 && bytes[1] & 0x06 != 0)
+}
+
 pub fn put(id: &str, bytes: &[u8], mime: &str, pinned: bool) -> Result<()> {
-    if bytes.len() < 10_000 {
+    if bytes.len() < 10_000 || (mime.starts_with("audio/mpeg") && !real_mp3(bytes)) {
         return Ok(());
     }
     let mut s = STATE.lock();
@@ -143,6 +147,19 @@ fn evict(s: &mut State) {
         s.index.remove(&id);
         size -= bytes;
     }
+}
+
+pub fn remove(id: &str) -> bool {
+    let mut s = STATE.lock();
+    let Some(entry) = s.index.remove(id) else { return false };
+    let _ = std::fs::remove_file(dir().join(entry.file));
+    save(&s);
+    true
+}
+
+pub fn cached(ids: &[String]) -> Vec<String> {
+    let s = STATE.lock();
+    ids.iter().filter(|id| s.index.contains_key(*id)).cloned().collect()
 }
 
 pub fn set_pinned(ids: &[String]) -> Vec<String> {

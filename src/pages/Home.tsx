@@ -67,9 +67,9 @@ export function Home() {
     const last = played[0];
     const song = (t: Track, id = `song:${t.id}`): Feature => ({
       id,
-      chip: "Song",
+      chip: t.artists?.[0]?.name ?? t.artist.split(/s*,s*/)[0],
       title: t.title,
-      sub: [t.artist, t.album].filter(Boolean).join(" · "),
+      sub: t.album && t.album !== t.title ? t.album : t.artist,
       cover: t.cover,
       seed: t.album || t.title,
       tracks: async () => [t, ...played.filter((x) => x.id !== t.id).slice(0, 49)],

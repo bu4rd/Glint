@@ -39,11 +39,20 @@ function sendProfile() {
     artists: stats.artists.map((a) => ({ name: a.name, cover: https(a.cover) })),
     recent: recentPlays(lib.history, byId).map(({ t, at }) => ({ ...song(t), at })),
     saved: lib.saved.slice(0, 8).map((r) => ({ title: r.title, cover: https(r.cover), round: r.type === "artist" })),
-    playlists: lib.playlists.slice(0, 4).map((p) => ({
-      name: p.name,
-      count: p.trackIds.length,
-      cover: https(p.cover) ?? https(p.trackIds.map((id) => byId.get(id)?.cover).find((c) => https(c))),
-    })),
+    playlists: lib.playlists
+      .filter((p) => !p.private)
+      .slice(0, 12)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        count: p.trackIds.length,
+        cover: https(p.cover) ?? https(p.trackIds.map((id) => byId.get(id)?.cover).find((c) => https(c))),
+        tracks: p.trackIds
+          .map((id) => byId.get(id))
+          .filter((t): t is Track => !!t && t.kind !== "local" && t.kind !== "radio")
+          .slice(0, 300)
+          .map((t) => ({ id: t.id, kind: t.kind, title: t.title, artist: t.artist, album: t.album, duration: t.duration, cover: https(t.cover), explicit: t.explicit })),
+      })),
   });
 }
 

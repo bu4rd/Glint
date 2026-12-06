@@ -51,6 +51,11 @@ interface Settings {
   snowfall: boolean | null;
   sidebar: boolean;
   sidebarHidden: string[];
+  hotkeys: boolean;
+  signOutDownloads: "ask" | "keep" | "remove";
+  hiddenSongs: string[];
+  hiddenArtists: string[];
+  waveStyle: string;
   nowPanel: boolean;
   custom: CustomTheme;
 
@@ -81,6 +86,11 @@ interface Settings {
         | "snowfall"
         | "sidebar"
         | "sidebarHidden"
+        | "hotkeys"
+        | "signOutDownloads"
+        | "hiddenSongs"
+        | "hiddenArtists"
+        | "waveStyle"
         | "nowPanel"
         | "custom"
         | "openAtLogin"
@@ -127,6 +137,11 @@ export const useSettings = create<Settings>()(
       snowfall: null,
       sidebar: false,
       sidebarHidden: [],
+      hotkeys: true,
+      signOutDownloads: "ask",
+      hiddenSongs: [],
+      hiddenArtists: [],
+      waveStyle: "auto",
       nowPanel: true,
       custom: DEFAULT_CUSTOM,
       openAtLogin: true,
@@ -176,6 +191,11 @@ export const useSettings = create<Settings>()(
         snowfall: s.snowfall,
         sidebar: s.sidebar,
         sidebarHidden: s.sidebarHidden,
+        hotkeys: s.hotkeys,
+        signOutDownloads: s.signOutDownloads,
+        hiddenSongs: s.hiddenSongs,
+        hiddenArtists: s.hiddenArtists,
+        waveStyle: s.waveStyle,
         nowPanel: s.nowPanel,
         custom: s.custom,
         openAtLogin: s.openAtLogin,

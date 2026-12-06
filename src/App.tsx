@@ -95,6 +95,10 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
+      if (e.key === "F11") {
+        e.preventDefault();
+        return void window.glint?.fullscreen();
+      }
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.altKey) return;
       if (e.code === "Space") {
         e.preventDefault();
@@ -105,7 +109,7 @@ export default function App() {
       else if (e.key === "ArrowLeft") seek(getTime() - 5);
       else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
         e.preventDefault();
-        const step = useSettings.getState().volumeStep;
+        const step = e.shiftKey ? 0.01 : modKey(e) ? useSettings.getState().volumeStep * 2 : useSettings.getState().volumeStep;
         setVolume(usePlayer.getState().volume + (e.key === "ArrowUp" ? step : -step));
       } else if (e.key.toLowerCase() === "m" && !modKey(e)) toggleMute();
       else if (e.key.toLowerCase() === "q" && !modKey(e)) window.dispatchEvent(new Event("glint-toggle-queue"));
@@ -115,10 +119,20 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     window.addEventListener("contextmenu", onMenu);
     const stopStats = startStats();
+    const stopKeys = window.glint?.hotkeys.onKey((action) => {
+      const step = useSettings.getState().volumeStep;
+      if (action === "toggle") toggle();
+      else if (action === "next") next();
+      else if (action === "prev") prev();
+      else if (action === "mute") toggleMute();
+      else setVolume(usePlayer.getState().volume + (action === "louder" ? step : -step));
+    });
+    window.glint?.hotkeys.set(useSettings.getState().hotkeys);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("contextmenu", onMenu);
       stopStats();
+      stopKeys?.();
     };
   }, []);
 

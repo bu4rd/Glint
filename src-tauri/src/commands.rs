@@ -172,6 +172,21 @@ pub fn cache_open(app: AppHandle) -> Result<()> {
 }
 
 #[tauri::command]
+pub fn cache_remove(id: String) -> bool {
+    cache::remove(&id)
+}
+
+#[tauri::command]
+pub fn cache_has(ids: Vec<String>) -> Vec<String> {
+    cache::cached(&ids)
+}
+
+#[tauri::command]
+pub fn hotkeys_set(app: AppHandle, on: bool) {
+    crate::hotkeys::set(&app, on);
+}
+
+#[tauri::command]
 pub fn cache_offline(ids: Vec<String>) {
     playback::download_offline(ids.into_iter().take(10_000).collect());
 }

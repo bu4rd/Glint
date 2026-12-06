@@ -174,7 +174,14 @@ interface GlintBridge {
     clear(downloadsToo: boolean): Promise<void>;
     open(): void;
     offline(ids: string[]): void;
+    remove(id: string): Promise<boolean>;
+    has(ids: string[]): Promise<string[]>;
   };
+  hotkeys: {
+    set(on: boolean): void;
+    onKey(cb: (action: "toggle" | "next" | "prev" | "louder" | "quieter" | "mute") => void): () => void;
+  };
+  fullscreen(): Promise<void>;
   appInfo(): Promise<{ version: string; build: number; runtime: string; webview: string; data: string }>;
   openDataFolder(): void;
   autostart(on?: boolean): Promise<{ on: boolean; available: boolean }>;

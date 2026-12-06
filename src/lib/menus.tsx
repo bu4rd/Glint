@@ -18,8 +18,14 @@ import {
   Trash2,
   User,
   Code2,
+  EyeOff,
+  Globe,
+  Lock,
+  HardDriveDownload,
 } from "lucide-react";
-import type { MenuItem } from "../components/ContextMenu";
+import { artistNames, hideArtist, hideSong } from "./hidden";
+import { menuPoint, type MenuItem } from "../components/ContextMenu";
+import { openSaveSheetAt } from "../components/SaveSheet";
 import { editPlaylist } from "../components/PlaylistEditor";
 import { useLibrary } from "./library";
 import { addToQueue, playNext, playSong, playTracks } from "./player";
@@ -40,18 +46,7 @@ export function trackMenu(t: Track, ctx: { playlistId?: string } = {}): MenuItem
       label: "Add to playlist",
       icon: <Plus />,
       hint: "P",
-      sub: [
-        {
-          label: "New playlist",
-          icon: <Plus />,
-          run: () => {
-            const id = lib.createPlaylist(t.title, [t]);
-            if (id) go({ page: "playlist", id });
-          },
-        },
-        ...(lib.playlists.length ? [{ divider: true } as MenuItem] : []),
-        ...lib.playlists.map((p) => ({ label: p.name, run: () => lib.addToPlaylist(p.id, [t]) })),
-      ],
+      run: () => openSaveSheetAt(t, menuPoint()),
     },
   ];
   if (ctx.playlistId) items.push({ label: "Remove from this playlist", icon: <ListMinus />, run: () => lib.removeFromPlaylist(ctx.playlistId!, t.id) });
@@ -89,12 +84,38 @@ export function trackMenu(t: Track, ctx: { playlistId?: string } = {}): MenuItem
         ],
       },
     );
+  if (t.kind !== "local" && t.kind !== "radio") {
+    const names = artistNames(t);
+    items.push(
+      { divider: true },
+      {
+        label: "Don't recommend",
+        icon: <EyeOff />,
+        sub: [
+          { label: "This song", run: () => (hideSong(t), notify("Glint won't recommend this song anymore.")) },
+          ...names.map((a) => ({ label: `Songs by ${(t.artists?.find((x) => x.name.toLowerCase() === a)?.name ?? a)}`, run: () => (hideArtist(a), notify("Glint won't recommend this artist anymore.")) })),
+        ],
+      },
+    );
+    if (window.glint)
+      items.push({
+        label: "Remove from cache",
+        icon: <HardDriveDownload />,
+        run: () => void window.glint!.cache.remove(t.id).then((gone) => notify(gone ? "Removed from the cache." : "This song wasn't in the cache.")),
+      });
+  }
   if (t.kind === "local") {
     items.push({ divider: true });
     if (t.path && window.glint) items.push({ label: "Show in folder", icon: <FolderOpen />, run: () => window.glint!.reveal(t.path!) });
     items.push({ label: "Remove from library", icon: <Trash2 />, danger: true, run: () => lib.removeTracks([t.id]) });
   }
   return items;
+}
+
+async function notify(notice: string) {
+  const { usePlayer } = await import("./player");
+  usePlayer.setState({ notice });
+  setTimeout(() => usePlayer.getState().notice === notice && usePlayer.setState({ notice: null }), 2500);
 }
 
 async function copyLink(t: Track) {
@@ -115,6 +136,9 @@ export function playlistMenu(pid: string, tracks: Track[]): MenuItem[] {
     { label: "Shuffle", icon: <Shuffle />, run: () => playTracks(tracks, 0, { shuffle: true }) },
     { divider: true },
     { label: "Customize", icon: <Palette />, hint: "E", run: () => editPlaylist(pid) },
+    lib.playlists.find((x) => x.id === pid)?.private
+      ? { label: "Make public", icon: <Globe />, run: () => lib.updatePlaylist(pid, { private: false }) }
+      : { label: "Make private", icon: <Lock />, run: () => lib.updatePlaylist(pid, { private: true }) },
     { label: "Share", icon: <Share2 />, hint: "S", run: () => sharePlaylist(pid) },
     { divider: true },
     {

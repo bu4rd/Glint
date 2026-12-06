@@ -90,6 +90,16 @@ function createBridge(): GlintBridge {
       clear: (downloadsToo) => invoke("cache_clear", { downloadsToo }),
       open: () => quiet(invoke("cache_open")),
       offline: (ids) => quiet(invoke("cache_offline", { ids })),
+      remove: (id) => invoke("cache_remove", { id }),
+      has: (ids) => invoke("cache_has", { ids }),
+    },
+    hotkeys: {
+      set: (on) => quiet(invoke("hotkeys_set", { on })),
+      onKey: (cb) => on("hotkey", cb),
+    },
+    fullscreen: async () => {
+      const w = getCurrentWindow();
+      await w.setFullscreen(!(await w.isFullscreen()));
     },
     appInfo: () => invoke("app_info"),
     openDataFolder: () => quiet(invoke("app_open_data")),

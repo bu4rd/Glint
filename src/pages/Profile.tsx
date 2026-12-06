@@ -11,7 +11,8 @@ import { openRef, playRef, warmRef } from "../lib/collections";
 import { media } from "../lib/media";
 import { fmtTime, type Track } from "../lib/types";
 import type { GlintUser } from "../lib/users";
-import { fetchUser, refreshMe, useAccount } from "../lib/account";
+import { fetchPlaylists, fetchUser, refreshMe, useAccount, type SharedPlaylist } from "../lib/account";
+import { fromShare } from "../lib/share";
 import { openAccount } from "../components/AccountDialog";
 import { Badges, Verified } from "../components/Badges";
 import { listened, monthStats, recentPlays } from "../lib/profileStats";
@@ -80,6 +81,56 @@ function NowPlayingCard() {
         )}
       </div>
     </section>
+  );
+}
+
+
+function TheirPlaylists({ handle }: { handle: string }) {
+  const { data } = useQuery(`user-playlists:${handle}`, () => fetchPlaylists(handle), 60_000);
+  const createPlaylist = useLibrary((s) => s.createPlaylist);
+  if (!data?.length) return null;
+  const tracksOf = (p: SharedPlaylist) => p.tracks.map(fromShare).filter((t): t is Track => !!t);
+  const copy = (p: SharedPlaylist) => {
+    const id = createPlaylist(p.name, tracksOf(p));
+    if (id) go({ page: "playlist", id });
+  };
+  return (
+    <Card title="Playlists">
+      <div className="space-y-1">
+        {data.map((p) => {
+          const tracks = tracksOf(p);
+          return (
+            <div key={p.id || p.name} className="group flex items-center gap-3 rounded-xl p-1.5 transition hover:bg-white/[0.05]">
+              <button
+                onClick={() => tracks.length && playTracks(tracks, 0, { shuffle: false })}
+                className="focus-ring shrink-0 rounded-md"
+                aria-label={`Play ${p.name}`}
+              >
+                {p.cover ? (
+                  <Cover src={p.cover} seed={p.name} className="size-11" rounded="rounded-md" mark={false} />
+                ) : (
+                  <span className="grid size-11 place-items-center rounded-md bg-white/[0.08]">
+                    <ListMusic className="size-5 text-white/60" />
+                  </span>
+                )}
+              </button>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{p.name}</span>
+                <span className="block text-sm text-white/50">{p.count} songs</span>
+              </span>
+              {tracks.length > 0 && (
+                <button
+                  onClick={() => copy(p)}
+                  className="h-8 shrink-0 rounded-full bg-white/[0.08] px-3.5 text-[13px] font-semibold opacity-0 transition hover:bg-white/[0.14] group-hover:opacity-100"
+                >
+                  Save a copy
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Card>
   );
 }
 
@@ -201,7 +252,10 @@ export function Profile({ user }: { user?: GlintUser }) {
         )}
 
         {!mine ? (
-          <p className="rounded-2xl bg-white/[0.04] p-5 text-[15px] text-white/70 ring-1 ring-inset ring-white/[0.05]">{shown?.bio || "No bio yet."}</p>
+          <div className="space-y-4">
+            <p className="rounded-2xl bg-white/[0.04] p-5 text-[15px] text-white/70 ring-1 ring-inset ring-white/[0.05]">{shown?.bio || "No bio yet."}</p>
+            {shown?.handle && <TheirPlaylists handle={shown.handle} />}
+          </div>
         ) : (
           <div className="grid grid-cols-2 items-start gap-4">
             <div className="space-y-4">

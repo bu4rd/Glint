@@ -4,6 +4,7 @@ mod discord;
 mod dj;
 mod error;
 mod gate;
+mod hotkeys;
 mod http;
 mod json;
 mod library;
@@ -79,6 +80,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(tauri_plugin_window_state::StateFlags::SIZE | tauri_plugin_window_state::StateFlags::POSITION | tauri_plugin_window_state::StateFlags::MAXIMIZED).build())
+        .plugin(hotkeys::plugin())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .register_asynchronous_uri_scheme_protocol("glint-media", |_ctx, request, responder| media::protocol(request, responder))
         .setup(|app| {
@@ -96,6 +99,7 @@ pub fn run() {
                 });
             }
             discord::start(handle.clone());
+            hotkeys::fit_main(&handle);
             youtube::tv::init(handle.clone());
             tauri::async_runtime::spawn(youtube::auth::restore(handle.clone()));
 
@@ -112,6 +116,9 @@ pub fn run() {
                 if let Some(w) = window.app_handle().get_webview_window("main") {
                     taskbar::apply(&w);
                 }
+            }
+            if window.label() == "main" && matches!(event, tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. }) {
+                hotkeys::fit_main(window.app_handle());
             }
             if let tauri::WindowEvent::Destroyed = event {
                 if window.label() == "main" {
@@ -145,6 +152,9 @@ pub fn run() {
             commands::cache_clear,
             commands::cache_open,
             commands::cache_offline,
+            commands::cache_remove,
+            commands::cache_has,
+            commands::hotkeys_set,
             commands::app_info,
             commands::app_open_data,
             commands::app_ready,

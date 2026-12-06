@@ -236,6 +236,9 @@ pub async fn resolve(id: &str, refresh: bool) -> Result<Resolved> {
     match &result {
         Ok(r) => {
             let mut all = RESOLVED.lock();
+            if all.len() >= 300 {
+                all.retain(|_, v| matches!(v, Resolved::Bytes { .. }));
+            }
             all.insert(id.to_owned(), r.clone());
 
             let buffered: Vec<String> = all.iter().filter(|(_, v)| matches!(v, Resolved::Bytes { .. })).map(|(k, _)| k.clone()).collect();
@@ -244,7 +247,11 @@ pub async fn resolve(id: &str, refresh: bool) -> Result<Resolved> {
             }
         }
         Err(e) => {
-            FAILURES.lock().insert(id.to_owned(), friendly(&e.to_string()));
+            let mut failures = FAILURES.lock();
+            if failures.len() >= 300 {
+                failures.clear();
+            }
+            failures.insert(id.to_owned(), friendly(&e.to_string()));
         }
     }
     LOCKS.lock().remove(id);
@@ -330,6 +337,10 @@ fn friendly(m: &str) -> String {
         "YouTube wants you to sign in to play this one."
     } else if l.contains("not available in your country") || l.contains("region") {
         "It isn't available in your country."
+    } else if ["dns", "error sending request", "connection", "timed out", "network"].iter().any(|w| l.contains(w)) {
+        "Glint couldn't reach YouTube or SoundCloud. Check your internet connection."
+    } else if l.contains("403") || l.contains("forbidden") || l.contains("refused") {
+        "YouTube refused every stream from your network. A VPN, firewall or school or work network may be blocking it."
     } else if l.contains("preview_only") {
         "SoundCloud only has a 30 second preview of it."
     } else if l.contains("blocked") {

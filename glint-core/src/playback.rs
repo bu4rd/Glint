@@ -24,6 +24,10 @@ pub fn set_saver(on: bool) {
     SAVER.store(on, std::sync::atomic::Ordering::Relaxed);
 }
 
+pub fn saver() -> bool {
+    SAVER.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 const PROFILES: [Profile; 2] = [
     Profile {
         name: "ANDROID_VR",
@@ -65,7 +69,7 @@ async fn youtube(video_id: &str) -> Result<Resolved> {
                 .filter(|f| f["mimeType"].as_str().is_some_and(|m| m.starts_with("audio/")) && f["url"].is_string())
                 .collect();
 
-            let saver = SAVER.load(std::sync::atomic::Ordering::Relaxed);
+            let saver = saver();
             let order: &[u64] = match (cfg!(target_os = "ios"), saver) {
                 (true, true) => &[139, 140],
                 (true, false) => &[140, 139],

@@ -273,3 +273,5 @@ export async function setPageSong(t: Track) {
   form.append("file", audio, "song");
   return call<{ song: { title: string } }>("/page/song/upload", { method: "POST", body: form });
 }
+
+export const syncRequest = <T>(path: string, init?: RequestInit) => call<T>(path, init);

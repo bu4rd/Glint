@@ -26,6 +26,7 @@ import { MiniPlayer } from "./MiniPlayer";
 import { FullPlayer } from "./FullPlayer";
 import { MobileSettings } from "./MobileSettings";
 import { Sheets } from "./Sheets";
+import { UpdateBanner } from "./UpdateBanner";
 import "./power";
 
 type Tab = "home" | "search" | "library";
@@ -106,6 +107,7 @@ export function MobileApp() {
         )}
       </main>
       <div className="relative z-30 bg-gradient-to-t from-bg via-bg to-bg/80 px-2 pb-[env(safe-area-inset-bottom)]">
+        <UpdateBanner />
         {hasTrack && <MiniPlayer />}
         <TabBar active={tab} />
       </div>

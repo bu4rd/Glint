@@ -1,0 +1,38 @@
+name: Live app update
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [src/**, public/**, index.html, package.json, package-lock.json, vite.config.ts]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-ui
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Publish the app UI to phones
+    runs-on: ubuntu-latest
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:ui
+      - name: Bundle
+        run: |
+          native=$(git rev-parse HEAD:src-tauri HEAD:glint-core | sha256sum | cut -c1-16)
+          node scripts/live-bundle.mjs dist "$GITHUB_SHA" "$native"
+      - name: Upload
+        run: |
+          gh release view live-ui >/dev/null 2>&1 || gh release create live-ui --title "Live app update" --notes "Phone app UI updates. Not a desktop release." --prerelease --latest=false
+          gh release upload live-ui ui.json live.json --clobber

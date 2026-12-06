@@ -69,11 +69,13 @@ pub async fn stream(id: &str, range: Option<&str>) -> Media {
         return file(&c.path, &c.mime, range);
     }
 
-    let keep = id.to_owned();
-    tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(1500)).await;
-        playback::fill(&keep, false).await;
-    });
+    if cfg!(desktop) || !playback::saver() {
+        let keep = id.to_owned();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            playback::fill(&keep, false).await;
+        });
+    }
     for attempt in 0..2 {
         let resolved = match playback::resolve(id, attempt > 0).await {
             Ok(r) => r,

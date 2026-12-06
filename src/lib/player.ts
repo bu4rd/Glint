@@ -305,8 +305,9 @@ export function playSong(t: Track) {
 function prefetchNext() {
   const { queue, index } = get();
 
-  const ahead = phone ? (useSettings.getState().ytQuality === "saver" ? 0 : 1) : 2;
-  for (const n of queue.slice(index + 1, index + 1 + ahead)) if (isStreamed(n)) sources.prefetch(n.id);
+  const upcoming = queue.slice(index + 1, index + 3).filter(isStreamed);
+  const download = phone ? (useSettings.getState().ytQuality === "saver" ? 0 : 1) : 2;
+  upcoming.forEach((n, i) => (i < download ? sources.prefetch(n.id) : sources.warm(n.id)));
 }
 
 export function play() {

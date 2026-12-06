@@ -28,6 +28,10 @@ jobs:
 
       - run: brew install xcodegen
       - run: npm ci
+      - name: Build ids
+        run: |
+          echo "GLINT_BUILD=$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "GLINT_NATIVE=$(git rev-parse HEAD:src-tauri HEAD:glint-core | shasum -a 256 | cut -c1-16)" >> "$GITHUB_ENV"
       - run: npx tauri ios init --ci
       - run: npx tauri icon src-tauri/icons/ios.svg --ios-color "#0a0a0c"
       - run: npx tauri ios build --no-sign --ci

@@ -5,6 +5,7 @@ mod gate;
 #[cfg(desktop)]
 mod hotkeys;
 mod library;
+mod live;
 mod media;
 mod share;
 mod sources;
@@ -196,7 +197,8 @@ pub fn run() {
             commands::yt_interpreter,
             web::web_reply,
             web::web_reply_bytes,
+            live::ui_apply,
         ])
-        .run(tauri::generate_context!())
+        .run(live::wrap(tauri::generate_context!()))
         .expect("error while running Glint");
 }

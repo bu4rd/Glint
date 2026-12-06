@@ -18,6 +18,8 @@ pub struct GateStatus {
     verified: bool,
     authorized: bool,
     user: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    token: Option<String>,
 }
 
 fn file() -> std::path::PathBuf {
@@ -49,12 +51,12 @@ async fn verify(token: &str) -> Result<GateStatus> {
     if member {
         std::fs::write(file(), json!({ "user": me["id"], "name": user }).to_string())?;
     }
-    Ok(GateStatus { verified: member, authorized: true, user })
+    Ok(GateStatus { verified: member, authorized: true, user, token: Some(token.to_owned()) })
 }
 
 #[tauri::command]
 pub fn gate_status() -> GateStatus {
-    GateStatus { verified: saved().is_some(), authorized: TOKEN.lock().is_some(), user: None }
+    GateStatus { verified: saved().is_some(), authorized: TOKEN.lock().is_some(), user: None, token: None }
 }
 
 #[tauri::command]
@@ -70,7 +72,7 @@ pub fn receive(app: &AppHandle, token: String) {
     *TOKEN.lock() = Some(token.clone());
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let status = verify(&token).await.unwrap_or(GateStatus { verified: false, authorized: true, user: None });
+        let status = verify(&token).await.unwrap_or(GateStatus { verified: false, authorized: true, user: None, token: None });
         let _ = app.emit("gate:status", status);
     });
 }
@@ -79,7 +81,7 @@ pub fn receive(app: &AppHandle, token: String) {
 pub fn gate_start(app: AppHandle) -> Result<()> {
     let url = url::Url::parse_with_params(
         "https://discord.com/oauth2/authorize",
-        &[("client_id", crate::discord::APP_ID), ("response_type", "token"), ("redirect_uri", REDIRECT), ("scope", "identify guilds"), ("prompt", "none")],
+        &[("client_id", crate::discord::APP_ID), ("response_type", "token"), ("redirect_uri", REDIRECT), ("scope", "identify guilds guilds.members.read"), ("prompt", "none")],
     )
     .map_err(|e| Error::msg(e.to_string()))?;
     app.opener().open_url(url.as_str(), None::<&str>).map_err(|e| Error::msg(e.to_string()))

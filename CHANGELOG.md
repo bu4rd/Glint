@@ -2,6 +2,29 @@
 
 All notable changes to Glint are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-06
+
+### Added
+- **Switch account:** keep up to 3 Glint accounts and jump between them from the profile menu.
+- Hold a song in a playlist or Liked songs and **drag it** up or down to reorder.
+- Right-click anything in the sidebar to **hide it**, and bring it back with Show hidden.
+- New badges: **Contributor**, **Premium** and **Server Booster**. Boosters get theirs automatically when Glint finds their Discord.
+- **Premium** perks: 100 playlists, 10,000 songs per playlist, 5,000 liked songs, 1,000 saved albums and playlists, 60 image uploads per hour and profile pictures up to 16 MB.
+- Your profile on useglint.lol now shows the same stats as in the app.
+
+### Changed
+- Badges, names and bans update live without restarting.
+- Songs that were removed now stay in your lists, greyed out.
+- Importing playlists is about four times faster.
+- AMOLED is the default look for new installs.
+- Display names can be changed any time. Usernames still once every 5 hours and need at least one letter.
+- Small updates now install by themselves when nothing is playing.
+
+### Fixed
+- Searching for someone with a new badge no longer turns the app black.
+- Sign in with Google opens your browser again.
+- No more white outline around the open playlist in the sidebar.
+
 ## [1.3.0] - 2026-12-05
 
 ### Added
@@ -100,6 +123,7 @@ All notable changes to Glint are listed here. The format follows [Keep a Changel
 - Share pages with a preview player and embeddable cards.
 - Signing in to YouTube (TV-style code) for age-restricted songs; the token is encrypted with Windows DPAPI.
 
+[1.3.1]: https://github.com/bytezlol/Glint/releases/tag/v1.3.1
 [1.3.0]: https://github.com/bytezlol/Glint/releases/tag/v1.3.0
 [1.2.1]: https://github.com/bytezlol/Glint/releases/tag/v1.2.1
 [1.1.2]: https://github.com/bytezlol/Glint/releases/tag/v1.1.2

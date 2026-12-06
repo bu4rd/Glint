@@ -54,6 +54,8 @@ pub enum Status {
     Connected {
         #[serde(skip_serializing_if = "Option::is_none")]
         user: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        id: Option<String>,
     },
     NoDiscord,
 }
@@ -250,7 +252,10 @@ pub fn start(app: AppHandle) {
                         match v["evt"].as_str() {
                             Some("READY") => {
                                 ready = true;
-                                *STATUS.lock() = Status::Connected { user: v["data"]["user"]["username"].as_str().map(str::to_owned) };
+                                *STATUS.lock() = Status::Connected {
+                                    user: v["data"]["user"]["username"].as_str().map(str::to_owned),
+                                    id: v["data"]["user"]["id"].as_str().map(str::to_owned),
+                                };
                                 for evt in ["ACTIVITY_JOIN", "ACTIVITY_JOIN_REQUEST"] {
                                     let _ = writer.write_all(&frame(1, &json!({ "cmd": "SUBSCRIBE", "evt": evt, "nonce": uuid::Uuid::new_v4().to_string() }))).await;
                                 }

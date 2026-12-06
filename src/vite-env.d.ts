@@ -67,6 +67,7 @@ interface GateStatus {
   verified: boolean;
   authorized: boolean;
   user?: string | null;
+  token?: string;
 }
 interface AppUpdate {
   version: string;
@@ -209,7 +210,7 @@ interface GlintBridge {
       } | null,
     ): void;
     setEnabled(on: boolean): void;
-    status(): Promise<{ state: "off" | "no-app-id" | "connecting" | "connected" | "no-discord"; user?: string }>;
+    status(): Promise<{ state: "off" | "no-app-id" | "connecting" | "connected" | "no-discord"; user?: string; id?: string }>;
   };
   reveal(file: string): void;
   setThumbarIcons(icons: Record<string, string>): void;

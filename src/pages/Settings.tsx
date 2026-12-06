@@ -25,6 +25,7 @@ import {
   LogOut,
   Mail,
   PenLine,
+  Rocket,
 } from "lucide-react";
 import { changePassword, chooseImage, deleteAccount, logout, removeAvatar, updateMe, uploadAvatar, useAccount } from "../lib/account";
 import { openAccount } from "../components/AccountDialog";
@@ -350,6 +351,8 @@ function SecretForm({ fields, action, danger, onDone }: { fields: string[]; acti
 
 function AccountCard() {
   const me = useAccount((s) => s.me);
+  const [discord, setDiscord] = useState<string | null>(null);
+  useEffect(() => void window.glint?.discord?.status().then((s) => setDiscord(s.state === "connected" ? (s.user ?? null) : null)), []);
   const [open, setOpen] = useState<"password" | "delete" | null>(null);
   if (!me)
     return (
@@ -384,6 +387,19 @@ function AccountCard() {
         <SaveField value={me.bio} wide multiline clean={(v) => v.slice(0, 300)} onSave={(bio) => updateMe({ bio })} />
       </Row>
       <Row icon={<Mail />} title="Email" hint={me.email} />
+      {discord ? (
+        <Row icon={<Rocket />} title="Discord" hint={`Found @${discord} automatically. Boost the Glint server to get the Server Booster badge.`} />
+      ) : (
+        window.glint?.gate && (
+          <Row
+            icon={<Rocket />}
+            title="Discord"
+            hint="Open Discord on this computer, or link it to get the Server Booster badge when you boost the Glint server."
+          >
+            <Small onClick={() => void window.glint?.gate.start()}>Link</Small>
+          </Row>
+        )
+      )}
       <Row icon={<KeyRound />} title="Password" hint="Change the password you sign in with.">
         <Small onClick={() => setOpen(open === "password" ? null : "password")}>Change</Small>
       </Row>

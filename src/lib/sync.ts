@@ -64,6 +64,24 @@ const nowSoon = () => {
   nowTimer = window.setTimeout(sendNow, 800);
 };
 
+let discordToken: string | null = null;
+let discordId: string | null = null;
+
+const sendDiscord = () => {
+  if (discordToken) void report("/me/discord", "POST", { token: discordToken });
+  else if (discordId) void report("/me/discord", "POST", { id: discordId });
+};
+
+async function detectDiscord() {
+  const status = await window.glint?.discord?.status().catch(() => null);
+  if (status?.state !== "connected" || !status.id) return false;
+  if (status.id !== discordId) {
+    discordId = status.id;
+    sendDiscord();
+  }
+  return true;
+}
+
 let profileTimer = 0;
 const profileSoon = () => {
   clearTimeout(profileTimer);
@@ -85,6 +103,14 @@ export function initSync() {
     if (!s.token || s.token === prev.token) return;
     sendProfile();
     sendNow();
+    sendDiscord();
+  });
+  const look = window.setInterval(() => void detectDiscord().then((found) => found && window.clearInterval(look)), 20_000);
+  void detectDiscord();
+  window.glint?.gate?.onStatus((s) => {
+    if (!s.token) return;
+    discordToken = s.token;
+    sendDiscord();
   });
   window.setInterval(() => usePlayer.getState().playing && sendNow(), 60_000);
   window.addEventListener("beforeunload", () => report("/me/now", "PUT", {}));

@@ -1,4 +1,4 @@
-import { Bug, Code2, Crown, Diamond, FlaskConical, Gem, Gift, HeartHandshake, LifeBuoy, ShieldHalf, type LucideIcon } from "lucide-react";
+import { Bug, Code2, Crown, FlaskConical, Gem, Gift, HeartHandshake, LifeBuoy, Rocket, ShieldHalf, Star, type LucideIcon } from "lucide-react";
 import clsx from "clsx";
 import type { BadgeId } from "../lib/users";
 
@@ -12,7 +12,8 @@ const BADGES: Record<Exclude<BadgeId, "verified">, { label: string; icon: Lucide
   beta: { label: "Beta Tester", icon: FlaskConical, color: "#fb923c" },
   gifter: { label: "Gifter", icon: Gift, color: "#fb7185" },
   contributor: { label: "Contributor", icon: HeartHandshake, color: "#1cffa4" },
-  premium: { label: "Premium", icon: Diamond, color: "#67e8f9" },
+  premium: { label: "Premium", icon: Star, color: "#ffffff" },
+  booster: { label: "Server Booster", icon: Rocket, color: "#f47fff" },
 };
 
 export function Verified({ className }: { className?: string }) {
@@ -28,7 +29,7 @@ export function Verified({ className }: { className?: string }) {
 }
 
 export function Badges({ ids, size = "md" }: { ids: BadgeId[]; size?: "sm" | "md" }) {
-  const shown = ids.filter((id): id is Exclude<BadgeId, "verified"> => id !== "verified");
+  const shown = ids.filter((id): id is Exclude<BadgeId, "verified"> => id in BADGES);
   if (!shown.length) return null;
   return (
     <span

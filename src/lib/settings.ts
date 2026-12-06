@@ -16,7 +16,7 @@ export interface DiscordLook {
 
 export const DISCORD_LOOK: DiscordLook = { status: "title", timeline: true, artwork: true, badge: true, paused: false, playButton: true, getButton: false };
 
-export type Page = "home" | "search" | "dj" | "library" | "liked" | "recent" | "local" | "discover" | "radio" | "settings" | "profile" | "admin";
+export type Page = "home" | "search" | "dj" | "library" | "liked" | "recent" | "local" | "discover" | "radio" | "settings" | "profile" | "admin" | "artist-studio";
 
 export type Route =
   | { page: Page }
@@ -24,6 +24,8 @@ export type Route =
   | { page: "playlist"; id: string }
   | { page: "album"; id: string }
   | { page: "user"; id: string }
+  | { page: "artist"; id: string }
+  | { page: "artist-release"; id: string }
   | { page: "mix"; id: string };
 
 interface Settings {

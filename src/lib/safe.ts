@@ -2,7 +2,7 @@ import type { Track } from "./types";
 
 const CONTROL = /[\p{Cc}\p{Cf}]/gu;
 const TAGS = /<\/?[a-z!][^>]*>/gi;
-const KINDS = new Set<Track["kind"]>(["local", "radio", "audius", "youtube", "soundcloud"]);
+const KINDS = new Set<Track["kind"]>(["local", "radio", "audius", "youtube", "soundcloud", "glint"]);
 const MEDIA = /^(https:|http:|blob:|asset:|glint-media:)/i;
 const IMAGE = /^(https:|http:|blob:|asset:|glint-media:|data:image\/(png|jpe?g|webp|gif|avif);base64,)/i;
 

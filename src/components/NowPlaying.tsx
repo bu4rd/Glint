@@ -125,12 +125,12 @@ function Inner() {
                 <p className="mt-1 truncate text-white/60">
                   <ArtistLinks t={t} />
                   {t.album && t.album !== t.title ? (
-                    t.albumId && (t.kind === "youtube" || t.kind === "soundcloud") ? (
+                    t.albumId && (t.kind === "youtube" || t.kind === "soundcloud" || t.kind === "glint") ? (
                       <>
                         {" · "}
                         <span
                           role="link"
-                          onClick={() => (setNowPlayingOpen(false), go({ page: "item", id: t.albumId! }))}
+                          onClick={() => (setNowPlayingOpen(false), go({ page: t.kind === "glint" ? "artist-release" : "item", id: t.albumId! }))}
                           className="cursor-pointer hover:text-white hover:underline"
                         >
                           {t.album}

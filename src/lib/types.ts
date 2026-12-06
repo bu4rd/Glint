@@ -1,6 +1,6 @@
 export interface Track {
   id: string;
-  kind: "local" | "radio" | "audius" | "youtube" | "soundcloud";
+  kind: "local" | "radio" | "audius" | "youtube" | "soundcloud" | "glint";
   title: string;
   artist: string;
   album: string;

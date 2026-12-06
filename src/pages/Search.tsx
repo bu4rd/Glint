@@ -15,6 +15,7 @@ import { fmtTime } from "../lib/types";
 import { isImportLink, openImport } from "../components/Import";
 import { Badges, Verified } from "../components/Badges";
 import { searchUsers } from "../lib/account";
+import { artistMedia, findArtists } from "../lib/artistCatalog";
 import { useBlocked } from "../lib/blocked";
 
 export function Search() {
@@ -43,7 +44,9 @@ export function Search() {
   const r = res.data;
   const who = query.trim().toLowerCase().replace(/^@/, "");
   const users = useQuery(who ? `users:${who}` : null, () => searchUsers(who)).data ?? [];
-  const nothing = r && !users.length && !tracks.length && !r.artists.length && !r.albums.length && !r.playlists.length;
+  const catalog = useQuery(who ? `catalog-search:${who}` : null, () => findArtists(who), 0);
+  const artists = catalog.data ?? [];
+  const nothing = r && !catalog.loading && !users.length && !artists.length && !tracks.length && !r.artists.length && !r.albums.length && !r.playlists.length;
   const [tab, setTab] = useState<Tab>("all");
   useEffect(() => setTab("all"), [query]);
   const curId = usePlayer((st) => st.current()?.id);
@@ -73,23 +76,33 @@ export function Search() {
         </label>
       </div>
 
-      {!sourcesAvailable() ? (
-        <p className="py-20 text-center text-sm text-muted">YouTube Music and SoundCloud need the Glint desktop app (npm run dev), not the browser preview.</p>
-      ) : !query ? (
+      {!query ? (
         <RecentSearches />
-      ) : res.error ? (
-        <p className="py-20 text-center text-sm text-muted">Search failed: {res.error}</p>
       ) : nothing ? (
         <p className="py-20 text-center text-sm text-muted">Nothing found for “{query}”.</p>
       ) : (
-        r && (
           <>
             <Tabs
               tab={tab}
               onChange={setTab}
-              counts={{ users: users.length, songs: tracks.length, artists: r.artists.length, albums: r.albums.length, playlists: r.playlists.length }}
+              counts={{ users: users.length, songs: tracks.length, artists: artists.length + (r?.artists.length ?? 0), albums: r?.albums.length ?? 0, playlists: r?.playlists.length ?? 0 }}
             />
-            {tab === "all" && r.lyrics && r.lyrics.length > 0 && <LyricsHero matches={r.lyrics} query={query} />}
+            {show("artists") && artists.length > 0 && (
+              <Shelf title="Glint artists">
+                {artists.map((a) => (
+                  <MediaCard
+                    key={a.handle}
+                    cover={artistMedia(a.avatar)}
+                    seed={a.name}
+                    title={a.name}
+                    sub={`@${a.handle}`}
+                    round
+                    onOpen={() => go({ page: "artist", id: a.handle })}
+                  />
+                ))}
+              </Shelf>
+            )}
+            {tab === "all" && r?.lyrics && r.lyrics.length > 0 && <LyricsHero matches={r.lyrics} query={query} />}
             {show("users") && users.length > 0 && (
               <section className="mb-10">
                 <Heading>Users</Heading>
@@ -138,7 +151,7 @@ export function Search() {
                 </div>
               </section>
             )}
-            {show("artists") && r.artists.length > 0 && (
+            {show("artists") && r && r.artists.length > 0 && (
               <Shelf title="Artists">
                 {r.artists.map((a) => (
                   <MediaCard
@@ -155,7 +168,7 @@ export function Search() {
                 ))}
               </Shelf>
             )}
-            {show("albums") && r.albums.length > 0 && (
+            {show("albums") && r && r.albums.length > 0 && (
               <Shelf title="Albums">
                 {r.albums.map((a) => (
                   <MediaCard
@@ -171,7 +184,7 @@ export function Search() {
                 ))}
               </Shelf>
             )}
-            {show("playlists") && r.playlists.length > 0 && (
+            {show("playlists") && r && r.playlists.length > 0 && (
               <Shelf title="Playlists">
                 {r.playlists.map((a) => (
                   <MediaCard
@@ -187,8 +200,9 @@ export function Search() {
                 ))}
               </Shelf>
             )}
+            {res.error && <p className="py-6 text-sm text-muted">Search failed: {res.error}</p>}
+            {!sourcesAvailable() && <p className="py-6 text-sm text-muted">YouTube Music and SoundCloud need the Glint desktop app.</p>}
           </>
-        )
       )}
     </div>
   );

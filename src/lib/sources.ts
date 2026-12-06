@@ -99,22 +99,24 @@ function toDisk(key: string, data: unknown) {
   }
 }
 
-export function useQuery<T>(key: string | null, fn: () => Promise<T>) {
+export function useQuery<T>(key: string | null, fn: () => Promise<T>, cacheMs = 10 * 60_000) {
   const [state, setState] = useState<{ key: string | null; data: T | null; error: string | null }>(() => ({ key, data: fromDisk<T>(key), error: null }));
   useEffect(() => {
     if (!key) return setState({ key: null, data: null, error: null });
     let alive = true;
     setState((s) => (s.key === key ? s : { key, data: fromDisk<T>(key), error: null }));
-    let p = cache.get(key) as Promise<T> | undefined;
+    let p = cacheMs ? cache.get(key) as Promise<T> | undefined : undefined;
     if (!p) {
       p = fn();
-      cache.set(key, p);
-      p.then(
-        (data) => toDisk(key, data),
-        () => {},
-      );
-      p.catch(() => cache.delete(key));
-      setTimeout(() => cache.delete(key), 10 * 60_000);
+      if (cacheMs) {
+        cache.set(key, p);
+        p.then(
+          (data) => toDisk(key, data),
+          () => {},
+        );
+        p.catch(() => cache.delete(key));
+        setTimeout(() => cache.delete(key), cacheMs);
+      }
     }
     p.then(
       (data) => alive && setState({ key, data, error: null }),
@@ -133,7 +135,7 @@ export function useQuery<T>(key: string | null, fn: () => Promise<T>) {
     return () => {
       alive = false;
     };
-  }, [key]);
+  }, [key, cacheMs]);
   const mine = state.key === key;
   return { data: mine ? state.data : null, error: mine ? state.error : null, loading: !!key && (!mine || (!state.data && !state.error)) };
 }

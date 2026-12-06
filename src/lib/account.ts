@@ -3,7 +3,10 @@ import { persist } from "zustand/middleware";
 import { useSettings } from "./settings";
 import type { GlintUser, Me } from "./users";
 
-export const API = "https://useglint.lol";
+const GLINT_URL = "https://useglint.lol";
+const preview = import.meta.env.DEV && import.meta.env.VITE_GLINT_ACCOUNT_API;
+export const API = preview || GLINT_URL;
+export const ARTIST_API = (preview && import.meta.env.VITE_GLINT_ARTIST_API) || GLINT_URL;
 
 export const MAX_ACCOUNTS = 3;
 
@@ -18,7 +21,9 @@ interface AccountState {
   accounts: SavedAccount[];
 }
 
-export const useAccount = create<AccountState>()(persist<AccountState>(() => ({ token: null, me: null, accounts: [] }), { name: "glint-account" }));
+export const useAccount = create<AccountState>()(
+  persist<AccountState>(() => ({ token: null, me: null, accounts: [] }), { name: preview ? "glint-account-preview" : "glint-account" }),
+);
 
 export class ApiError extends Error {
   constructor(
@@ -29,21 +34,26 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = useAccount.getState().token;
+async function call<T>(path: string, init: RequestInit = {}, origin = API, authenticated = true): Promise<T> {
+  const token = authenticated ? useAccount.getState().token : null;
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
-  const res = await fetch(API + path, { ...init, headers }).catch(() => {
+  if (typeof init.body === "string") headers.set("Content-Type", "application/json");
+  const res = await fetch(origin + path, { ...init, headers }).catch(() => {
     throw new Error("Can't reach Glint right now. Check your connection.");
   });
-  const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && token && !path.startsWith("/auth/")) signedOut();
-  if (!res.ok) throw new ApiError(data.error ?? "Something went wrong. Try again.", data.code);
-  return data as T;
+  const data = await res.json().catch(() => null);
+  if (res.status === 401 && token && !path.startsWith("/auth/")) signedOut(token);
+  if (!res.ok || (data === null && path.startsWith("/artist-catalog/"))) {
+    throw new ApiError(data?.error ?? "Something went wrong. Try again.", data?.code);
+  }
+  return (data ?? {}) as T;
 }
 
-const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
+export const artistRequest = <T>(path: string, init?: RequestInit, authenticated = true) =>
+  call<T>(`/artist-catalog${path}`, init, ARTIST_API, authenticated);
+
+export const json = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 function signedIn(me: Me, token = useAccount.getState().token) {
   if (!token) return;
@@ -129,8 +139,10 @@ export async function logout() {
 }
 
 export async function refreshMe() {
-  if (!useAccount.getState().token) return;
-  signedIn(await call<Me>("/me"));
+  const token = useAccount.getState().token;
+  if (!token) return;
+  const me = await call<Me>("/me");
+  if (token === useAccount.getState().token) signedIn(me, token);
 }
 
 export async function updateMe(patch: Partial<Pick<Me, "handle" | "name" | "bio">>) {

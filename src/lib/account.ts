@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { media } from "./media";
 import { useSettings } from "./settings";
+import type { Track } from "./types";
 import type { GlintUser, Me } from "./users";
 
 const GLINT_URL = "https://useglint.lol";
@@ -243,3 +245,16 @@ export const report = (path: string, method: "POST" | "PUT", body: unknown) =>
   useAccount.getState().token ? call(path, json(method, body)).catch(() => {}) : Promise.resolve();
 
 export const adminPanel = () => call<{ url: string }>("/admin/ticket", json("POST", {})).then((r) => r.url);
+
+export async function setPageSong(t: Track) {
+  const res = await fetch(media(t.src)).catch(() => null);
+  const audio = res?.ok ? await res.blob() : null;
+  if (!audio || audio.size < 50_000) throw new Error("Glint couldn't load this song. Play it once, then try again.");
+  const form = new FormData();
+  form.append("id", t.id.startsWith("yt:") ? t.id.slice(3) : "");
+  form.append("title", t.title);
+  form.append("artist", t.artist);
+  form.append("cover", t.cover?.startsWith("https://") ? t.cover : "");
+  form.append("file", audio, "song");
+  return call<{ song: { title: string } }>("/page/song/upload", { method: "POST", body: form });
+}

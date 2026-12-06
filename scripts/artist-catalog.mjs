@@ -382,8 +382,9 @@ const server = createServer(async (req, res) => {
       }
       if (group === "releases" && id) {
         const r = released.get(id);
-        if (!r) throw missing();
-        return send(res, 200, { artist: artistView(appFor.get(r.owner)), release: releaseView(r) });
+        const owner = r && appFor.get(r.owner);
+        if (owner?.status !== "approved") throw missing();
+        return send(res, 200, { artist: artistView(owner), release: releaseView(r) });
       }
       if (group === "profile" && !id && url.searchParams.has("handle")) {
         const handle = url.searchParams.get("handle");

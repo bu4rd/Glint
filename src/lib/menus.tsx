@@ -18,6 +18,7 @@ import {
   Trash2,
   User,
   Code2,
+  AudioLines,
   EyeOff,
   Globe,
   Lock,
@@ -32,6 +33,7 @@ import { addToQueue, playNext, playSong, playTracks } from "./player";
 import { go } from "./settings";
 import { sharePlaylist, shareTrack, useShareDialog } from "./share";
 import type { Track } from "./types";
+import { setPageSong, useAccount } from "./account";
 import { askConfirm } from "../components/ConfirmDialog";
 import { openRef, playRef, type Ref } from "./collections";
 
@@ -71,19 +73,6 @@ export function trackMenu(t: Track, ctx: { playlistId?: string } = {}): MenuItem
     if (t.artistId) items.push({ label: "Go to artist", icon: <User />, run: () => go({ page: "artist", id: t.artistId! }) });
     if (t.albumId) items.push({ label: "Go to release", icon: <Disc3 />, run: () => go({ page: "artist-release", id: t.albumId! }) });
   }
-  if (streamed(t))
-    items.push(
-      { divider: true },
-      {
-        label: "Share",
-        icon: <Share2 />,
-        hint: "S",
-        sub: [
-          { label: "Copy link to song", icon: <Link2 />, run: () => copyLink(t) },
-          { label: "Embed track", icon: <Code2 />, run: () => shareTrack(t) },
-        ],
-      },
-    );
   if (t.kind !== "local" && t.kind !== "radio") {
     const names = artistNames(t);
     items.push(
@@ -97,6 +86,18 @@ export function trackMenu(t: Track, ctx: { playlistId?: string } = {}): MenuItem
         ],
       },
     );
+    if (window.glint && useAccount.getState().token)
+      items.push({
+        label: "Set as page song",
+        icon: <AudioLines />,
+        run: () => {
+          void notify("Sending this song to your page…");
+          setPageSong(t).then(
+            () => notify(`${t.title} now plays on your page.`),
+            (e: Error) => notify(e.message),
+          );
+        },
+      });
     if (window.glint)
       items.push({
         label: "Remove from cache",
@@ -104,6 +105,19 @@ export function trackMenu(t: Track, ctx: { playlistId?: string } = {}): MenuItem
         run: () => void window.glint!.cache.remove(t.id).then((gone) => notify(gone ? "Removed from the cache." : "This song wasn't in the cache.")),
       });
   }
+  if (streamed(t))
+    items.push(
+      { divider: true },
+      {
+        label: "Share",
+        icon: <Share2 />,
+        hint: "S",
+        sub: [
+          { label: "Copy link to song", icon: <Link2 />, run: () => copyLink(t) },
+          { label: "Embed track", icon: <Code2 />, run: () => shareTrack(t) },
+        ],
+      },
+    );
   if (t.kind === "local") {
     items.push({ divider: true });
     if (t.path && window.glint) items.push({ label: "Show in folder", icon: <FolderOpen />, run: () => window.glint!.reveal(t.path!) });

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Select } from "../components/Select";
 import { ArrowDown, ArrowUp, ArrowUpRight, Disc3, Loader2, RefreshCw, X } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { openAccount } from "../components/AccountDialog";
@@ -350,9 +351,7 @@ function PublishForm({ busy, onPublish }: { busy: boolean; onPublish(draft: Rele
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
           <Field label="Release title"><input className={fieldClass} name="title" required maxLength={120} /></Field>
           <Field label="Release type">
-            <select className={`${fieldClass} [color-scheme:dark]`} value={kind} onChange={(e) => setKind(e.target.value as ReleaseKind)}>
-              {Object.entries(RELEASE_LABELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            </select>
+            <Select<ReleaseKind> value={kind} onChange={setKind} options={(Object.keys(RELEASE_LABELS) as ReleaseKind[]).map((id) => ({ value: id, label: RELEASE_LABELS[id] }))} />
           </Field>
         </div>
         <Field label="Audio files">

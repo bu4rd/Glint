@@ -3,6 +3,7 @@ import { reportArtistListen } from "./artistCatalog";
 import { useLibrary } from "./library";
 import { usePlayer, usePlayhead } from "./player";
 import { monthStats, recentPlays, trackIndex } from "./profileStats";
+import { useSettings, type ProfileBlock } from "./settings";
 import type { Track } from "./types";
 
 const MIN_PLAY = 30;
@@ -32,14 +33,19 @@ function sendProfile() {
   const byId = trackIndex(lib);
   const stats = monthStats(lib, byId);
   const song = (t: Track) => ({ title: t.title, artist: t.artist, cover: https(t.cover) });
+  const { profileLayout, profileSaved, profilePinned } = useSettings.getState();
+  const off = new Set(profileLayout?.hidden ?? []);
+  const show = <T,>(block: ProfileBlock, list: T[]) => (off.has(block) ? [] : list);
+  const picked = profileSaved.map((id) => lib.saved.find((r) => r.id === id)).filter((r) => !!r);
+  const pinned = profilePinned.map((id) => lib.playlists.find((p) => p.id === id)).filter((p) => !!p);
   void report("/me/profile", "PUT", {
     secs: Math.round(stats.secs),
     monthly: stats.monthly,
-    tracks: stats.tracks.map(song),
-    artists: stats.artists.map((a) => ({ name: a.name, cover: https(a.cover) })),
-    recent: recentPlays(lib.history, byId).map(({ t, at }) => ({ ...song(t), at })),
-    saved: lib.saved.slice(0, 8).map((r) => ({ title: r.title, cover: https(r.cover), round: r.type === "artist" })),
-    playlists: lib.playlists
+    tracks: show("tracks", stats.tracks.map(song)),
+    artists: show("artists", stats.artists.map((a) => ({ name: a.name, cover: https(a.cover) }))),
+    recent: show("recent", recentPlays(lib.history, byId).map(({ t, at }) => ({ ...song(t), at }))),
+    saved: show("saved", picked.length ? picked : lib.saved.slice(0, 4)).map((r) => ({ title: r.title, cover: https(r.cover), round: r.type === "artist" })),
+    playlists: show("playlists", [...pinned, ...lib.playlists.filter((p) => !pinned.includes(p))])
       .filter((p) => !p.private)
       .slice(0, 12)
       .map((p) => ({
@@ -109,6 +115,9 @@ export function initSync() {
     (s, prev) =>
       (s.playlists !== prev.playlists || s.history !== prev.history || s.plays !== prev.plays || s.saved !== prev.saved || s.counts !== prev.counts) &&
       profileSoon(),
+  );
+  useSettings.subscribe(
+    (s, prev) => (s.profileLayout !== prev.profileLayout || s.profileSaved !== prev.profileSaved || s.profilePinned !== prev.profilePinned) && profileSoon(),
   );
   useAccount.subscribe((s, prev) => {
     if (s.token === prev.token) return;

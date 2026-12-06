@@ -1,4 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { createPortal } from "react-dom";
+import { Select } from "../components/Select";
 import {
   Database,
   FolderOpen,
@@ -315,6 +317,75 @@ function SaveField({
   );
 }
 
+function PasswordDialog({ onClose }: { onClose(): void }) {
+  const [form, setForm] = useState({ current: "", next: "", again: "" });
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const field = (k: keyof typeof form, label: string, auto: string) => (
+    <label className="block">
+      <span className="mb-1.5 block text-[13px] font-bold text-white/60">{label}</span>
+      <input
+        type="password"
+        autoComplete={auto}
+        value={form[k]}
+        onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}
+        className="h-11 w-full rounded-xl bg-white/[0.07] px-3.5 text-sm outline-none ring-1 ring-inset ring-white/10 transition focus:ring-white/35"
+        required
+      />
+    </label>
+  );
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (form.next !== form.again) return setError("The new passwords don't match.");
+    setBusy(true);
+    setError(null);
+    try {
+      await changePassword(form.current, form.next);
+      notify("Password changed.");
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    }
+    setBusy(false);
+  };
+  return createPortal(
+    <motion.div
+      className="fixed inset-0 z-[90] grid place-items-center bg-black/60"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <motion.form
+        onSubmit={save}
+        initial={{ opacity: 0, scale: 0.95, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.97 }}
+        transition={{ type: "spring", bounce: 0.25, duration: 0.4 }}
+        className="w-[400px] space-y-4 rounded-3xl border border-white/10 bg-surface p-6 shadow-2xl shadow-black/70"
+      >
+        <div>
+          <h2 className="text-lg font-bold tracking-[-0.02em]">Change password</h2>
+          <p className="mt-1 text-sm text-white/55">You'll stay signed in here. Other devices get signed out.</p>
+        </div>
+        {field("current", "Current password", "current-password")}
+        {field("next", "New password", "new-password")}
+        {field("again", "New password again", "new-password")}
+        {error && <p className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-sm font-medium text-red-300">{error}</p>}
+        <div className="grid grid-cols-2 gap-2 pt-2">
+          <button type="button" onClick={onClose} className="h-11 rounded-xl bg-white/[0.08] text-sm font-semibold ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.14]">
+            Cancel
+          </button>
+          <button disabled={busy} className="h-11 rounded-xl bg-white text-sm font-bold text-black transition hover:scale-[1.02] disabled:opacity-60">
+            Save password
+          </button>
+        </div>
+      </motion.form>
+    </motion.div>,
+    document.body,
+  );
+}
+
 function Devices() {
   const [list, setList] = useState<Device[] | null>(null);
   const load = () => void devices().then(setList, failed);
@@ -457,17 +528,7 @@ function AccountCard() {
       <Row icon={<KeyRound />} title="Password" hint="Change the password you sign in with.">
         <Small onClick={() => setOpen(open === "password" ? null : "password")}>Change</Small>
       </Row>
-      {open === "password" && (
-        <SecretForm
-          fields={["Current password", "New password"]}
-          action="Save password"
-          onDone={async ([current, next]) => {
-            await changePassword(current, next);
-            setOpen(null);
-            notify("Password changed.");
-          }}
-        />
-      )}
+      <AnimatePresence>{open === "password" && <PasswordDialog onClose={() => setOpen(null)} />}</AnimatePresence>
       <Row icon={<MonitorSmartphone />} title="Signed-in devices" hint="See where your account is signed in and sign out the ones you don't use.">
         <Small onClick={() => setOpen(open === "devices" ? null : "devices")}>{open === "devices" ? "Hide" : "Show"}</Small>
       </Row>
@@ -801,18 +862,11 @@ function PlaybackSection() {
         <Toggle on={s.openAtLogin} onChange={(v) => (s.set({ openAtLogin: v }), void window.glint?.autostart(v))} />
       </Row>
       <Row title="Audio output device" hint="Where Glint plays.">
-        <select
+        <Select
           value={s.outputDevice}
-          onChange={(e) => (s.set({ outputDevice: e.target.value }), void setOutputDevice(e.target.value))}
-          className="h-9 max-w-64 truncate rounded-xl bg-white/[0.08] px-3 text-[13px] font-semibold outline-none"
-        >
-          <option value="">System default</option>
-          {devices.map((d) => (
-            <option key={d.deviceId} value={d.deviceId}>
-              {d.label || "Output device"}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => (s.set({ outputDevice: v }), void setOutputDevice(v))}
+          options={[{ value: "", label: "System default" }, ...devices.map((d) => ({ value: d.deviceId, label: d.label || "Output device" }))]}
+        />
       </Row>
       <Row title="Pause on device change" hint="Pause when headphones are unplugged or the output changes.">
         <Toggle on={s.pauseOnDeviceChange} onChange={(v) => s.set({ pauseOnDeviceChange: v })} />

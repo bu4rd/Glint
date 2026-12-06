@@ -54,6 +54,7 @@ export function PlayerBar() {
     return () => window.removeEventListener("glint-toggle-queue", toggleQueue);
   }, []);
 
+  const page = useSettings((st) => st.route.page);
   const fxActive = useFx((s) => s.eqOn || s.reverb || s.speed !== 1 || s.pitch !== 0);
   const color = useCoverColor(t?.cover, t?.album || t?.title);
   if (!t) return null;
@@ -61,18 +62,11 @@ export function PlayerBar() {
   const VolIcon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   return (
-    <div className="relative z-30 px-4 pb-4">
-      <div className="relative grid h-[80px] grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] items-center gap-6 rounded-[22px] bg-surface px-3 pr-4 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.8)] ring-1 ring-inset ring-white/[0.07]">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px]">
-          <div
-            className="absolute -left-10 -top-16 h-48 w-[45%] opacity-[0.22] blur-3xl transition-[background] duration-700"
-            style={{ background: `radial-gradient(closest-side, ${color}, transparent)` }}
-          />
-          <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-        </div>
+    <div className="relative z-30">
+      <div className="relative grid h-[76px] grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] items-center gap-6 bg-black px-3 pr-4">
         <div className="flex min-w-0 items-center gap-3" onContextMenu={(e) => t.kind !== "radio" && openMenu(e, trackMenu(t))}>
           <button onClick={() => setNowPlayingOpen(true)} className="focus-ring group relative shrink-0 rounded-xl" aria-label="Open now playing">
-            <Cover src={t.cover} seed={t.album || t.title} className="size-14 shadow-lg shadow-black/50" rounded="rounded-xl" />
+            <Cover src={t.cover} seed={t.album || t.title} className="size-12" rounded="rounded-lg" />
             <span className="absolute inset-0 grid place-items-center rounded-xl bg-black/50 opacity-0 transition group-hover:opacity-100">
               <Maximize2 className="size-4" />
             </span>
@@ -143,9 +137,11 @@ export function PlayerBar() {
           <Ctl label="Lyrics" onClick={() => setNowPlayingOpen(true)} disabled={radio}>
             {radio ? <Radio className="size-4" /> : <Mic2 className="size-4" />}
           </Ctl>
-          <Ctl label="Now playing view" on={nowPanel} onClick={() => setSettings({ nowPanel: !nowPanel })}>
-            <PanelRight className="size-4" />
-          </Ctl>
+          {PANEL_PAGES.includes(page) && (
+            <Ctl label="Now playing view" on={nowPanel} onClick={() => setSettings({ nowPanel: !nowPanel })}>
+              <PanelRight className="size-4" />
+            </Ctl>
+          )}
           <div className="relative">
             <Ctl label="Queue" on={queueOpen} onClick={() => setQueueOpen((o) => !o)}>
               <ListMusic className="size-4" />
@@ -161,6 +157,8 @@ export function PlayerBar() {
     </div>
   );
 }
+
+export const PANEL_PAGES = ["playlist", "liked", "mix", "item", "album", "recent", "library", "local"];
 
 function Queue({ open, onClose }: { open: boolean; onClose(): void }) {
   const queue = usePlayer((s) => s.queue);

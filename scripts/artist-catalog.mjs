@@ -203,7 +203,6 @@ async function review(req, user, id) {
   const note = status === "rejected" ? field(reason, "Reason", 400) : null;
   const a = db.prepare("SELECT * FROM applications WHERE id = ?").get(id);
   if (!a || a.status !== "pending") throw new HttpError(409, "This application has already been reviewed.");
-  if (a.owner === user.id) throw new HttpError(403, "You can't review your own application.");
   db.prepare("UPDATE applications SET status = ?, reason = ? WHERE id = ?").run(status, note, id);
   return applicationView(appFor.get(a.owner));
 }
@@ -400,7 +399,7 @@ const server = createServer(async (req, res) => {
     const user = await actor(req);
     if (req.method === "GET" && group === "studio") {
       const application = appFor.get(user.id);
-      const pending = user.admin ? db.prepare("SELECT * FROM applications WHERE status='pending' AND owner<>? ORDER BY submitted").all(user.id) : [];
+      const pending = user.admin ? db.prepare("SELECT * FROM applications WHERE status='pending' ORDER BY submitted").all() : [];
       const { artist, releases } = catalogProfile(application);
       return send(res, 200, { application: applicationView(application), pending: pending.map(applicationView), releases, avatar: artist?.avatar ?? null });
     }

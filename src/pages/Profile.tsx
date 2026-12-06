@@ -19,6 +19,8 @@ import { listened, monthStats, recentPlays } from "../lib/profileStats";
 import { artistMedia, loadProfileArtist } from "../lib/artistCatalog";
 import { useQuery } from "../lib/sources";
 import { ReleaseShelf } from "./Artist";
+import { PickDialog, ProfileGrid } from "../components/ProfileGrid";
+import { AnimatePresence } from "framer-motion";
 
 function ago(at: number) {
   const m = Math.max(1, Math.round((Date.now() - at) / 60_000));
@@ -27,6 +29,17 @@ function ago(at: number) {
   if (h < 24) return `${h} hour${h === 1 ? "" : "s"}`;
   const d = Math.round(h / 24);
   return `${d} day${d === 1 ? "" : "s"}`;
+}
+
+function PickButton({ onClick }: { onClick(): void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="rounded-full bg-white/[0.08] px-3 py-1 text-[13px] font-semibold tracking-normal text-white/80 transition hover:bg-white/[0.14] hover:text-white"
+    >
+      Pick
+    </button>
+  );
 }
 
 function Card({
@@ -84,12 +97,11 @@ function NowPlayingCard() {
   );
 }
 
-
 function TheirPlaylists({ handle }: { handle: string }) {
   const { data } = useQuery(`user-playlists:${handle}`, () => fetchPlaylists(handle), 60_000);
   const createPlaylist = useLibrary((s) => s.createPlaylist);
   if (!data?.length) return null;
-  const tracksOf = (p: SharedPlaylist) => p.tracks.map(fromShare).filter((t): t is Track => !!t);
+  const tracksOf = (p: SharedPlaylist) => (Array.isArray(p.tracks) ? p.tracks : []).map(fromShare).filter((t): t is Track => !!t);
   const copy = (p: SharedPlaylist) => {
     const id = createPlaylist(p.name, tracksOf(p));
     if (id) go({ page: "playlist", id });
@@ -170,6 +182,13 @@ export function Profile({ user }: { user?: GlintUser }) {
   const stats = useMemo(() => monthStats({ plays, counts }, byId), [plays, counts, byId]);
   const recent = useMemo(() => recentPlays(history, byId), [history, byId]);
   const period = stats.monthly ? "Month" : "All time";
+  const [picking, setPicking] = useState<"saved" | "pinned" | null>(null);
+  const savedPicks = useSettings((s) => s.profileSaved);
+  const pinnedPicks = useSettings((s) => s.profilePinned);
+  const setSettings = useSettings((s) => s.set);
+  const savedShown = savedPicks.length ? savedPicks.map((id) => saved.find((r) => r.id === id)).filter((r) => !!r) : saved.slice(0, 4);
+  const publicLists = playlists.filter((p) => !p.private);
+  const pinnedShown = pinnedPicks.length ? pinnedPicks.map((id) => publicLists.find((p) => p.id === id)).filter((p) => !!p) : publicLists.slice(0, 4);
 
   return (
     <div className="h-full overflow-y-auto px-10 pb-16 pt-24">
@@ -257,150 +276,179 @@ export function Profile({ user }: { user?: GlintUser }) {
             {shown?.handle && <TheirPlaylists handle={shown.handle} />}
           </div>
         ) : (
-          <div className="grid grid-cols-2 items-start gap-4">
-            <div className="space-y-4">
-              <NowPlayingCard />
-              <Card title="Top tracks" sub={period} right={listened(stats.secs)}>
-                {stats.tracks.length ? (
-                  <ol className="space-y-1">
-                    {stats.tracks.map((t, i) => (
-                      <li key={t.id}>
+          <ProfileGrid
+            editable
+            blocks={{
+              now: <NowPlayingCard />,
+              tracks: (
+                <Card title="Top tracks" sub={period} right={listened(stats.secs)}>
+                  {stats.tracks.length ? (
+                    <ol className="space-y-1">
+                      {stats.tracks.map((t, i) => (
+                        <li key={t.id}>
+                          <button
+                            onClick={() => (curId === t.id ? toggle() : playTracks(stats.tracks, i))}
+                            aria-label={`${curId === t.id && playing ? "Pause" : "Play"} ${t.title}`}
+                            className="focus-ring group flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]"
+                          >
+                            <span className="grid w-5 shrink-0 place-items-center text-sm font-semibold text-white/50">
+                              <TrackNumber number={i + 1} active={curId === t.id} playing={playing} />
+                            </span>
+                            <Cover src={t.cover} seed={t.album || t.title} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
+                            <span className="min-w-0">
+                              <span className="block truncate font-semibold">{t.title}</span>
+                              <span className="block truncate text-sm text-white/50">{t.artist}</span>
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="text-sm text-white/45">Play some songs and they show up here.</p>
+                  )}
+                </Card>
+              ),
+              recent: (
+                <Card title="Recent">
+                  {recent.length ? (
+                    <div className="space-y-1">
+                      {recent.map(({ t, at }, i) => (
                         <button
-                          onClick={() => (curId === t.id ? toggle() : playTracks(stats.tracks, i))}
+                          key={t.id}
+                          onClick={() =>
+                            curId === t.id
+                              ? toggle()
+                              : playTracks(
+                                  recent.map((x) => x.t),
+                                  i,
+                                )
+                          }
                           aria-label={`${curId === t.id && playing ? "Pause" : "Play"} ${t.title}`}
                           className="focus-ring group flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]"
                         >
-                          <span className="grid w-5 shrink-0 place-items-center text-sm font-semibold text-white/50">
-                            <TrackNumber number={i + 1} active={curId === t.id} playing={playing} />
-                          </span>
-                          <Cover src={t.cover} seed={t.album || t.title} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
-                          <span className="min-w-0">
+                          <TrackPlayCover t={t} className="size-11" playing={curId === t.id && playing} />
+                          <span className="min-w-0 flex-1">
                             <span className="block truncate font-semibold">{t.title}</span>
                             <span className="block truncate text-sm text-white/50">{t.artist}</span>
                           </span>
+                          <span className="shrink-0 text-sm text-white/45">{ago(at)}</span>
                         </button>
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <p className="text-sm text-white/45">Play some songs and they show up here.</p>
-                )}
-              </Card>
-              {saved.length > 0 && (
-                <Card title="Saved releases">
-                  <div className="grid grid-cols-4 gap-3">
-                    {saved.slice(0, 8).map((r) => (
-                      <div key={r.id} onMouseEnter={() => warmRef(r)} className="group relative">
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-white/45">Songs you play show up here.</p>
+                  )}
+                </Card>
+              ),
+              artists: (
+                <Card title="Top artists" sub={period}>
+                  {stats.artists.length ? (
+                    <div className="flex flex-wrap gap-2">
+                      {stats.artists.map((a, i) => (
                         <button
-                          onClick={() => openRef(r)}
-                          aria-label={`Open ${r.title}`}
-                          title={r.title}
-                          className="focus-ring block w-full cursor-pointer rounded-lg"
+                          key={a.id ? `${a.kind}:${a.id}` : a.name}
+                          onClick={() => a.id && go({ page: a.kind === "glint" ? "artist" : "item", id: a.id })}
+                          className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-3 pr-1 ring-1 ring-inset ring-white/[0.06] transition hover:bg-white/[0.1]"
                         >
-                          <Cover
-                            src={r.cover}
-                            seed={r.title}
-                            className="aspect-square w-full transition group-hover:brightness-110"
-                            rounded={r.type === "artist" ? "rounded-full" : "rounded-lg"}
-                          />
+                          <span className="text-sm font-bold text-white/50">{i + 1}</span>
+                          <Cover src={a.cover} seed={a.name} className="size-7" rounded="rounded-full" mark={false} />
+                          <span className="pr-2 text-sm font-semibold">{a.name}</span>
                         </button>
-                        <CardPlayButton title={r.title} onPlay={() => playRef(r)} className="bottom-2 right-2" />
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-white/45">Your most played artists show up here.</p>
+                  )}
                 </Card>
-              )}
-            </div>
-
-            <div className="space-y-4">
-              {recent.length > 0 && (
-                <Card title="Recent">
-                  <div className="space-y-1">
-                    {recent.map(({ t, at }, i) => (
-                      <button
-                        key={t.id}
-                        onClick={() =>
-                          curId === t.id
-                            ? toggle()
-                            : playTracks(
-                                recent.map((x) => x.t),
-                                i,
-                              )
-                        }
-                        aria-label={`${curId === t.id && playing ? "Pause" : "Play"} ${t.title}`}
-                        className="focus-ring group flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition hover:bg-white/[0.05]"
-                      >
-                        <TrackPlayCover t={t} className="size-11" playing={curId === t.id && playing} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-semibold">{t.title}</span>
-                          <span className="block truncate text-sm text-white/50">{t.artist}</span>
-                        </span>
-                        <span className="shrink-0 text-sm text-white/45">{ago(at)}</span>
-                      </button>
-                    ))}
-                  </div>
-                </Card>
-              )}
-              <Card title="Top artists" sub={period}>
-                {stats.artists.length ? (
-                  <div className="flex flex-wrap gap-2">
-                    {stats.artists.map((a, i) => (
-                      <button
-                        key={a.id ? `${a.kind}:${a.id}` : a.name}
-                        onClick={() => a.id && go({ page: a.kind === "glint" ? "artist" : "item", id: a.id })}
-                        className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] py-1 pl-3 pr-1 ring-1 ring-inset ring-white/[0.06] transition hover:bg-white/[0.1]"
-                      >
-                        <span className="text-sm font-bold text-white/50">{i + 1}</span>
-                        <Cover src={a.cover} seed={a.name} className="size-7" rounded="rounded-full" mark={false} />
-                        <span className="pr-2 text-sm font-semibold">{a.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-white/45">Your most played artists show up here.</p>
-                )}
-              </Card>
-              <Card title="Playlists">
-                {playlists.length ? (
-                  <div className="space-y-1">
-                    {playlists.slice(0, 4).map((p) => {
-                      const tracks = p.trackIds.map((id) => byId.get(id)).filter((t): t is Track => !!t);
-                      return (
-                        <div key={p.id} className="group relative">
+              ),
+              saved: (
+                <Card title="Saved releases" right={<PickButton onClick={() => setPicking("saved")} />}>
+                  {savedShown.length ? (
+                    <div className="grid grid-cols-4 gap-3">
+                      {savedShown.map((r) => (
+                        <div key={r.id} onMouseEnter={() => warmRef(r)} className="group relative">
                           <button
-                            onClick={() => go({ page: "playlist", id: p.id })}
-                            className={clsx(
-                              "focus-ring flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition group-hover:bg-white/[0.05]",
-                              tracks.length > 0 && "pr-16",
-                            )}
+                            onClick={() => openRef(r)}
+                            aria-label={`Open ${r.title}`}
+                            title={r.title}
+                            className="focus-ring block w-full cursor-pointer rounded-lg"
                           >
-                            {p.cover ? (
-                              <Cover src={p.cover} seed={p.name} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
-                            ) : (
-                              <span className="grid size-11 shrink-0 place-items-center rounded-md bg-white/[0.08]">
-                                <ListMusic className="size-5 text-white/60" />
-                              </span>
-                            )}
-                            <span className="min-w-0">
-                              <span className="block truncate font-semibold">{p.name}</span>
-                              <span className="block text-sm text-white/50">{p.trackIds.length} songs</span>
-                            </span>
+                            <Cover
+                              src={r.cover}
+                              seed={r.title}
+                              className="aspect-square w-full transition group-hover:brightness-110"
+                              rounded={r.type === "artist" ? "rounded-full" : "rounded-lg"}
+                            />
                           </button>
-                          {tracks.length > 0 && (
-                            <CardPlayButton title={p.name} onPlay={() => playTracks(tracks, 0, { shuffle: false })} className="bottom-1.5 right-2" />
-                          )}
+                          <CardPlayButton title={r.title} onPlay={() => playRef(r)} className="bottom-2 right-2" />
                         </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="text-sm text-white/45">Your playlists show up here.</p>
-                )}
-              </Card>
-            </div>
-          </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-white/45">Pick up to four releases from your library.</p>
+                  )}
+                </Card>
+              ),
+              playlists: (
+                <Card title="Pinned playlists" right={<PickButton onClick={() => setPicking("pinned")} />}>
+                  {pinnedShown.length ? (
+                    <div className="space-y-1">
+                      {pinnedShown.map((p) => {
+                        const tracks = p.trackIds.map((id) => byId.get(id)).filter((t): t is Track => !!t);
+                        return (
+                          <div key={p.id} className="group relative">
+                            <button
+                              onClick={() => go({ page: "playlist", id: p.id })}
+                              className={clsx(
+                                "focus-ring flex w-full cursor-pointer items-center gap-3 rounded-xl p-1.5 text-left transition group-hover:bg-white/[0.05]",
+                                tracks.length > 0 && "pr-16",
+                              )}
+                            >
+                              {p.cover ? (
+                                <Cover src={p.cover} seed={p.name} className="size-11 shrink-0" rounded="rounded-md" mark={false} />
+                              ) : (
+                                <span className="grid size-11 shrink-0 place-items-center rounded-md bg-white/[0.08]">
+                                  <ListMusic className="size-5 text-white/60" />
+                                </span>
+                              )}
+                              <span className="min-w-0">
+                                <span className="block truncate font-semibold">{p.name}</span>
+                                <span className="block text-sm text-white/50">{p.trackIds.length} songs</span>
+                              </span>
+                            </button>
+                            {tracks.length > 0 && (
+                              <CardPlayButton title={p.name} onPlay={() => playTracks(tracks, 0, { shuffle: false })} className="bottom-1.5 right-2" />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-white/45">Pin up to four public playlists.</p>
+                  )}
+                </Card>
+              ),
+            }}
+          />
         )}
       </div>
+      <AnimatePresence>
+        {picking && (
+          <PickDialog
+            key={picking}
+            title={picking === "saved" ? "Saved releases" : "Pinned playlists"}
+            empty={picking === "saved" ? "You have no saved releases yet" : "You have no public playlists yet"}
+            items={
+              picking === "saved"
+                ? saved.map((r) => ({ id: r.id, title: r.title, sub: r.sub, cover: r.cover, round: r.type === "artist" }))
+                : publicLists.map((p) => ({ id: p.id, title: p.name, sub: `${p.trackIds.length} songs`, cover: p.cover ?? null }))
+            }
+            picked={picking === "saved" ? savedShown.map((r) => r.id) : pinnedShown.map((p) => p.id)}
+            onSave={(ids) => setSettings(picking === "saved" ? { profileSaved: ids } : { profilePinned: ids })}
+            onClose={() => setPicking(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

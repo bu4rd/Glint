@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { PANEL_PAGES } from "./components/PlayerBar";
 import { useEffect } from "react";
 import { modKey } from "./platform/os";
 import { TitleBar } from "./components/TitleBar";
@@ -166,7 +167,7 @@ export default function App() {
             </motion.div>
           </AnimatePresence>
         </main>
-        {hasTrack && nowPanel && ["playlist", "liked", "mix", "item", "album", "recent"].includes(route.page) && <NowPanel />}
+        {hasTrack && nowPanel && PANEL_PAGES.includes(route.page) && <NowPanel />}
       </div>
       {hasTrack && <PlayerBar />}
       <Toasts />

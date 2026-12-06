@@ -33,6 +33,7 @@ export function TrackList({
   const here = usePlayer((s) => s.queue.length > 0 && s.queue.slice(0, 20).every((q) => ids.has(q.id)));
   const [drag, setDrag] = useState<{ id: string; over: number } | null>(null);
   const hold = useRef(0);
+  const dragged = useRef(false);
 
   const target = (y: number) => {
     const row = document.elementFromPoint(window.innerWidth / 2, y)?.closest<HTMLElement>("[data-row]");
@@ -60,13 +61,15 @@ export function TrackList({
   const end = () => {
     clearTimeout(hold.current);
     if (!drag || !onMove) return;
+    dragged.current = true;
+    setTimeout(() => (dragged.current = false), 0);
     const from = tracks.findIndex((t) => t.id === drag.id);
     if (drag.over !== from && drag.over !== from + 1) onMove(drag.id, tracks[drag.over]?.id ?? null);
     setDrag(null);
   };
 
   return (
-    <div className={clsx("flex flex-col", showCover && "rounded-2xl bg-white/[0.04] p-1.5", drag && "cursor-grabbing select-none")} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+    <div className={clsx("flex flex-col", showCover && "rounded-2xl bg-white/[0.04] p-1.5", drag && "cursor-grabbing select-none")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClickCapture={(e) => dragged.current && e.stopPropagation()}>
       {tracks.map((t, i) => (
         <div
           key={t.id}
@@ -118,10 +121,11 @@ function Row({
   if (showCover)
     return (
       <div
-        onDoubleClick={() => !removed && (useSettings.getState().doubleClick === "queue" ? addToQueue(t) : playTracks(tracks, i))}
+        onClick={(e) => !(e.target as HTMLElement).closest("button, a, [role=link]") && play()}
+        onDoubleClick={() => !removed && useSettings.getState().doubleClick === "queue" && addToQueue(t)}
         onContextMenu={(e) => openMenu(e, trackMenu(t, { playlistId }))}
         onMouseEnter={() => isStreamed(t) && sources.warm(t.id)}
-        className={clsx("group flex h-16 items-center gap-3 rounded-xl px-1.5 transition", isCur ? "bg-white/[0.07]" : "hover:bg-white/[0.05]", removed && "opacity-40 grayscale")}
+        className={clsx("group flex h-16 cursor-pointer items-center gap-3 rounded-xl px-1.5 transition", isCur ? "bg-white/[0.07]" : "hover:bg-white/[0.05]", removed && "opacity-40 grayscale")}
         title={removed ? "This song isn't available anymore" : undefined}
       >
         <button onClick={play} disabled={removed} className="focus-ring relative size-12 shrink-0 rounded-lg" aria-label={`${playing ? "Pause" : "Play"} ${t.title}`}>
@@ -159,11 +163,12 @@ function Row({
 
   return (
     <div
-      onDoubleClick={() => !removed && (useSettings.getState().doubleClick === "queue" ? addToQueue(t) : playTracks(tracks, i))}
+      onClick={(e) => !(e.target as HTMLElement).closest("button, a, [role=link]") && play()}
+        onDoubleClick={() => !removed && useSettings.getState().doubleClick === "queue" && addToQueue(t)}
       onContextMenu={(e) => openMenu(e, trackMenu(t, { playlistId }))}
       onMouseEnter={() => isStreamed(t) && sources.warm(t.id)}
       className={clsx(
-        "group grid items-center gap-3 rounded-xl px-2 transition",
+        "group grid cursor-pointer items-center gap-3 rounded-xl px-2 transition",
         compact ? "h-11" : "h-14",
         isCur ? "bg-white/[0.07]" : "hover:bg-white/[0.04]",
         removed && "opacity-40 grayscale",

@@ -28,6 +28,16 @@ export type Route =
   | { page: "artist-release"; id: string }
   | { page: "mix"; id: string };
 
+export type ProfileBlock = "now" | "tracks" | "saved" | "recent" | "artists" | "playlists";
+
+export interface ProfileLayout {
+  left: ProfileBlock[];
+  right: ProfileBlock[];
+  hidden: ProfileBlock[];
+}
+
+export const PROFILE_LAYOUT: ProfileLayout = { left: ["now", "tracks", "saved"], right: ["recent", "artists", "playlists"], hidden: [] };
+
 interface Settings {
   route: Route;
   back: Route[];
@@ -52,6 +62,9 @@ interface Settings {
   sidebar: boolean;
   sidebarHidden: string[];
   hotkeys: boolean;
+  profileLayout: ProfileLayout;
+  profileSaved: string[];
+  profilePinned: string[];
   signOutDownloads: "ask" | "keep" | "remove";
   hiddenSongs: string[];
   hiddenArtists: string[];
@@ -87,6 +100,9 @@ interface Settings {
         | "sidebar"
         | "sidebarHidden"
         | "hotkeys"
+        | "profileLayout"
+        | "profileSaved"
+        | "profilePinned"
         | "signOutDownloads"
         | "hiddenSongs"
         | "hiddenArtists"
@@ -138,6 +154,9 @@ export const useSettings = create<Settings>()(
       sidebar: false,
       sidebarHidden: [],
       hotkeys: true,
+      profileLayout: PROFILE_LAYOUT,
+      profileSaved: [],
+      profilePinned: [],
       signOutDownloads: "ask",
       hiddenSongs: [],
       hiddenArtists: [],
@@ -192,6 +211,9 @@ export const useSettings = create<Settings>()(
         sidebar: s.sidebar,
         sidebarHidden: s.sidebarHidden,
         hotkeys: s.hotkeys,
+        profileLayout: s.profileLayout,
+        profileSaved: s.profileSaved,
+        profilePinned: s.profilePinned,
         signOutDownloads: s.signOutDownloads,
         hiddenSongs: s.hiddenSongs,
         hiddenArtists: s.hiddenArtists,

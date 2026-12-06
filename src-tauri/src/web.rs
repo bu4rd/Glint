@@ -82,6 +82,9 @@ fn schedule_close(app: &AppHandle, label: &'static str) {
 }
 
 pub async fn run(app: &AppHandle, page: &Page, expression: &str, timeout: Duration) -> Result<Reply> {
+    if cfg!(mobile) {
+        return Err(Error::msg("helper pages need a desktop window"));
+    }
     let window = open(app, page).await?;
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let (tx, rx) = oneshot::channel();

@@ -1,15 +1,13 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { PANEL_PAGES } from "./components/PlayerBar";
 import { useEffect } from "react";
-import { modKey } from "./platform/os";
+import { modKey, phone } from "./platform/os";
+import { MobileApp } from "./mobile/MobileApp";
 import { TitleBar } from "./components/TitleBar";
 import { ThemeLayer } from "./components/ThemeLayer";
 import { Sidebar } from "./components/Sidebar";
 import { NowPanel } from "./components/NowPanel";
 import { AccountDialog } from "./components/AccountDialog";
-import { AdminPage } from "./pages/Admin";
-import { ArtistPage, ArtistReleasePage } from "./pages/Artist";
-import { ArtistStudio } from "./pages/ArtistStudio";
 import { Toasts } from "./components/ImportToast";
 import { TrackToasts } from "./components/TrackToasts";
 import { YoutubeSignIn } from "./components/YoutubeSignIn";
@@ -26,67 +24,13 @@ import { Welcome } from "./components/Welcome";
 import { TasteSetup } from "./components/TasteSetup";
 import { SaveSheet } from "./components/SaveSheet";
 import { DiscordGate } from "./components/DiscordGate";
-import { Home } from "./pages/Home";
-import { Search } from "./pages/Search";
-import { Library } from "./pages/Library";
-import { Radio } from "./pages/Radio";
-import { Discover } from "./pages/Discover";
-import { Settings } from "./pages/Settings";
-import { Profile } from "./pages/Profile";
-import { UserPage } from "./pages/User";
-import { Dj } from "./pages/Dj";
-import { LikedPage, LocalAlbumPage, LocalPage, PlaylistPage, RecentPage, RemoteItemPage, MixPage } from "./pages/Collection";
-import { useSettings, type Route } from "./lib/settings";
+import { useSettings } from "./lib/settings";
+import { Page } from "./Page";
 import { next, prev, seek, getTime, toggle, usePlayer, setVolume, toggleMute, setNowPlayingOpen } from "./lib/player";
 import { useRadioNowPlaying } from "./lib/radio";
 import { startStats } from "./lib/stats";
 
-function Page({ route }: { route: Route }) {
-  switch (route.page) {
-    case "item":
-      return <RemoteItemPage id={route.id} initial={route.ref} />;
-    case "album":
-      return <LocalAlbumPage id={route.id} />;
-    case "playlist":
-      return <PlaylistPage id={route.id} />;
-    case "mix":
-      return <MixPage id={route.id} />;
-    case "user":
-      return <UserPage handle={route.id} />;
-    case "search":
-      return <Search />;
-    case "dj":
-      return <Dj />;
-    case "library":
-      return <Library />;
-    case "liked":
-      return <LikedPage />;
-    case "recent":
-      return <RecentPage />;
-    case "local":
-      return <LocalPage />;
-    case "discover":
-      return <Discover />;
-    case "radio":
-      return <Radio />;
-    case "settings":
-      return <Settings />;
-    case "profile":
-      return <Profile />;
-    case "admin":
-      return <AdminPage />;
-    case "artist-studio":
-      return <ArtistStudio />;
-    case "artist":
-      return <ArtistPage handle={route.id} />;
-    case "artist-release":
-      return <ArtistReleasePage id={route.id} />;
-    default:
-      return <Home />;
-  }
-}
-
-export default function App() {
+function DesktopApp() {
   const route = useSettings((s) => s.route);
   const hasTrack = usePlayer((s) => s.index >= 0);
   const nowPanel = useSettings((s) => s.nowPanel);
@@ -188,4 +132,8 @@ export default function App() {
       <DiscordGate />
     </div>
   );
+}
+
+export default function App() {
+  return phone ? <MobileApp /> : <DesktopApp />;
 }

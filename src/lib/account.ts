@@ -130,10 +130,25 @@ export const resendConfirm = (login: string) => call("/auth/resend", json("POST"
 
 export const forgotPassword = (login: string) => call("/auth/forgot", json("POST", { login }));
 
-export async function login(login: string, password: string) {
-  const { token, user } = await call<{ token: string; user: Me }>("/auth/login", json("POST", { login, password }));
+export interface TwoFactor {
+  ticket: string;
+  methods: ("app" | "email" | "backup")[];
+  email: string | null;
+}
+
+export async function login(login: string, password: string): Promise<TwoFactor | null> {
+  const r = await call<{ token: string; user: Me } | { twofa: TwoFactor }>("/auth/login", json("POST", { login, password, twofa: true }));
+  if ("twofa" in r) return r.twofa;
+  signedIn(r.user, r.token);
+  return null;
+}
+
+export async function verifyTwoFactor(ticket: string, code: string) {
+  const { token, user } = await call<{ token: string; user: Me }>("/auth/2fa", json("POST", { ticket, code }));
   signedIn(user, token);
 }
+
+export const emailTwoFactor = (ticket: string) => call("/auth/2fa/email", json("POST", { ticket }));
 
 export async function logout() {
   const token = useAccount.getState().token;

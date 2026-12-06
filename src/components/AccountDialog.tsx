@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Loader2, MailCheck, X } from "lucide-react";
+import { Loader2, MailCheck, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
 import { create } from "zustand";
 import { GlintMark } from "./Logo";
-import { ApiError, forgotPassword, login, register, resendConfirm, signInWith } from "../lib/account";
+import { ApiError, emailTwoFactor, forgotPassword, login, register, resendConfirm, signInWith, verifyTwoFactor, type TwoFactor } from "../lib/account";
 
-type Mode = "login" | "register" | "sent" | "forgot";
+type Mode = "login" | "register" | "sent" | "forgot" | "code";
 
-const useDialog = create<{ mode: Mode | null; email: string }>(() => ({ mode: null, email: "" }));
+const useDialog = create<{ mode: Mode | null; email: string; twofa: TwoFactor | null }>(() => ({ mode: null, email: "", twofa: null }));
 
 export const openAccount = (mode: Mode = "login") => useDialog.setState({ mode });
 const close = () => useDialog.setState({ mode: null });
@@ -145,7 +145,10 @@ function Form({ mode }: { mode: "login" | "register" }) {
       if (creating) {
         const pending = await register({ email: form.email, handle: form.handle, name: form.name || form.handle, password: form.password });
         if (pending) return useDialog.setState({ mode: "sent", email: pending });
-      } else await login(form.login, form.password);
+      } else {
+        const twofa = await login(form.login, form.password);
+        if (twofa) return useDialog.setState({ mode: "code", twofa });
+      }
       close();
     } catch (err) {
       setUnconfirmed(err instanceof ApiError && err.code === "unverified");
@@ -236,6 +239,75 @@ function Form({ mode }: { mode: "login" | "register" }) {
   );
 }
 
+function Code() {
+  const twofa = useDialog((s) => s.twofa);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [mailed, setMailed] = useState(false);
+  if (!twofa) return null;
+  const app = twofa.methods.includes("app");
+  const email = twofa.methods.includes("email");
+  const hint = app
+    ? "Enter the 6-digit code from your authenticator app."
+    : email
+      ? `Enter the code we emailed to ${twofa.email ?? "you"}.`
+      : "Enter one of your backup codes.";
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await verifyTwoFactor(twofa.ticket, code);
+      close();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const mail = () =>
+    emailTwoFactor(twofa.ticket).then(
+      () => setMailed(true),
+      (e: Error) => setError(e.message),
+    );
+
+  return (
+    <form onSubmit={submit} className="relative mt-6 space-y-3.5">
+      <p className="text-sm text-white/55">{hint}</p>
+      <Field
+        label="Code"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        value={code}
+        onChange={(e) => setCode(e.target.value.slice(0, 32))}
+        autoFocus
+        required
+      />
+      {error && <p className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-left text-sm font-medium text-red-300">{error}</p>}
+      <button
+        disabled={busy || !code.trim()}
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-bold text-black transition hover:scale-[1.02] disabled:opacity-60"
+      >
+        {busy && <Loader2 className="size-4 animate-spin" />}
+        Verify
+      </button>
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[13px] font-bold text-white/55">
+        {email && (
+          <button type="button" onClick={mail} disabled={mailed} className="underline-offset-4 hover:text-white hover:underline disabled:opacity-60">
+            {mailed ? "Code sent" : app ? "Email me a code" : "Send a new code"}
+          </button>
+        )}
+        <button type="button" onClick={() => openAccount("login")} className="underline-offset-4 hover:text-white hover:underline">
+          Back
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function AccountDialog() {
   const mode = useDialog((s) => s.mode);
   return (
@@ -253,7 +325,7 @@ export function AccountDialog() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ type: "spring", bounce: 0.28, duration: 0.55 }}
-            className="relative w-[420px] overflow-hidden rounded-3xl border border-white/10 bg-surface/95 p-8 text-center shadow-2xl shadow-black/70"
+            className="relative max-h-[calc(100dvh-32px)] w-[min(420px,calc(100vw-32px))] overflow-y-auto rounded-3xl border border-white/10 bg-surface/95 p-8 text-center shadow-2xl shadow-black/70"
           >
             <div className="pointer-events-none absolute -top-24 left-1/2 size-72 -translate-x-1/2 rounded-full bg-white/[0.07] blur-3xl" />
             <button
@@ -263,7 +335,15 @@ export function AccountDialog() {
             >
               <X className="size-4" />
             </button>
-            {mode === "sent" ? (
+            {mode === "code" ? (
+              <>
+                <span className="relative mx-auto grid size-16 place-items-center rounded-full bg-accent text-black">
+                  <ShieldCheck className="size-7" />
+                </span>
+                <h2 className="relative mt-4 text-2xl font-bold tracking-[-0.02em]">Two-factor sign-in</h2>
+                <Code />
+              </>
+            ) : mode === "sent" ? (
               <>
                 <span className="relative mx-auto grid size-16 place-items-center rounded-full bg-accent text-black">
                   <MailCheck className="size-7" />

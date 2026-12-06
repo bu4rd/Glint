@@ -12,6 +12,7 @@ import { media } from "./media";
 import { openYoutubeSignIn, useYoutube } from "../components/YoutubeSignIn";
 import { allowed, isBlocked } from "./blocked";
 import { shapeForTaste } from "./taste";
+import { phone } from "../platform/os";
 
 type Repeat = "off" | "all" | "one";
 export type ShuffleMode = "off" | "on" | "smart";
@@ -71,7 +72,7 @@ let analyser: AnalyserNode | null = null;
 let freq: Uint8Array<ArrayBuffer> | null = null;
 let space: Spatial | null = null;
 function ensureGraph() {
-  if (ctx) return;
+  if (ctx || phone) return;
   try {
     ctx = new AudioContext();
     const src = ctx.createMediaElementSource(local);
@@ -146,9 +147,22 @@ for (const a of els) {
     }
     setTime(a.currentTime);
   });
-  a.addEventListener("durationchange", () => a === el() && set({ duration: isFinite(a.duration) ? a.duration : 0 }));
-  a.addEventListener("playing", () => a === el() && set({ playing: true, buffering: false, error: null }));
-  a.addEventListener("pause", () => a === el() && set({ playing: false }));
+  a.addEventListener("durationchange", () => {
+    if (a !== el()) return;
+    set({ duration: isFinite(a.duration) ? a.duration : 0 });
+    syncPosition();
+  });
+  a.addEventListener("playing", () => {
+    if (a !== el()) return;
+    set({ playing: true, buffering: false, error: null });
+    syncPosition("playing");
+  });
+  a.addEventListener("pause", () => {
+    if (a !== el()) return;
+    set({ playing: false });
+    syncPosition("paused");
+  });
+  a.addEventListener("seeked", () => a === el() && syncPosition());
   a.addEventListener("waiting", () => a === el() && set({ buffering: true }));
   a.addEventListener("error", () => {
     if (a !== el()) return;
@@ -546,6 +560,15 @@ export function patchCurrent(patch: Partial<Track>) {
   updateMediaSession();
 }
 
+function syncPosition(state?: MediaSessionPlaybackState) {
+  if (!("mediaSession" in navigator)) return;
+  const ms = navigator.mediaSession;
+  if (state) ms.playbackState = state;
+  const a = el();
+  if (!isFinite(a.duration) || a.duration <= 0) return;
+  ms.setPositionState?.({ duration: a.duration, playbackRate: a.playbackRate || 1, position: Math.min(Math.max(a.currentTime, 0), a.duration) });
+}
+
 function updateMediaSession() {
   const t = get().current();
   if (!("mediaSession" in navigator) || !t) return;
@@ -563,4 +586,8 @@ if ("mediaSession" in navigator) {
   ms.setActionHandler("nexttrack", () => next());
   ms.setActionHandler("previoustrack", prev);
   ms.setActionHandler("seekto", (d) => d.seekTime != null && seek(d.seekTime));
+}
+
+export function showDevicePicker() {
+  (el() as HTMLAudioElement & { webkitShowPlaybackTargetPicker?: () => void }).webkitShowPlaybackTargetPicker?.();
 }

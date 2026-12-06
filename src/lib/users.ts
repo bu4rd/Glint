@@ -1,4 +1,4 @@
-export type BadgeId = "owner" | "team" | "developer" | "support" | "bugHunter" | "og" | "beta" | "gifter" | "verified";
+export type BadgeId = "owner" | "team" | "developer" | "support" | "bugHunter" | "og" | "beta" | "gifter" | "contributor" | "premium" | "verified";
 
 export interface GlintUser {
   handle: string;

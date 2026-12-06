@@ -1,4 +1,4 @@
-import { Bot, Clock3, Compass, Heart, HardDrive, Home, Library, ListMusic, Plus, Radio, Search, Settings2, ShieldCheck } from "lucide-react";
+import { Bot, Clock3, Compass, Eye, EyeOff, Heart, HardDrive, Home, Library, ListMusic, Plus, Radio, Search, Settings2, ShieldCheck } from "lucide-react";
 import { useAccount } from "../lib/account";
 import type { ReactNode } from "react";
 import clsx from "clsx";
@@ -6,6 +6,7 @@ import { Cover } from "./Cover";
 import { useLibrary, useTrackIndex } from "../lib/library";
 import { useSettings, type Page, type Route } from "../lib/settings";
 import { media } from "../lib/media";
+import { openMenu, type MenuItem } from "./ContextMenu";
 
 const NAV: { page: Page; label: string; icon: ReactNode }[] = [
   { page: "home", label: "Home", icon: <Home /> },
@@ -29,18 +30,21 @@ function RailButton({
   label,
   active,
   onClick,
+  onContextMenu,
   children,
   className,
 }: {
   label: string;
   active: boolean;
   onClick(): void;
+  onContextMenu?(e: React.MouseEvent): void;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <button
       onClick={onClick}
+      onContextMenu={onContextMenu}
       aria-label={label}
       title={label}
       className={clsx(
@@ -54,13 +58,24 @@ function RailButton({
   );
 }
 
-function Tile({ label, active, onClick, children }: { label: string; active: boolean; onClick(): void; children: ReactNode }) {
+function hideMenu(id: string): MenuItem[] {
+  const { sidebarHidden, set } = useSettings.getState();
+  return [{ label: "Hide from sidebar", icon: <EyeOff />, run: () => set({ sidebarHidden: [...sidebarHidden, id] }) }, ...showHidden()];
+}
+
+function showHidden(): MenuItem[] {
+  const { sidebarHidden, set } = useSettings.getState();
+  return sidebarHidden.length ? [{ label: `Show hidden (${sidebarHidden.length})`, icon: <Eye />, run: () => set({ sidebarHidden: [] }) }] : [];
+}
+
+function Tile({ id, label, active, onClick, children }: { id: string; label: string; active: boolean; onClick(): void; children: ReactNode }) {
   return (
     <button
       onClick={onClick}
+      onContextMenu={(e) => openMenu(e, hideMenu(id))}
       aria-label={label}
       title={label}
-      className={clsx("focus-ring size-10 shrink-0 overflow-hidden rounded-xl ring-2 transition hover:scale-105", active ? "ring-white" : "ring-transparent")}
+      className={clsx("focus-ring size-10 shrink-0 overflow-hidden rounded-xl transition hover:scale-105", !active && "opacity-80 hover:opacity-100")}
     >
       {children}
     </button>
@@ -72,6 +87,7 @@ export function Sidebar() {
   const go = useSettings((s) => s.go);
   const avatar = useSettings((s) => s.profileAvatar);
   const name = useSettings((s) => s.profileName) || "You";
+  const hidden = useSettings((s) => s.sidebarHidden);
   const playlists = useLibrary((s) => s.playlists);
   const createPlaylist = useLibrary((s) => s.createPlaylist);
   const byId = useTrackIndex();
@@ -91,28 +107,31 @@ export function Sidebar() {
       )}
       <span className="my-1.5 h-px w-7 shrink-0 bg-white/10" />
       <div className="no-scrollbar flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto py-1">
-        {PINNED.map((p) => (
-          <Tile key={p.page} label={p.label} active={isOn(route, p.page)} onClick={() => go({ page: p.page })}>
+        {PINNED.filter((p) => !hidden.includes(p.page)).map((p) => (
+          <Tile key={p.page} id={p.page} label={p.label} active={isOn(route, p.page)} onClick={() => go({ page: p.page })}>
             <span className={clsx("grid size-full place-items-center text-white [&_svg]:size-5", p.bg)}>{p.icon}</span>
           </Tile>
         ))}
-        {playlists.map((p) => {
-          const cover = p.cover ?? p.trackIds.map((id) => byId.get(id)?.cover).find(Boolean) ?? null;
-          return (
-            <Tile key={p.id} label={p.name} active={isOn(route, "playlist", p.id)} onClick={() => go({ page: "playlist", id: p.id })}>
-              {cover ? (
-                <Cover src={cover} className="size-full" rounded="" />
-              ) : (
-                <span className="grid size-full place-items-center bg-white/[0.08] text-white/60 [&_svg]:size-5">
-                  <ListMusic />
-                </span>
-              )}
-            </Tile>
-          );
-        })}
+        {playlists
+          .filter((p) => !hidden.includes(p.id))
+          .map((p) => {
+            const cover = p.cover ?? p.trackIds.map((id) => byId.get(id)?.cover).find(Boolean) ?? null;
+            return (
+              <Tile key={p.id} id={p.id} label={p.name} active={isOn(route, "playlist", p.id)} onClick={() => go({ page: "playlist", id: p.id })}>
+                {cover ? (
+                  <Cover src={cover} className="size-full" rounded="" />
+                ) : (
+                  <span className="grid size-full place-items-center bg-white/[0.08] text-white/60 [&_svg]:size-5">
+                    <ListMusic />
+                  </span>
+                )}
+              </Tile>
+            );
+          })}
         <RailButton
           label="New playlist"
           active={false}
+          onContextMenu={(e) => showHidden().length && openMenu(e, showHidden())}
           onClick={() => {
             const id = createPlaylist(`Playlist ${playlists.length + 1}`);
             if (id) go({ page: "playlist", id });

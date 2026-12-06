@@ -11,7 +11,7 @@ import { openRef, playRef, warmRef } from "../lib/collections";
 import { media } from "../lib/media";
 import { fmtTime, type Track } from "../lib/types";
 import type { GlintUser } from "../lib/users";
-import { refreshMe, useAccount } from "../lib/account";
+import { fetchUser, refreshMe, useAccount } from "../lib/account";
 import { openAccount } from "../components/AccountDialog";
 import { Badges, Verified } from "../components/Badges";
 import { listened, monthStats, recentPlays } from "../lib/profileStats";
@@ -85,8 +85,9 @@ export function Profile({ user }: { user?: GlintUser }) {
   const ownAvatar = useSettings((s) => s.profileAvatar);
   const me = useAccount((s) => s.me);
   const mine = !user || user.handle === me?.handle;
-  const shown = user ?? me;
-  const name = user?.name ?? (me?.name || ownName || "You");
+  const [other, setOther] = useState(user);
+  const shown = mine ? (me ?? user) : other;
+  const name = (mine ? me?.name || ownName : other?.name) || "You";
   const avatar = mine && ownAvatar ? media(ownAvatar) : (shown?.avatar ?? undefined);
   const plays = useLibrary((s) => s.plays);
   const counts = useLibrary((s) => s.counts);
@@ -98,6 +99,12 @@ export function Profile({ user }: { user?: GlintUser }) {
   const playing = usePlayer((s) => s.playing);
   const [discord, setDiscord] = useState<string | null>(null);
   useEffect(() => void (mine && refreshMe().catch(() => {})), [mine]);
+  useEffect(() => {
+    setOther(user);
+    if (mine || !user) return;
+    const timer = window.setInterval(() => void fetchUser(user.handle).then(setOther, () => {}), 10_000);
+    return () => window.clearInterval(timer);
+  }, [user, mine]);
   useEffect(() => void window.glint?.discord?.status().then((s) => setDiscord(s.state === "connected" ? (s.user ?? null) : null)), []);
 
   const stats = useMemo(() => monthStats({ plays, counts }, byId), [plays, counts, byId]);
@@ -157,7 +164,7 @@ export function Profile({ user }: { user?: GlintUser }) {
         </header>
 
         {!mine ? (
-          <p className="rounded-2xl bg-white/[0.04] p-5 text-[15px] text-white/70 ring-1 ring-inset ring-white/[0.05]">{user?.bio || "No bio yet."}</p>
+          <p className="rounded-2xl bg-white/[0.04] p-5 text-[15px] text-white/70 ring-1 ring-inset ring-white/[0.05]">{shown?.bio || "No bio yet."}</p>
         ) : (
           <div className="grid grid-cols-2 items-start gap-4">
             <div className="space-y-4">

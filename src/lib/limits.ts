@@ -1,6 +1,7 @@
 import { create } from "zustand";
+import { useAccount } from "./account";
 
-export const LIMITS = {
+const FREE = {
   playlists: 50,
   liked: 1000,
   playlistTracks: 5000,
@@ -8,6 +9,17 @@ export const LIMITS = {
   uploadsPerHour: 30,
   avatarBytes: 8 * 1024 * 1024,
 };
+
+const PREMIUM: typeof FREE = {
+  playlists: 100,
+  liked: 5000,
+  playlistTracks: 10000,
+  saved: 1000,
+  uploadsPerHour: 60,
+  avatarBytes: 16 * 1024 * 1024,
+};
+
+export const limits = () => (useAccount.getState().me?.badges.includes("premium") ? PREMIUM : FREE);
 
 export const useLimitNote = create<{ note: { key: number; text: string } | null }>(() => ({ note: null }));
 let timer = 0;
@@ -27,8 +39,8 @@ export function takeUpload(): boolean {
     stamps = JSON.parse(localStorage.getItem(UPLOADS) ?? "[]");
   } catch {}
   const recent = stamps.filter((t) => Date.now() - t < HOUR);
-  if (recent.length >= LIMITS.uploadsPerHour) {
-    limitReached(`You can upload ${LIMITS.uploadsPerHour} images per hour. Try again a bit later.`);
+  if (recent.length >= limits().uploadsPerHour) {
+    limitReached(`You can upload ${limits().uploadsPerHour} images per hour. Try again a bit later.`);
     return false;
   }
   localStorage.setItem(UPLOADS, JSON.stringify([...recent, Date.now()]));

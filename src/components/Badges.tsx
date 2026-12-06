@@ -1,16 +1,18 @@
-import { Bug, Code2, Crown, FlaskConical, Gem, Gift, LifeBuoy, Users, type LucideIcon } from "lucide-react";
+import { Bug, Code2, Crown, Diamond, FlaskConical, Gem, Gift, HeartHandshake, LifeBuoy, ShieldHalf, type LucideIcon } from "lucide-react";
 import clsx from "clsx";
 import type { BadgeId } from "../lib/users";
 
 const BADGES: Record<Exclude<BadgeId, "verified">, { label: string; icon: LucideIcon; color: string }> = {
   owner: { label: "Owner", icon: Crown, color: "#f5c542" },
-  team: { label: "Glint Team", icon: Users, color: "#4ade80" },
+  team: { label: "Glint Team", icon: ShieldHalf, color: "#4ade80" },
   developer: { label: "Developer", icon: Code2, color: "#60a5fa" },
   support: { label: "Support", icon: LifeBuoy, color: "#f472b6" },
   bugHunter: { label: "Bug Hunter", icon: Bug, color: "#a3e635" },
   og: { label: "OG", icon: Gem, color: "#a78bfa" },
   beta: { label: "Beta Tester", icon: FlaskConical, color: "#fb923c" },
   gifter: { label: "Gifter", icon: Gift, color: "#fb7185" },
+  contributor: { label: "Contributor", icon: HeartHandshake, color: "#1cffa4" },
+  premium: { label: "Premium", icon: Diamond, color: "#67e8f9" },
 };
 
 export function Verified({ className }: { className?: string }) {

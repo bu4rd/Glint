@@ -55,6 +55,7 @@ const SORTS: { id: SortId; label: string; by?(a: Track, b: Track): number }[] = 
 ];
 
 interface ViewProps {
+  onMove?(id: string, before: string | null): void;
   kind: string;
   title: string;
   sub: ReactNode;
@@ -101,6 +102,7 @@ function CollectionView({
   look,
   onContextMenu,
   playlistId,
+  onMove,
 }: ViewProps) {
   const coverColor = useCoverColor(coverSrc, title);
   const color = look?.color ?? coverColor;
@@ -320,7 +322,13 @@ function CollectionView({
             {artist && <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-[0.12em] text-white/35">Popular</p>}
             <div className="rounded-2xl bg-white/[0.025] p-2 ring-1 ring-inset ring-white/[0.05]">
               {shown.length ? (
-                <TrackList tracks={shown} showCover showAlbum={showAlbum} playlistId={playlistId} />
+                <TrackList
+                  tracks={shown}
+                  showCover
+                  showAlbum={showAlbum}
+                  playlistId={playlistId}
+                  onMove={!query.trim() && sort === "custom" ? onMove : undefined}
+                />
               ) : (
                 <p className="py-10 text-center text-sm text-muted">No songs match “{query.trim()}”.</p>
               )}
@@ -519,6 +527,7 @@ export function PlaylistPage({ id }: { id: string }) {
       banner={playlist.banner}
       look={{ font: playlist.font, align: playlist.align, titleSize: playlist.titleSize, color: playlist.color, owner }}
       playlistId={id}
+      onMove={(track, before) => useLibrary.getState().moveTrack(id, track, before)}
       onContextMenu={(e) => openMenu(e, playlistMenu(id, tracks))}
       tracks={tracks}
       ref_={{ id, source: "glint", type: "playlist", title: playlist.name, sub: "Your playlist", cover }}
@@ -575,6 +584,7 @@ export function LikedPage() {
       }
       coverSrc={null}
       tracks={tracks}
+      onMove={(id, before) => useLibrary.getState().moveTrack("liked", id, before)}
       empty="Tap the heart on any song to keep it here."
       actions={
         window.glint?.cache && (

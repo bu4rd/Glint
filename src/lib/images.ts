@@ -1,4 +1,4 @@
-import { LIMITS, limitReached, takeUpload } from "./limits";
+import { limits, limitReached, takeUpload } from "./limits";
 
 export function pickImage(maxSide: number, avatar = false): Promise<string | null> {
   return new Promise((resolve) => {
@@ -8,7 +8,7 @@ export function pickImage(maxSide: number, avatar = false): Promise<string | nul
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return resolve(null);
-      if (avatar && file.size > LIMITS.avatarBytes) return (limitReached("Profile pictures can be up to 8 MB."), resolve(null));
+      if (avatar && file.size > limits().avatarBytes) return (limitReached(`Profile pictures can be up to ${limits().avatarBytes / 1048576} MB.`), resolve(null));
       if (!takeUpload()) return resolve(null);
       try {
         resolve(await store(file, maxSide, avatar));

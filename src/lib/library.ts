@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Album, Playlist, Track } from "./types";
-import { LIMITS, limitReached } from "./limits";
+import { limits, limitReached } from "./limits";
 import { safeImage, safeText, safeTrack, safeTracks } from "./safe";
 
 export interface HomeLayout {
@@ -59,6 +59,7 @@ interface LibraryState {
   toggleSave(c: Omit<CollectionRef, "at">): void;
   addTracks(t: Track[]): void;
   removeTracks(ids: string[]): void;
+  moveTrack(where: string, id: string, before: string | null): void;
   toggleLike(t: Track): void;
   likeMany(tracks: Track[]): void;
   createPlaylist(name: string, tracks?: Track[]): string;
@@ -110,7 +111,7 @@ export const useLibrary = create<LibraryState>()(
       toggleSave: (c) =>
         set((s) => {
           if (s.saved.some((r) => r.id === c.id)) return { saved: s.saved.filter((r) => r.id !== c.id) };
-          if (s.saved.length >= LIMITS.saved) return (full("saved albums and playlists", LIMITS.saved), s);
+          if (s.saved.length >= limits().saved) return (full("saved albums and playlists", limits().saved), s);
           return { saved: [{ ...c, at: Date.now() }, ...s.saved] };
         }),
       addTracks: (t) =>
@@ -118,6 +119,18 @@ export const useLibrary = create<LibraryState>()(
           t = safeTracks(t);
           const seen = new Set(s.tracks.map((x) => x.id));
           return { tracks: [...s.tracks, ...t.filter((x) => !seen.has(x.id))] };
+        }),
+      moveTrack: (where, id, before) =>
+        set((s) => {
+          const move = (ids: string[]) => {
+            const rest = ids.filter((x) => x !== id);
+            const at = before ? rest.indexOf(before) : -1;
+            rest.splice(at < 0 ? rest.length : at, 0, id);
+            return rest;
+          };
+          return where === "liked"
+            ? { liked: move(s.liked) }
+            : { playlists: s.playlists.map((p) => (p.id === where ? { ...p, trackIds: move(p.trackIds) } : p)) };
         }),
       removeTracks: (ids) => {
         window.glint?.removeTracks(ids);
@@ -132,21 +145,21 @@ export const useLibrary = create<LibraryState>()(
           const t = safeTrack(raw);
           if (!t) return s;
           if (s.liked.includes(t.id)) return { liked: s.liked.filter((i) => i !== t.id) };
-          if (s.liked.length >= LIMITS.liked) return (full("liked songs", LIMITS.liked), s);
+          if (s.liked.length >= limits().liked) return (full("liked songs", limits().liked), s);
           return { liked: [t.id, ...s.liked], remote: remember(s.remote, [t]) };
         }),
       likeMany: (tracks) =>
         set((s) => {
           tracks = safeTracks(tracks);
           const have = new Set(s.liked);
-          const room = Math.max(0, LIMITS.liked - s.liked.length);
+          const room = Math.max(0, limits().liked - s.liked.length);
           const fresh = tracks.filter((t) => !have.has(t.id) && have.add(t.id)).slice(0, room);
-          if (fresh.length < tracks.filter((t) => !s.liked.includes(t.id)).length) full("liked songs", LIMITS.liked);
+          if (fresh.length < tracks.filter((t) => !s.liked.includes(t.id)).length) full("liked songs", limits().liked);
           return fresh.length ? { liked: [...fresh.map((t) => t.id), ...s.liked], remote: remember(s.remote, fresh) } : s;
         }),
       createPlaylist: (name, tracks = []) => {
-        if (get().playlists.length >= LIMITS.playlists) return (full("playlists", LIMITS.playlists), "");
-        tracks = safeTracks(tracks).slice(0, LIMITS.playlistTracks);
+        if (get().playlists.length >= limits().playlists) return (full("playlists", limits().playlists), "");
+        tracks = safeTracks(tracks).slice(0, limits().playlistTracks);
         name = safeText(name, 100) || "New playlist";
         const id = uid();
         set((s) => ({
@@ -161,8 +174,8 @@ export const useLibrary = create<LibraryState>()(
         if (!p) return;
         tracks = safeTracks(tracks);
         const fresh = tracks.filter((t) => !p.trackIds.includes(t.id));
-        const added = fresh.slice(0, Math.max(0, LIMITS.playlistTracks - p.trackIds.length));
-        if (added.length < fresh.length) full("songs in a playlist", LIMITS.playlistTracks);
+        const added = fresh.slice(0, Math.max(0, limits().playlistTracks - p.trackIds.length));
+        if (added.length < fresh.length) full("songs in a playlist", limits().playlistTracks);
         set((s) => ({
           remote: remember(s.remote, tracks),
           playlists: s.playlists.map((x) => (x.id === pid ? { ...x, trackIds: [...x.trackIds, ...added.map((t) => t.id)] } : x)),

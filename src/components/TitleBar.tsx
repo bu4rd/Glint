@@ -204,9 +204,12 @@ function switchMenu(): MenuItem {
     label: "Switch account",
     icon: <ArrowLeftRight />,
     sub: [
-      ...accounts
-        .filter((a) => a.token !== token)
-        .map((a) => ({ label: `@${a.me.handle}`, icon: <AccountIcon account={a} />, run: () => switchAccount(a.token) })),
+      ...accounts.map((a) => ({
+        label: `@${a.me.handle}`,
+        icon: <AccountIcon account={a} />,
+        hint: a.token === token ? "Active" : undefined,
+        run: () => switchAccount(a.token),
+      })),
       ...(accounts.length < MAX_ACCOUNTS ? [{ label: "Add account", icon: <Plus />, run: () => openAccount("login") }] : []),
     ],
   };

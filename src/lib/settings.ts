@@ -48,6 +48,7 @@ interface Settings {
   theme: ThemeId;
   snowfall: boolean | null;
   sidebar: boolean;
+  sidebarHidden: string[];
   nowPanel: boolean;
   custom: CustomTheme;
 
@@ -77,6 +78,7 @@ interface Settings {
         | "theme"
         | "snowfall"
         | "sidebar"
+        | "sidebarHidden"
         | "nowPanel"
         | "custom"
         | "openAtLogin"
@@ -119,9 +121,10 @@ export const useSettings = create<Settings>()(
       discord: DISCORD_LOOK,
       ytAskSignIn: true,
       ytQuality: "high",
-      theme: "glint",
+      theme: "amoled",
       snowfall: null,
       sidebar: false,
+      sidebarHidden: [],
       nowPanel: true,
       custom: DEFAULT_CUSTOM,
       openAtLogin: true,
@@ -170,6 +173,7 @@ export const useSettings = create<Settings>()(
         theme: s.theme,
         snowfall: s.snowfall,
         sidebar: s.sidebar,
+        sidebarHidden: s.sidebarHidden,
         nowPanel: s.nowPanel,
         custom: s.custom,
         openAtLogin: s.openAtLogin,

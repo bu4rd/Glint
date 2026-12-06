@@ -5,6 +5,9 @@ import clsx from "clsx";
 import { create } from "zustand";
 import { GlintMark } from "./Logo";
 import { useSettings } from "../lib/settings";
+import { openUrl } from "@tauri-apps/plugin-opener";
+
+const openLink = (url: string) => void openUrl(url).catch(() => window.open(url, "_blank"));
 
 export const useSignIn = create<{ open: boolean }>(() => ({ open: false }));
 export const openYoutubeSignIn = () => useSignIn.setState({ open: true });
@@ -86,7 +89,7 @@ export function YoutubeSignIn() {
     if (!open || !code || opened.current === code.userCode) return;
     opened.current = code.userCode;
     void navigator.clipboard.writeText(code.userCode).catch(() => {});
-    window.open(link, "_blank");
+    openLink(link);
   }, [open, code, link]);
 
   return (
@@ -140,7 +143,11 @@ export function YoutubeSignIn() {
               </>
             ) : (
               <>
-                <h2 className="mt-6 text-2xl font-bold tracking-[-0.03em]">Sign in to YouTube</h2>
+                <h2 className="mt-6 text-2xl font-bold tracking-[-0.03em]">
+                  <button onClick={() => openLink(link)} className="cursor-pointer transition hover:text-white/80">
+                    Sign in to YouTube
+                  </button>
+                </h2>
                 <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-white/55">
                   Lets Glint play age-restricted songs. Google opens in your browser with this code ready, just pick your account. You never type your password
                   into Glint.
@@ -172,8 +179,7 @@ export function YoutubeSignIn() {
 
                 <div className="mt-6 flex gap-2">
                   <button
-                    disabled={!code}
-                    onClick={() => window.open(link, "_blank")}
+                    onClick={() => openLink(link)}
                     className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-white text-sm font-semibold text-black transition hover:bg-white/90 disabled:opacity-40"
                   >
                     <ExternalLink className="size-4" /> Sign in with Google

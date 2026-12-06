@@ -471,7 +471,7 @@ async fn resolve(app: &AppHandle, l: Listing) -> Imported {
                 (hit, label)
             }
         })
-        .buffered(6)
+        .buffered(24)
         .collect()
         .await;
     let mut seen = HashSet::new();

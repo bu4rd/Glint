@@ -6,7 +6,7 @@ import { recommend, rememberPlayed, smartOrder } from "./smart";
 import { useLibrary } from "./library";
 import { isStreamed, sources } from "./sources";
 import { createSpatial, type Spatial } from "./spatial";
-import { createEffects, applySpeed, onTrackChange } from "./effects";
+import { createEffects, applySpeed, onTrackChange, useFx } from "./effects";
 import { useSettings } from "./settings";
 import { media } from "./media";
 import { openYoutubeSignIn, useYoutube } from "../components/YoutubeSignIn";
@@ -71,8 +71,23 @@ let ctx: AudioContext | null = null;
 let analyser: AnalyserNode | null = null;
 let freq: Uint8Array<ArrayBuffer> | null = null;
 let space: Spatial | null = null;
+const shaped = () => {
+  const s = useFx.getState();
+  return s.eqOn || s.reverb || s.pitch !== 0;
+};
+
+if (phone) {
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = "playback";
+  useFx.subscribe(() => {
+    if (!shaped() || ctx || get().current()?.kind === "radio") return;
+    ensureGraph();
+    if (get().playing) play();
+  });
+}
+
 function ensureGraph() {
-  if (ctx || phone) return;
+  if (ctx || (phone && !shaped())) return;
   try {
     ctx = new AudioContext();
     const src = ctx.createMediaElementSource(local);
@@ -290,7 +305,8 @@ export function playSong(t: Track) {
 function prefetchNext() {
   const { queue, index } = get();
 
-  for (const n of queue.slice(index + 1, index + 3)) if (isStreamed(n)) sources.prefetch(n.id);
+  const ahead = phone ? (useSettings.getState().ytQuality === "saver" ? 0 : 1) : 2;
+  for (const n of queue.slice(index + 1, index + 1 + ahead)) if (isStreamed(n)) sources.prefetch(n.id);
 }
 
 export function play() {

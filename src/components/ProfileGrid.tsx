@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { Cover } from "./Cover";
 import { PROFILE_LAYOUT, useSettings, type ProfileBlock, type ProfileLayout } from "../lib/settings";
+import { phone } from "../platform/os";
 
 type Column = keyof ProfileLayout;
 
@@ -108,7 +109,7 @@ export function ProfileGrid({ blocks, editable }: { blocks: Record<ProfileBlock,
 
   return (
     <>
-      <div className="grid grid-cols-2 items-start gap-4">
+      <div className={clsx("grid items-start gap-4", phone ? "grid-cols-1" : "grid-cols-2")}>
         {column("left")}
         {column("right")}
       </div>
@@ -121,7 +122,7 @@ export function ProfileGrid({ blocks, editable }: { blocks: Record<ProfileBlock,
             <p className="text-sm text-white/45">Only you can see these</p>
           </div>
           <div
-            className="grid min-h-16 grid-cols-2 items-start gap-4"
+            className={clsx("grid min-h-16 items-start gap-4", phone ? "grid-cols-1" : "grid-cols-2")}
             onDragOver={(e) => dragging && e.preventDefault()}
             onDrop={drop("hidden", layout.hidden.length)}
           >
@@ -171,7 +172,7 @@ export function PickDialog({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97 }}
         transition={{ type: "spring", bounce: 0.25, duration: 0.4 }}
-        className="flex h-[520px] w-[440px] flex-col rounded-3xl border border-white/10 bg-surface p-5 shadow-2xl shadow-black/70"
+        className="flex h-[min(520px,calc(100dvh-48px))] w-[min(440px,calc(100vw-24px))] flex-col rounded-3xl border border-white/10 bg-surface p-5 shadow-2xl shadow-black/70"
       >
         <div className="mb-3 flex items-start justify-between">
           <div>

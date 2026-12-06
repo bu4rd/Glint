@@ -12,6 +12,7 @@ import { isStreamed, sources } from "../lib/sources";
 import { SaveButton } from "./SaveSheet";
 import { useBlocked } from "../lib/blocked";
 import { useMemo, useRef, useState } from "react";
+import { phone } from "../platform/os";
 
 export function TrackList({
   tracks,
@@ -69,12 +70,12 @@ export function TrackList({
   };
 
   return (
-    <div className={clsx("flex flex-col", showCover && "rounded-2xl bg-white/[0.04] p-1.5", drag && "cursor-grabbing select-none")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClickCapture={(e) => dragged.current && e.stopPropagation()}>
+    <div className={clsx("flex flex-col", showCover && !phone && "rounded-2xl bg-white/[0.04] p-1.5", drag && "cursor-grabbing select-none")} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClickCapture={(e) => dragged.current && e.stopPropagation()}>
       {tracks.map((t, i) => (
         <div
           key={t.id}
           data-row={i}
-          onPointerDown={(e) => start(e, t.id)}
+          onPointerDown={(e) => !phone && start(e, t.id)}
           className={clsx(
             "relative",
             drag?.id === t.id && "opacity-40",
@@ -117,6 +118,34 @@ function Row({
   const playing = usePlayer((s) => s.playing && s.current()?.id === t.id) && here;
   const liked = useLibrary((s) => likedSet(s.liked).has(t.id));
   const play = () => !removed && (isCur ? toggle() : playTracks(tracks, i));
+
+  if (phone)
+    return (
+      <div
+        onClick={(e) => !(e.target as HTMLElement).closest("button, a, [role=link]") && play()}
+        className={clsx("flex h-16 items-center gap-3 rounded-xl px-1 active:bg-white/[0.06]", removed && "opacity-40 grayscale")}
+      >
+        {showCover || !compact ? (
+          <span className="relative size-12 shrink-0">
+            <Cover src={t.cover} seed={t.album || t.title} className="size-12" rounded="rounded-lg" mark={false} />
+            {isCur && <span className="absolute inset-0 grid place-items-center rounded-lg bg-black/50">{playing ? <EqBars /> : <Play className="size-4 fill-white text-white" />}</span>}
+          </span>
+        ) : (
+          <span className={clsx("w-6 shrink-0 text-center text-[13px] tabular-nums", isCur ? "text-accent" : "text-white/45")}>{isCur && playing ? <EqBars className="mx-auto" /> : i + 1}</span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className={clsx("truncate text-[15px] font-medium", isCur && "text-accent")}>{t.title}</p>
+          <p className="flex min-w-0 items-center gap-1.5 truncate text-[13px] text-white/55">
+            {t.explicit && <span className="grid size-3.5 shrink-0 place-items-center rounded-[3px] bg-white/20 text-[9px] font-bold text-white/80">E</span>}
+            <span className="truncate">{t.artist}</span>
+          </p>
+        </div>
+        {liked && <SaveButton track={t} className="size-8 shrink-0" />}
+        <button onClick={(e) => openMenu(e, trackMenu(t, { playlistId }))} aria-label="More" className="grid size-10 shrink-0 place-items-center text-white/60">
+          <MoreVertical className="size-5" />
+        </button>
+      </div>
+    );
 
   if (showCover)
     return (

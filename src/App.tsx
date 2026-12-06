@@ -134,6 +134,8 @@ function DesktopApp() {
   );
 }
 
+if (phone) document.documentElement.classList.add("phone");
+
 export default function App() {
   return phone ? <MobileApp /> : <DesktopApp />;
 }

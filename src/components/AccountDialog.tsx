@@ -1,16 +1,27 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, MailCheck, ShieldCheck, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { GlintMark } from "./Logo";
 import { ApiError, emailTwoFactor, forgotPassword, login, register, resendConfirm, signInWith, verifyTwoFactor, type TwoFactor } from "../lib/account";
 
 type Mode = "login" | "register" | "sent" | "forgot" | "code";
 
-const useDialog = create<{ mode: Mode | null; email: string; twofa: TwoFactor | null }>(() => ({ mode: null, email: "", twofa: null }));
+const useDialog = create<{ mode: Mode | null; email: string; twofa: TwoFactor | null; creds: { login: string; password: string } | null }>(() => ({
+  mode: null,
+  email: "",
+  twofa: null,
+  creds: null,
+}));
 
 export const openAccount = (mode: Mode = "login") => useDialog.setState({ mode });
-const close = () => useDialog.setState({ mode: null });
+const close = () => useDialog.setState({ mode: null, creds: null });
+
+async function finish(creds: { login: string; password: string }) {
+  const twofa = await login(creds.login, creds.password);
+  if (twofa) useDialog.setState({ mode: "code", twofa, creds: null });
+  else close();
+}
 
 function Field({ label, ...rest }: React.InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
@@ -44,13 +55,39 @@ function Resend({ login: who }: { login: string }) {
 
 function Sent() {
   const email = useDialog((s) => s.email);
+  const creds = useDialog((s) => s.creds);
+  const [checking, setChecking] = useState(false);
+  useEffect(() => {
+    if (!creds) return;
+    let busy = false;
+    const id = window.setInterval(() => {
+      if (busy || document.hidden) return;
+      busy = true;
+      finish(creds)
+        .catch(() => {})
+        .finally(() => (busy = false));
+    }, 4000);
+    return () => window.clearInterval(id);
+  }, [creds]);
+  const confirmed = async () => {
+    if (!creds) return openAccount("login");
+    setChecking(true);
+    await finish(creds).catch(() => openAccount("login"));
+    setChecking(false);
+  };
   return (
     <div className="relative mt-6">
       <p className="text-[15px] text-white/70">
-        We sent a link to <b className="text-white">{email}</b>. Open it to confirm your account, then sign in here.
+        We sent a link to <b className="text-white">{email}</b>. Open it to confirm your account{creds ? ", you'll be signed in here right after." : ", then sign in here."}
       </p>
+      {creds && (
+        <p className="mt-3 flex items-center justify-center gap-2 text-[13px] text-white/45">
+          <Loader2 className="size-3.5 animate-spin" /> Waiting for you to confirm
+        </p>
+      )}
       <button
-        onClick={() => openAccount("login")}
+        onClick={confirmed}
+        disabled={checking}
         className="mt-6 flex h-12 w-full items-center justify-center rounded-full bg-accent text-[15px] font-bold text-black transition hover:scale-[1.02]"
       >
         I confirmed it, sign in
@@ -121,7 +158,6 @@ function Form({ mode }: { mode: "login" | "register" }) {
   const [form, setForm] = useState({ login: "", email: "", handle: "", name: "", password: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [unconfirmed, setUnconfirmed] = useState(false);
   const [waiting, setWaiting] = useState<"google" | "discord" | null>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({
@@ -140,18 +176,19 @@ function Form({ mode }: { mode: "login" | "register" }) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    setUnconfirmed(false);
     try {
       if (creating) {
         const pending = await register({ email: form.email, handle: form.handle, name: form.name || form.handle, password: form.password });
-        if (pending) return useDialog.setState({ mode: "sent", email: pending });
+        if (pending) return useDialog.setState({ mode: "sent", email: pending, creds: { login: form.email, password: form.password } });
       } else {
         const twofa = await login(form.login, form.password);
         if (twofa) return useDialog.setState({ mode: "code", twofa });
       }
       close();
     } catch (err) {
-      setUnconfirmed(err instanceof ApiError && err.code === "unverified");
+      if (err instanceof ApiError && err.code === "unverified") {
+        return useDialog.setState({ mode: "sent", email: form.login, creds: { login: form.login, password: form.password } });
+      }
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
       setBusy(false);
@@ -197,7 +234,7 @@ function Form({ mode }: { mode: "login" | "register" }) {
       )}
       {error && (
         <p className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-left text-sm font-medium text-red-300">
-          {error} {unconfirmed && <Resend login={form.login} />}
+          {error}
         </p>
       )}
       <button

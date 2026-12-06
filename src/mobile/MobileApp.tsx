@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import clsx from "clsx";
-import { Bot, ChevronLeft, House, Library as LibraryIcon, Search as SearchIcon, type LucideIcon } from "lucide-react";
+import { ChevronLeft, House, Library as LibraryIcon, Search as SearchIcon, type LucideIcon } from "lucide-react";
 import { useEffect } from "react";
 import { ThemeLayer } from "../components/ThemeLayer";
 import { AccountDialog } from "../components/AccountDialog";
@@ -24,27 +24,29 @@ import { MobileHome } from "./MobileHome";
 import { MobileLibrary } from "./MobileLibrary";
 import { MiniPlayer } from "./MiniPlayer";
 import { FullPlayer } from "./FullPlayer";
+import { MobileSettings } from "./MobileSettings";
+import { Sheets } from "./Sheets";
+import "./power";
 
-type Tab = "home" | "search" | "dj" | "library";
+type Tab = "home" | "search" | "library";
 
 const TABS: { tab: Tab; label: string; icon: LucideIcon }[] = [
   { tab: "home", label: "Home", icon: House },
   { tab: "search", label: "Search", icon: SearchIcon },
-  { tab: "dj", label: "DJ", icon: Bot },
   { tab: "library", label: "Library", icon: LibraryIcon },
 ];
 
 const LIBRARY_PAGES = new Set(["library", "liked", "recent", "local", "playlist", "album"]);
 
 function tabOf(route: Route): Tab | null {
-  if (route.page === "home" || route.page === "search" || route.page === "dj") return route.page;
+  if (route.page === "home" || route.page === "search") return route.page;
   return LIBRARY_PAGES.has(route.page) ? "library" : null;
 }
 
 function TabBar({ active }: { active: Tab | null }) {
   const go = useSettings((s) => s.go);
   return (
-    <nav className="grid grid-cols-4 pb-1 pt-2">
+    <nav className="grid grid-cols-3 pb-1 pt-2">
       {TABS.map(({ tab, label, icon: Icon }) => (
         <button
           key={tab}
@@ -62,6 +64,7 @@ function TabBar({ active }: { active: Tab | null }) {
 function Screen({ route }: { route: Route }) {
   if (route.page === "home") return <MobileHome />;
   if (route.page === "library") return <MobileLibrary />;
+  if (route.page === "settings") return <MobileSettings />;
   return <Page route={route} />;
 }
 
@@ -107,6 +110,7 @@ export function MobileApp() {
         <TabBar active={tab} />
       </div>
       <AnimatePresence>{open && <FullPlayer />}</AnimatePresence>
+      <Sheets />
       <Toasts />
       <TrackToasts />
       <YoutubeSignIn />

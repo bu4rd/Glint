@@ -193,8 +193,8 @@ export function Profile({ user }: { user?: GlintUser }) {
   return (
     <div className="h-full overflow-y-auto px-10 pb-16 pt-24">
       <div className="mx-auto max-w-5xl">
-        <header className="mb-8 flex items-start justify-between gap-6">
-          <div className="flex items-center gap-5">
+        <header className="mb-8 flex flex-wrap items-start justify-between gap-6">
+          <div className="flex min-w-0 items-center gap-5">
             <div className="relative shrink-0">
               {avatar ? (
                 <img src={avatar} alt="" className="size-24 rounded-2xl object-cover" />
@@ -215,7 +215,7 @@ export function Profile({ user }: { user?: GlintUser }) {
             </div>
           </div>
           {mine && (
-            <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            <div className="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">
               {discord && (
                 <span className="inline-flex h-9 items-center gap-2 rounded-full bg-white/[0.08] px-3.5 text-sm font-semibold">
                   <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">

@@ -1,30 +1,16 @@
 import clsx from "clsx";
 import { motion, useDragControls } from "framer-motion";
-import { Cast, ChevronDown, Heart, Loader2, Moon, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from "lucide-react";
+import { Cast, ChevronDown, Heart, Loader2, Mic2, Moon, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, SlidersHorizontal } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { create } from "zustand";
 import { Cover } from "../components/Cover";
 import { useCoverColor } from "../lib/color";
 import { useLibrary } from "../lib/library";
-import { cycleRepeat, next, pause, prev, seek, setNowPlayingOpen, showDevicePicker, toggle, toggleShuffle, usePlayer, usePlayhead } from "../lib/player";
+import { cycleRepeat, next, prev, seek, setNowPlayingOpen, showDevicePicker, toggle, toggleShuffle, usePlayer, usePlayhead } from "../lib/player";
 import { hiRes } from "../lib/sources";
-
-const SLEEP_STEPS = [0, 15, 30, 60];
-
-const useSleep = create<{ minutes: number; until: number }>(() => ({ minutes: 0, until: 0 }));
-let sleepTimer = 0;
-
-function cycleSleep() {
-  const { minutes } = useSleep.getState();
-  const nextMinutes = SLEEP_STEPS[(SLEEP_STEPS.indexOf(minutes) + 1) % SLEEP_STEPS.length];
-  window.clearTimeout(sleepTimer);
-  useSleep.setState({ minutes: nextMinutes, until: nextMinutes ? Date.now() + nextMinutes * 60_000 : 0 });
-  if (nextMinutes)
-    sleepTimer = window.setTimeout(() => {
-      pause();
-      useSleep.setState({ minutes: 0, until: 0 });
-    }, nextMinutes * 60_000);
-}
+import { useFx } from "../lib/effects";
+import { Lyrics } from "./Lyrics";
+import { openSheet } from "./Sheets";
+import { useSleep } from "./sleep";
 
 const clock = (s: number) => {
   const v = Math.max(0, Math.floor(s || 0));
@@ -105,7 +91,9 @@ export function FullPlayer() {
   const repeat = usePlayer((s) => s.repeat);
   const liked = useLibrary((s) => !!t && s.liked.includes(t.id));
   const toggleLike = useLibrary((s) => s.toggleLike);
-  const sleep = useSleep((s) => s.minutes);
+  const sleeping = useSleep((s) => !!s.until || s.endOfTrack);
+  const shaped = useFx((s) => s.eqOn || s.reverb || s.pitch !== 0 || s.speed !== 1);
+  const [lyrics, setLyrics] = useState(false);
   const color = useCoverColor(t?.cover, t?.title);
   const controls = useDragControls();
   if (!t) return null;
@@ -139,9 +127,15 @@ export function FullPlayer() {
           <span className="size-10" />
         </div>
       </div>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center py-6" onPointerDown={(e) => controls.start(e)}>
-        <Cover src={hiRes(t.cover) ?? t.cover} className="aspect-square max-h-full w-full max-w-[420px] shadow-2xl shadow-black/60" rounded="rounded-3xl" />
-      </div>
+      {lyrics ? (
+        <div className="relative min-h-0 flex-1 py-4">
+          <Lyrics t={t} />
+        </div>
+      ) : (
+        <div className="relative flex min-h-0 flex-1 items-center justify-center py-6" onPointerDown={(e) => controls.start(e)}>
+          <Cover src={hiRes(t.cover) ?? t.cover} className="aspect-square max-h-full w-full max-w-[420px] shadow-2xl shadow-black/60" rounded="rounded-3xl" />
+        </div>
+      )}
       <div className="relative">
         <div className="flex items-end justify-between gap-4">
           <div className="min-w-0">
@@ -173,7 +167,9 @@ export function FullPlayer() {
           </button>
         </div>
         <div className="mt-5 flex justify-center gap-2">
-          <Chip icon={<Moon className="size-4" />} label={sleep ? `${sleep} min` : "Sleep"} active={sleep > 0} onClick={cycleSleep} />
+          <Chip icon={<Mic2 className="size-4" />} label="Lyrics" active={lyrics} onClick={() => setLyrics(!lyrics)} />
+          <Chip icon={<Moon className="size-4" />} label="Sleep" active={sleeping} onClick={() => openSheet("sleep")} />
+          <Chip icon={<SlidersHorizontal className="size-4" />} label="Sound" active={shaped} onClick={() => openSheet("sound")} />
           <Chip icon={<Cast className="size-4" />} label="Devices" onClick={showDevicePicker} />
         </div>
       </div>

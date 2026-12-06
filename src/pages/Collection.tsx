@@ -26,6 +26,7 @@ import {
 import { setLikedOffline, useLikedOffline } from "../lib/downloads";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
+import { phone } from "../platform/os";
 import { Cover } from "../components/Cover";
 import { TrackList } from "../components/TrackList";
 import { MediaCard, Shelf } from "../components/Shelf";
@@ -281,16 +282,16 @@ function CollectionView({
           />
           <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-bg to-transparent" />
 
-          <div className={clsx("relative flex items-end gap-7 px-10 pb-8 pt-10", center && "flex-col items-center text-center")}>
+          <div className={clsx("relative flex gap-7", phone ? "flex-col items-center gap-5 px-4 pb-6 pt-14 text-center" : "items-end px-10 pb-8 pt-10", center && "flex-col items-center text-center")}>
             <div
-              className={clsx("size-[168px] shrink-0 overflow-hidden shadow-2xl shadow-black/50 ring-1 ring-white/10", artist ? "rounded-full" : "rounded-2xl")}
+              className={clsx(phone ? "size-[min(240px,62vw)]" : "size-[168px]", "shrink-0 overflow-hidden shadow-2xl shadow-black/50 ring-1 ring-white/10", artist ? "rounded-full" : "rounded-2xl")}
             >
               {cover}
             </div>
             <div className={"min-w-0 max-w-3xl pb-1"}>
               {name}
               {meta.length > 0 && (
-                <div className={clsx("mt-3 flex flex-wrap items-center gap-x-2 text-sm text-white/60", center && "justify-center")}>
+                <div className={clsx("mt-3 flex flex-wrap items-center gap-x-2 text-sm text-white/60", (center || phone) && "justify-center")}>
                   {meta.map((m, i) => (
                     <Fragment key={i}>
                       {i > 0 && <span className="text-white/30">·</span>}
@@ -320,7 +321,7 @@ function CollectionView({
         ) : tracks.length ? (
           <>
             {artist && <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-[0.12em] text-white/35">Popular</p>}
-            <div className="rounded-2xl bg-white/[0.025] p-2 ring-1 ring-inset ring-white/[0.05]">
+            <div className={clsx(!phone && "rounded-2xl bg-white/[0.025] p-2 ring-1 ring-inset ring-white/[0.05]")}>
               {shown.length ? (
                 <TrackList
                   tracks={shown}

@@ -65,11 +65,17 @@ async fn youtube(video_id: &str) -> Result<Resolved> {
                 .filter(|f| f["mimeType"].as_str().is_some_and(|m| m.starts_with("audio/")) && f["url"].is_string())
                 .collect();
 
-            let order: &[u64] = if SAVER.load(std::sync::atomic::Ordering::Relaxed) { &[250, 249, 139, 251, 140] } else { &[251, 140, 250, 249, 139] };
+            let saver = SAVER.load(std::sync::atomic::Ordering::Relaxed);
+            let order: &[u64] = match (cfg!(target_os = "ios"), saver) {
+                (true, true) => &[139, 140],
+                (true, false) => &[140, 139],
+                (false, true) => &[250, 249, 139, 251, 140],
+                (false, false) => &[251, 140, 250, 249, 139],
+            };
             let pick = order
                 .iter()
                 .find_map(|itag| audio.iter().find(|f| f["itag"] == *itag))
-                .or_else(|| audio.iter().max_by_key(|f| f["bitrate"].as_u64().unwrap_or(0)))
+                .or_else(|| audio.iter().filter(|f| !cfg!(target_os = "ios") || f["mimeType"].as_str().is_some_and(|m| m.starts_with("audio/mp4"))).max_by_key(|f| f["bitrate"].as_u64().unwrap_or(0)))
                 .ok_or_else(|| Error::msg("no direct audio formats"))?;
             let url = pick["url"].as_str().unwrap_or_default().to_owned();
 

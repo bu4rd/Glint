@@ -43,7 +43,7 @@ export function SoundPanel({ open, onClose }: { open: boolean; onClose(): void }
   );
 }
 
-function Equalizer() {
+export function Equalizer() {
   const fx = useFx();
   const [tab, setTab] = useState<EqTab>("enhance");
   const list = tab === "mine" ? fx.mine : PRESETS[tab];
@@ -118,7 +118,7 @@ function Equalizer() {
   );
 }
 
-function SpeedPitch() {
+export function SpeedPitch() {
   const fx = useFx();
   const setSpeed = (v: number) => useFx.setState({ speed: Math.round(Math.max(0.5, Math.min(2, v)) * 100) / 100 });
   const setPitch = (v: number) => useFx.setState({ pitch: Math.round(Math.max(-12, Math.min(12, v)) * 10) / 10 });

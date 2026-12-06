@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CollectionRef } from "./library";
 import { DEFAULT_CUSTOM, type CustomTheme, type ThemeId } from "./themes";
+import { phone } from "../platform/os";
 
 export interface DiscordLook {
   status: "title" | "artist" | "app";
@@ -148,7 +149,7 @@ export const useSettings = create<Settings>()(
       tasteAsked: false,
       discord: DISCORD_LOOK,
       ytAskSignIn: true,
-      ytQuality: "high",
+      ytQuality: phone ? "saver" : "high",
       theme: "amoled",
       snowfall: null,
       sidebar: false,

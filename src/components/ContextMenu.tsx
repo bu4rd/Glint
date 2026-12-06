@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { createPortal } from "react-dom";
 import { create } from "zustand";
+import { phone } from "../platform/os";
 
 export interface MenuItem {
   label?: string;
@@ -96,11 +97,59 @@ function List({ items, x, y, nested }: { items: MenuItem[]; x: number; y: number
   );
 }
 
+function Sheet({ items }: { items: MenuItem[] }) {
+  const [trail, setTrail] = useState<MenuItem[]>([]);
+  const shown = trail.length ? trail[trail.length - 1].sub! : items;
+  return (
+    <motion.div className="fixed inset-0 z-[80]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onContextMenu={(e) => e.preventDefault()}>
+      <div className="absolute inset-0 bg-black/60" onClick={closeMenu} />
+      <motion.div
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={{ type: "spring", damping: 34, stiffness: 380 }}
+        drag="y"
+        dragConstraints={{ top: 0, bottom: 0 }}
+        dragElastic={{ top: 0, bottom: 0.6 }}
+        onDragEnd={(_, info) => (info.offset.y > 90 || info.velocity.y > 500) && closeMenu()}
+        className="absolute inset-x-0 bottom-0 max-h-[80dvh] overflow-y-auto rounded-t-3xl bg-[#1c1c1f] px-2 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2"
+      >
+        <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/25" />
+        {trail.length > 0 && (
+          <button onClick={() => setTrail(trail.slice(0, -1))} className="flex h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-bold">
+            <ChevronLeft className="size-5" />
+            {trail[trail.length - 1].label}
+          </button>
+        )}
+        {shown.map((it, i) =>
+          it.divider ? (
+            <div key={i} className="mx-3 my-1 h-px bg-white/[0.08]" />
+          ) : (
+            <button
+              key={i}
+              onClick={() => {
+                if (it.sub) return setTrail([...trail, it]);
+                closeMenu();
+                it.run?.();
+              }}
+              className={clsx("flex h-[52px] w-full items-center gap-4 rounded-xl px-3 text-left text-[16px] active:bg-white/[0.08]", it.danger ? "text-red-300" : "text-white")}
+            >
+              <span className="grid size-5 shrink-0 place-items-center text-white/80 [&>svg]:size-5">{it.icon}</span>
+              <span className="flex-1 truncate">{it.label}</span>
+              {it.sub && <ChevronRight className="size-5 text-white/50" />}
+            </button>
+          ),
+        )}
+      </motion.div>
+    </motion.div>
+  );
+}
+
 export function ContextMenu() {
   const at = useMenu((s) => s.at);
   const items = useMenu((s) => s.items);
   useEffect(() => {
-    if (!at) return;
+    if (!at || phone) return;
     const close = (e: Event) => {
       if (e.type === "keydown") {
         const key = (e as KeyboardEvent).key;
@@ -130,5 +179,6 @@ export function ContextMenu() {
       window.removeEventListener("wheel", close);
     };
   }, [at, items]);
+  if (phone) return <AnimatePresence>{at && <Sheet key={`${at.x},${at.y}`} items={items} />}</AnimatePresence>;
   return <AnimatePresence>{at && <List key={`${at.x},${at.y}`} items={items} x={at.x} y={at.y} />}</AnimatePresence>;
 }

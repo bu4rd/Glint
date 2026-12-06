@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { Loader2, Pause, Play } from "lucide-react";
+import { Loader2, Pause, Play, Settings as SettingsIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Cover } from "../components/Cover";
 import { useAccount } from "../lib/account";
@@ -140,13 +140,18 @@ export function MobileHome() {
           <p className="text-[14px] font-semibold text-white/60">{greeting()}</p>
           <h1 className="truncate text-[32px] font-extrabold leading-tight tracking-[-0.03em]">{name}</h1>
         </div>
-        <button onClick={() => go({ page: "profile" })} aria-label="Profile" className="shrink-0">
-          {avatar ? (
-            <img src={avatar} alt="" className="size-11 rounded-full object-cover ring-2 ring-white/10" />
-          ) : (
-            <span className="grid size-11 place-items-center rounded-full bg-white/10 text-lg font-bold">{name.slice(0, 1).toUpperCase()}</span>
-          )}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button onClick={() => go({ page: "settings" })} aria-label="Settings" className="grid size-11 place-items-center rounded-full bg-white/[0.08]">
+            <SettingsIcon className="size-5" />
+          </button>
+          <button onClick={() => go({ page: "profile" })} aria-label="Profile">
+            {avatar ? (
+              <img src={avatar} alt="" className="size-11 rounded-full object-cover ring-2 ring-white/10" />
+            ) : (
+              <span className="grid size-11 place-items-center rounded-full bg-white/10 text-lg font-bold">{name.slice(0, 1).toUpperCase()}</span>
+            )}
+          </button>
+        </div>
       </header>
       <div className="relative mt-4 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
         {FILTERS.map((f) => (

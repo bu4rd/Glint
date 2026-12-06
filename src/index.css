@@ -108,3 +108,20 @@ button:focus, a:focus, [role="link"]:focus, [role="switch"]:focus, [tabindex]:fo
 @keyframes dj-breathe { 0%, 100% { opacity: .5; transform: scale(.9); } 50% { opacity: .9; transform: scale(1.05); } }
 @keyframes dj-pulse { 0%, 100% { transform: scale(.96); } 50% { transform: scale(1.04); } }
 @keyframes dj-talk { from { transform: scale(.98); } to { transform: scale(1.06); } }
+
+html.phone, html.phone body, html.phone #root { position: fixed; inset: 0; width: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html.phone main, html.phone main .overflow-y-auto { overflow-x: hidden; overscroll-behavior-x: none; max-width: 100vw; }
+html.phone main .overflow-x-auto { overscroll-behavior-x: contain; scrollbar-width: none; }
+html.phone main .overflow-x-auto::-webkit-scrollbar { display: none; }
+html.phone input, html.phone textarea, html.phone select { font-size: 16px; }
+html.phone main :is(.px-6, .px-8, .px-10, .px-12, .px-14, .px-16) { padding-inline: 16px; }
+html.phone main :is(.pt-16, .pt-20, .pt-24, .pt-28) { padding-top: 56px; }
+html.phone main :is(.max-w-5xl, .max-w-6xl, .max-w-7xl, .max-w-4xl) { max-width: 100%; }
+html.phone main :is(.text-\[44px\], .text-\[48px\], .text-\[56px\], .text-\[64px\], .text-\[72px\], .text-5xl, .text-6xl, .text-7xl) { font-size: 30px; line-height: 1.1; }
+html.phone main :is(.text-4xl, .text-\[40px\], .text-\[36px\]) { font-size: 26px; }
+html.phone main img, html.phone main video, html.phone main canvas { max-width: 100%; }
+html.phone .snow { display: none; }
+@media (prefers-reduced-motion: reduce) { html.phone *, html.phone *::before, html.phone *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
+html.phone.lite :is(.backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .backdrop-blur-2xl, .backdrop-blur-3xl) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html.phone.lite :is(.blur-3xl, .blur-2xl, [class*="blur-[1"], [class*="blur-[8"], [class*="blur-[6"]) { display: none; }
+html.phone.lite .animate-pulse, html.phone.lite .animate-ping, html.phone.lite .animate-bounce { animation: none; }

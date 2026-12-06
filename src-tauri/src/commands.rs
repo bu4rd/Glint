@@ -32,14 +32,14 @@ pub fn store_remove(key: String) {
 pub async fn library_import(app: AppHandle, mode: String) -> Result<serde_json::Value> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     let dialog = app.dialog().file();
-    if mode == "folder" {
-        dialog.set_title("Add a music folder").pick_folders(move |p| {
+    match mode.as_str() {
+        #[cfg(desktop)]
+        "folder" => dialog.set_title("Add a music folder").pick_folders(move |p| {
             let _ = tx.send(p.unwrap_or_default());
-        });
-    } else {
-        dialog.set_title("Add music files").add_filter("Audio", &library::AUDIO_EXT).pick_files(move |p| {
+        }),
+        _ => dialog.set_title("Add music files").add_filter("Audio", &library::AUDIO_EXT).pick_files(move |p| {
             let _ = tx.send(p.unwrap_or_default());
-        });
+        }),
     }
     let picked: Vec<PathBuf> = rx.await.unwrap_or_default().into_iter().filter_map(|p| p.into_path().ok()).collect();
     import_paths(app, picked).await
@@ -183,7 +183,10 @@ pub fn cache_has(ids: Vec<String>) -> Vec<String> {
 
 #[tauri::command]
 pub fn hotkeys_set(app: AppHandle, on: bool) {
+    #[cfg(desktop)]
     crate::hotkeys::set(&app, on);
+    #[cfg(mobile)]
+    let _ = (app, on);
 }
 
 #[tauri::command]
@@ -229,6 +232,13 @@ pub struct Autostart {
     available: bool,
 }
 
+#[cfg(mobile)]
+#[tauri::command]
+pub fn app_autostart(_on: Option<bool>) -> Autostart {
+    Autostart { on: false, available: false }
+}
+
+#[cfg(desktop)]
 #[tauri::command]
 pub fn app_autostart(app: AppHandle, on: Option<bool>) -> Autostart {
     use tauri_plugin_autostart::ManagerExt;

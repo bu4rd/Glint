@@ -8,7 +8,6 @@ use serde_json::{json, Value};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::LazyLock;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter};
 
 pub const TV_UA: &str = "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/25.lts.30.1034943-gold (unlike Gecko), Unknown_TV_Unknown_0/Unknown (Unknown, Unknown)";
 const TV_PAGE: &str = "https://www.youtube.com/tv";
@@ -59,13 +58,10 @@ static CLIENT: LazyLock<tokio::sync::Mutex<Option<OAuthClient>>> = LazyLock::new
 static TOKENS: LazyLock<Mutex<Option<Tokens>>> = LazyLock::new(Default::default);
 static STATUS: LazyLock<Mutex<Status>> = LazyLock::new(|| Mutex::new(Status::SignedOut));
 static FLOW: AtomicU64 = AtomicU64::new(0);
-static APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
 
 fn set_status(s: Status) {
     *STATUS.lock() = s.clone();
-    if let Some(app) = APP.get() {
-        let _ = app.emit("youtube:status", s);
-    }
+    crate::host::emit("youtube:status", s);
 }
 
 pub fn status() -> Status {
@@ -138,8 +134,7 @@ fn save() {
     }
 }
 
-pub async fn restore(app: AppHandle) {
-    let _ = APP.set(app);
+pub async fn restore() {
     let Some(plain) = std::fs::read(file()).ok().and_then(|b| unprotect(&b)) else { return };
     let Some(refresh) = serde_json::from_slice::<Value>(&plain).ok().and_then(|v| v["refreshToken"].as_str().map(str::to_owned)) else { return };
     *TOKENS.lock() = Some(Tokens { access: String::new(), refresh, kind: "Bearer".into(), expires: Instant::now() });
@@ -170,7 +165,7 @@ pub async fn start() -> Result<Code> {
     set_status(Status::Waiting { code: code.clone() });
     let device = device.to_owned();
     let mut interval = body["interval"].as_u64().unwrap_or(5);
-    tauri::async_runtime::spawn(async move {
+    crate::host::spawn(async move {
         let deadline = Instant::now() + Duration::from_secs(lifetime);
         while Instant::now() < deadline && FLOW.load(Ordering::SeqCst) == flow {
             tokio::time::sleep(Duration::from_secs(interval)).await;

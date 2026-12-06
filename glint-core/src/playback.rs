@@ -106,7 +106,7 @@ async fn youtube_any(video_id: &str) -> Result<Resolved> {
     };
     let message = err.to_string().to_lowercase();
     if youtube::auth::is_signed_in() && ["sign in", "age", "login"].iter().any(|w| message.contains(w)) {
-        match youtube::tv::audio(video_id).await {
+        match crate::host::signed_in_audio(video_id).await {
             Ok((bytes, mime)) => {
                 log::info!("yt:{video_id} played with the YouTube account");
                 return Ok(Resolved::Bytes { bytes: Arc::new(bytes), mime });
@@ -265,7 +265,7 @@ pub fn forget(id: &str) {
 pub fn warm(id: &str) {
     if is_playable_id(id) && !cache::has(id) {
         let id = id.to_owned();
-        tauri::async_runtime::spawn(async move {
+        crate::host::spawn(async move {
             let _ = resolve(&id, false).await;
         });
     }
@@ -299,7 +299,7 @@ pub async fn fill(id: &str, pinned: bool) {
 
 pub fn prefetch(id: &str) {
     let id = id.to_owned();
-    tauri::async_runtime::spawn(async move { fill(&id, false).await });
+    crate::host::spawn(async move { fill(&id, false).await });
 }
 
 static DOWNLOADING: LazyLock<tokio::sync::Mutex<()>> = LazyLock::new(Default::default);
@@ -308,7 +308,7 @@ static WANTED: LazyLock<Mutex<Vec<String>>> = LazyLock::new(Default::default);
 
 pub fn download_offline(ids: Vec<String>) {
     *WANTED.lock() = ids;
-    tauri::async_runtime::spawn(async move {
+    crate::host::spawn(async move {
         let Ok(_guard) = DOWNLOADING.try_lock() else { return };
         let mut tried = std::collections::HashSet::new();
         loop {

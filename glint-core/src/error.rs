@@ -12,8 +12,6 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("unexpected answer: {0}")]
     Json(#[from] serde_json::Error),
-    #[error(transparent)]
-    Tauri(#[from] tauri::Error),
 }
 
 impl Error {
@@ -33,10 +31,3 @@ impl Serialize for Error {
 }
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
-
-#[macro_export]
-macro_rules! bail {
-    ($($arg:tt)*) => {
-        return Err($crate::error::Error::msg(format!($($arg)*)))
-    };
-}

@@ -8,7 +8,7 @@ use std::time::Duration;
 
 static DATA: LazyLock<Mutex<HashMap<String, String>>> =
     LazyLock::new(|| Mutex::new(std::fs::read_to_string(paths::data("glint-state.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).map(open).unwrap_or_default()));
-static DIRTY: LazyLock<Mutex<Option<tauri::async_runtime::JoinHandle<()>>>> = LazyLock::new(Default::default);
+static DIRTY: LazyLock<Mutex<Option<tokio::task::JoinHandle<()>>>> = LazyLock::new(Default::default);
 
 const SECRET: &str = "glint-account";
 const SEALED: &str = "sealed:";
@@ -55,7 +55,7 @@ pub fn flush() {
 }
 
 fn schedule() {
-    let task = tauri::async_runtime::spawn(async {
+    let task = crate::host::spawn(async {
         tokio::time::sleep(Duration::from_millis(400)).await;
         flush();
     });

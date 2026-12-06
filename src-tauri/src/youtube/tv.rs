@@ -9,6 +9,7 @@ static APP: OnceLock<AppHandle> = OnceLock::new();
 
 pub fn init(app: AppHandle) {
     let _ = APP.set(app);
+    glint_core::host::on_signed_in_audio(|video| async move { audio(&video).await });
 }
 
 const WORKER: Page = Page {

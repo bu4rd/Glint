@@ -1,0 +1,46 @@
+name: iOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    name: Unsigned IPA for sideloading
+    runs-on: macos-latest
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: iOS
+
+      - run: brew install xcodegen
+      - run: npm ci
+      - run: npx tauri ios init --ci
+      - run: npx tauri ios build --no-sign --ci
+
+      - name: Collect
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          ipa=$(find src-tauri/gen/apple/build -name '*.ipa' | head -n 1)
+          test -n "$ipa"
+          cp "$ipa" "Glint_${version}_unsigned.ipa"
+          ls -la Glint_*.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Glint-iOS
+          path: Glint_*_unsigned.ipa
+          if-no-files-found: error

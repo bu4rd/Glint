@@ -1,24 +1,19 @@
-mod cache;
 mod commands;
 mod discord;
 mod dj;
-mod error;
 mod gate;
+#[cfg(desktop)]
 mod hotkeys;
-mod http;
-mod json;
 mod library;
 mod media;
-mod paths;
-mod playback;
 mod share;
 mod sources;
-mod store;
 mod taskbar;
 mod updater;
 mod web;
 mod youtube;
 
+use glint_core::{cache, error, http, json, paths, playback, store};
 use serde_json::json;
 use std::path::PathBuf;
 use tauri::{AppHandle, Emitter, Manager};
@@ -64,10 +59,9 @@ fn open_args(app: &AppHandle, args: &[String]) {
     });
 }
 
-pub fn run() {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("glint_lib=info")).init();
-
-    tauri::Builder::default()
+#[cfg(desktop)]
+fn desktop_plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    builder
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.unminimize();
@@ -76,13 +70,25 @@ pub fn run() {
             }
             open_args(app, &args);
         }))
+        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(tauri_plugin_window_state::StateFlags::SIZE | tauri_plugin_window_state::StateFlags::POSITION | tauri_plugin_window_state::StateFlags::MAXIMIZED).build())
+        .plugin(hotkeys::plugin())
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
+}
+
+#[cfg(mobile)]
+fn desktop_plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
+    builder
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("glint_lib=info")).init();
+
+    desktop_plugins(tauri::Builder::default())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(tauri_plugin_window_state::Builder::default().with_state_flags(tauri_plugin_window_state::StateFlags::SIZE | tauri_plugin_window_state::StateFlags::POSITION | tauri_plugin_window_state::StateFlags::MAXIMIZED).build())
-        .plugin(hotkeys::plugin())
-        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .register_asynchronous_uri_scheme_protocol("glint-media", |_ctx, request, responder| media::protocol(request, responder))
         .setup(|app| {
             let handle = app.handle().clone();
@@ -99,9 +105,16 @@ pub fn run() {
                 });
             }
             discord::start(handle.clone());
+            #[cfg(desktop)]
             hotkeys::fit_main(&handle);
             youtube::tv::init(handle.clone());
-            tauri::async_runtime::spawn(youtube::auth::restore(handle.clone()));
+            {
+                let h = handle.clone();
+                glint_core::host::on_emit(move |event, payload| {
+                    let _ = h.emit(event, payload);
+                });
+            }
+            tauri::async_runtime::spawn(youtube::auth::restore());
 
             let args: Vec<String> = std::env::args().collect();
             let h = handle.clone();
@@ -117,6 +130,7 @@ pub fn run() {
                     taskbar::apply(&w);
                 }
             }
+            #[cfg(desktop)]
             if window.label() == "main" && matches!(event, tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. }) {
                 hotkeys::fit_main(window.app_handle());
             }

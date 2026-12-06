@@ -35,8 +35,6 @@ async fn open(app: &AppHandle, page: &Page) -> Result<WebviewWindow> {
     let url = page.url.parse().map_err(|_| Error::msg("bad helper page url"))?;
     let mut builder = WebviewWindowBuilder::new(app, page.label, WebviewUrl::External(url))
         .visible(false)
-        .skip_taskbar(true)
-        .focused(false)
         .inner_size(320.0, 240.0)
         .on_navigation(|url| {
             if url.path().starts_with("/__glint") {
@@ -53,13 +51,17 @@ async fn open(app: &AppHandle, page: &Page) -> Result<WebviewWindow> {
                 }
             }
         });
+    #[cfg(desktop)]
+    {
+        builder = builder.skip_taskbar(true).focused(false);
+    }
     if let Some(ua) = page.user_agent {
         builder = builder.user_agent(ua);
     }
     if let Some(script) = page.script {
         builder = builder.initialization_script(script);
     }
-    let window = builder.build()?;
+    let window = builder.build().map_err(|e| Error::msg(e.to_string()))?;
     tokio::time::timeout(Duration::from_secs(20), rx).await.map_err(|_| Error::msg(format!("{} helper page did not load", page.label)))?.ok();
     Ok(window)
 }
@@ -103,7 +105,7 @@ pub async fn run(app: &AppHandle, page: &Page, expression: &str, timeout: Durati
     );
     if let Err(e) = window.eval(&script) {
         PENDING.lock().remove(&id);
-        return Err(e.into());
+        return Err(Error::msg(e.to_string()));
     }
     let answer = tokio::time::timeout(timeout, rx).await;
     PENDING.lock().remove(&id);

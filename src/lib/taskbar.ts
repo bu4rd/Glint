@@ -26,7 +26,7 @@ function draw(d: string, fill: boolean) {
 
 export function initTaskbar() {
   const bridge = window.glint;
-  if (bridge) {
+  if (bridge?.desktop) {
     bridge.setThumbarIcons(Object.fromEntries(Object.entries(ICONS).map(([k, v]) => [k, draw(v.d, v.fill)])));
     bridge.onThumbarAction((a) => {
       const t = usePlayer.getState().current();

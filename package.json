@@ -10,6 +10,8 @@
     "dev:web": "vite",
     "catalog": "node scripts/artist-catalog.mjs",
     "build:worker": "vite build --config vite.worker.config.ts",
+    "build:web": "tsc -b && vite build --mode web --outDir dist-web --emptyOutDir",
+    "pack:web": "node scripts/pack-web.mjs",
     "build:ui": "tsc -b && npm run build:worker && vite build",
     "build": "tauri build",
     "typecheck": "tsc -b",

@@ -154,7 +154,7 @@ export async function logout() {
   const token = useAccount.getState().token;
   const mode = useSettings.getState().signOutDownloads;
   const drop =
-    !!window.glint &&
+    !!window.glint?.desktop &&
     (mode === "remove" ||
       (mode === "ask" &&
         (await import("../components/ConfirmDialog").then(({ askConfirm }) =>

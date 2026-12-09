@@ -40,6 +40,6 @@ async function store(file: File, maxSide: number, still: boolean): Promise<strin
     c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
     dataUrl = c.toDataURL("image/jpeg", 0.88);
   }
-  if (!window.glint) return dataUrl;
+  if (!window.glint?.desktop) return dataUrl;
   return window.glint.saveImage(dataUrl);
 }

@@ -86,7 +86,7 @@ export function trackMenu(t: Track, ctx: { playlistId?: string } = {}): MenuItem
         ],
       },
     );
-    if (window.glint && useAccount.getState().token)
+    if (window.glint?.desktop && useAccount.getState().token)
       items.push({
         label: "Set as page song",
         icon: <AudioLines />,
@@ -98,7 +98,7 @@ export function trackMenu(t: Track, ctx: { playlistId?: string } = {}): MenuItem
           );
         },
       });
-    if (window.glint)
+    if (window.glint?.desktop)
       items.push({
         label: "Remove from cache",
         icon: <HardDriveDownload />,

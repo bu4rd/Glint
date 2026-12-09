@@ -245,7 +245,7 @@ function Review({ application, busy, onReview }: {
           target="_blank"
           rel="noreferrer"
           onClick={(e) => {
-            if (!window.glint) return;
+            if (!window.glint?.desktop) return;
             e.preventDefault();
             void openUrl(application.proof).catch(() => {});
           }}

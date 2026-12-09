@@ -6,6 +6,7 @@ import { writeImage } from "@tauri-apps/plugin-clipboard-manager";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { renderCard } from "../lib/cardRender";
 import { os } from "./os";
+import { IN_WEB, createWebBridge } from "./web";
 
 export const inTauri = () => "__TAURI_INTERNALS__" in window;
 
@@ -27,6 +28,7 @@ const imported = new Set<(t: ImportedTrack[]) => void>();
 function createBridge(): GlintBridge {
   const win = getCurrentWindow();
   return {
+    desktop: true,
     store: {
       set: (key, value) => quiet(invoke("store_set", { key, value })),
       remove: (key) => quiet(invoke("store_remove", { key })),
@@ -170,7 +172,10 @@ function acceptDrops() {
 }
 
 export async function installBridge() {
-  if (!inTauri()) return;
+  if (!inTauri()) {
+    if (IN_WEB) window.glint = createWebBridge();
+    return;
+  }
   const bridge = createBridge();
   window.glint = bridge;
   await loadState(bridge);

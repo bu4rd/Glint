@@ -536,7 +536,7 @@ function AccountCard() {
       <Row icon={<LogOut />} title="Sign out" hint={`Signed in as @${me.handle}`}>
         <Small onClick={() => void logout()}>Sign out</Small>
       </Row>
-      {window.glint && (
+      {window.glint?.desktop && (
         <Row icon={<HardDriveDownload />} title="Downloads when you sign out" hint="Keep your offline songs on this computer or delete them when you sign out.">
           <Segmented
             value={signOutDownloads}
@@ -967,7 +967,7 @@ function ShortcutsSection() {
         </Row>
         <Row title="Bigger steps" hint={`Hold ${MOD} with ↑ / ↓ for double steps, or Shift for 1% at a time.`} />
       </Card>
-      {window.glint && (
+      {window.glint?.desktop && (
         <Card title="Anywhere on your computer">
           <Row title="Global shortcuts" hint="Ctrl + Alt + Space plays or pauses, ← / → skips, ↑ / ↓ changes the volume and M mutes, even while Glint is in the background.">
             <Toggle on={hotkeys} onChange={(v) => (set({ hotkeys: v }), window.glint?.hotkeys.set(v))} />

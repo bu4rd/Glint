@@ -114,7 +114,7 @@ export async function buildYourMix(): Promise<string | null> {
     const lib = useLibrary.getState();
     const genre = GENRES.find((g) => useSettings.getState().taste.genres.includes(g.id));
     const art = mixCover(genre ? [genre.from, genre.to] : ["#7c3aed", "#f472b6"], "MIX");
-    const image = window.glint ? await window.glint.saveImage(art).catch(() => art) : art;
+    const image = window.glint?.desktop ? await window.glint.saveImage(art).catch(() => art) : art;
     const existing = lib.playlists.find((p) => p.mix === "remix");
     if (existing) useLibrary.setState((st) => ({ playlists: st.playlists.map((p) => (p.id === existing.id ? { ...p, trackIds: [] } : p)) }));
     const id = existing?.id ?? lib.createPlaylist("Your Mix");

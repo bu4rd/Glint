@@ -248,7 +248,7 @@ function cleanPatch(patch: Partial<Playlist>): Partial<Playlist> {
 
 export async function importMusic(mode: "files" | "folder") {
   const lib = useLibrary.getState();
-  if (window.glint) {
+  if (window.glint?.desktop) {
     try {
       const res = await window.glint.importMusic(mode);
       lib.addTracks(res.map((r) => ({ ...r, kind: "local" as const })));

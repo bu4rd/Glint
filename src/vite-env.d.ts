@@ -128,6 +128,8 @@ type MemoryCard =
     }
   | { kind: "lyrics"; lines: string[]; title: string; artist: string; cover?: string | null; color?: string };
 interface GlintBridge {
+  /** Set only by the desktop / phone app. Absent on the website. */
+  desktop?: boolean;
   store: { set(key: string, value: string): void; remove(key: string): void };
   sources: {
     search(q: string, source?: StreamSource | "all"): Promise<SearchAnswer>;

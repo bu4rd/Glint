@@ -42,6 +42,14 @@ Or with the helper script, which picks a working toolchain for you:
 ./scripts/build.ps1
 ```
 
+## Android (standalone APK)
+
+The Android app is the same Tauri app: the Rust core runs on the phone and nothing depends on a website. It is built in the cloud by the **Android** workflow (`.github/workflows/android.yml`): open **Actions → Android → Run workflow**, then download `Glint.apk` from the run.
+
+The APK is signed so it installs. Without saved keys each run uses a throwaway key, so a newer APK can only be installed after uninstalling the older one. To keep one key, add the repository secrets `ANDROID_KEYSTORE_BASE64` (your `.jks` file, base64) and `ANDROID_KEYSTORE_PASSWORD`.
+
+To build locally you need the Android SDK + NDK 27, JDK 17 and `rustup target add aarch64-linux-android`, then `npx tauri android init` and `npx tauri android build --apk --target aarch64`.
+
 ## Checks
 
 ```bash

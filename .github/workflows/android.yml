@@ -2,43 +2,78 @@ name: Android
 
 on:
   workflow_dispatch:
-    inputs:
-      site_url:
-        description: Address of your deployed Glint site (https://...)
-        required: true
-        default: https://glint-eight-olive.vercel.app
 
 permissions:
   contents: read
 
+env:
+  NDK_VERSION: 27.2.12479018
+
 jobs:
   apk:
-    name: APK for sideloading
+    name: Standalone APK for sideloading
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
-      SITE_URL: ${{ inputs.site_url }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check the address
-        run: |
-          case "$SITE_URL" in
-            https://*[!A-Za-z0-9:/._-]*|"") echo "Use a plain https:// address"; exit 1 ;;
-            https://*) ;;
-            *) echo "The address must start with https://"; exit 1 ;;
-          esac
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: Android
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
       - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.9
-      - run: gradle -p android-web assembleDebug -PsiteUrl="$SITE_URL"
-      - name: Collect
+      - name: Android SDK and NDK
         run: |
-          cp android-web/app/build/outputs/apk/debug/app-debug.apk Glint.apk
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;$NDK_VERSION"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - run: npm ci
+      - name: Build ids
+        run: |
+          echo "GLINT_BUILD=$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "GLINT_NATIVE=$(git rev-parse HEAD:src-tauri HEAD:glint-core | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
+      - run: npx tauri icon src-tauri/icons/icon.png
+      - run: npx tauri android init --ci
+      - run: npx tauri icon src-tauri/icons/icon.png
+      - run: npx tauri android build --apk --target aarch64 --ci
+
+      - name: Sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -e
+          apk=$(find src-tauri/gen/android -name '*release-unsigned.apk' | head -n 1)
+          test -n "$apk"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/34.* | sort -V | tail -n 1)
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/glint.jks"
+            pass="$KEYSTORE_PASSWORD"
+          else
+            # No saved key: make a throwaway one. The APK installs fine, but the next build can only be
+            # installed after uninstalling this one. Add the two ANDROID_KEYSTORE_* secrets to avoid that.
+            pass=glint-temp-key
+            keytool -genkeypair -keystore "$RUNNER_TEMP/glint.jks" -storepass "$pass" -keypass "$pass" \
+              -alias glint -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Glint"
+          fi
+          "$tools/zipalign" -p -f 4 "$apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/glint.jks" --ks-pass "pass:$pass" --key-pass "pass:$pass" \
+            --out Glint.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify Glint.apk
           ls -la Glint.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: Glint-Android

@@ -2,7 +2,7 @@ const SCHEME = "glint-media://";
 const STREAM = "glint-media://stream/";
 const served = "__TAURI_INTERNALS__" in window;
 const web = import.meta.env.VITE_GLINT_WEB === "1";
-const BASE = /Windows/.test(navigator.userAgent) ? "http://glint-media.localhost/" : "glint-media://localhost/";
+const BASE = /Windows|Android/.test(navigator.userAgent) ? "http://glint-media.localhost/" : "glint-media://localhost/";
 
 export function media(url: string): string;
 export function media(url: string | null | undefined): string | undefined;

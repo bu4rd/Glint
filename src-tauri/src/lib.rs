@@ -93,6 +93,12 @@ pub fn run() {
         .register_asynchronous_uri_scheme_protocol("glint-media", |_ctx, request, responder| media::protocol(request, responder))
         .setup(|app| {
             let handle = app.handle().clone();
+            // Android has no HOME: keep glint-core's files (state, cache, library) in the app's own folder.
+            #[cfg(target_os = "android")]
+            if let Ok(dir) = app.path().app_data_dir() {
+                let _ = std::fs::create_dir_all(&dir);
+                std::env::set_var("XDG_CONFIG_HOME", &dir);
+            }
             #[cfg(not(debug_assertions))]
             if !paths::PREVIEW {
                 let _ = app.deep_link().register_all();

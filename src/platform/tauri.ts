@@ -175,6 +175,7 @@ export async function installBridge() {
   if (!inTauri()) {
     if (IN_WEB) {
       document.documentElement.classList.add("lite");
+      void navigator.serviceWorker?.register("/sw.js").catch(() => {});
       window.glint = createWebBridge();
     }
     return;

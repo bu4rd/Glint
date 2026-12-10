@@ -1,0 +1,45 @@
+name: Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: Address of your deployed Glint site (https://...)
+        required: true
+        default: https://glint-eight-olive.vercel.app
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: APK for sideloading
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ inputs.site_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the address
+        run: |
+          case "$SITE_URL" in
+            https://*[!A-Za-z0-9:/._-]*|"") echo "Use a plain https:// address"; exit 1 ;;
+            https://*) ;;
+            *) echo "The address must start with https://"; exit 1 ;;
+          esac
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - run: gradle -p android-web assembleDebug -PsiteUrl="$SITE_URL"
+      - name: Collect
+        run: |
+          cp android-web/app/build/outputs/apk/debug/app-debug.apk Glint.apk
+          ls -la Glint.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Glint-Android
+          path: Glint.apk

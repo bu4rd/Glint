@@ -2,6 +2,9 @@ name: Android
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/loving-keller-wy6wuj]
+    paths: [.github/workflows/android.yml]
 
 permissions:
   contents: read

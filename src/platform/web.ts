@@ -21,6 +21,15 @@ async function api<T>(op: string, params: Record<string, string | number | undef
   return body as T;
 }
 
+/** Asks for the first bytes of a song so the server has already found its stream when you press play. */
+const heated = new Set<string>();
+function heat(id: string) {
+  if (heated.has(id) || !/^(yt:|sc:)/.test(id)) return;
+  heated.add(id);
+  if (heated.size > 200) heated.clear();
+  fetch(`/api/stream?id=${encodeURIComponent(id)}`, { headers: { range: "bytes=0-1" } }).catch(() => heated.delete(id));
+}
+
 const download = (png: Uint8Array, name: string) => {
   const url = URL.createObjectURL(new Blob([png as BlobPart], { type: "image/png" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: `${name}.png` });
@@ -42,8 +51,8 @@ export function createWebBridge(): GlintBridge {
       radio: (id) => api("radio", { id }),
       track: (id) => api("track", { id }),
       songVersion: (title, artist, length, not) => api<string | null>("version", { title, artist, length, not }).catch(() => null),
-      prefetch: nothing,
-      warm: nothing,
+      prefetch: (id) => heat(id),
+      warm: (id) => heat(id),
       why: async () => null,
     },
     gate: {

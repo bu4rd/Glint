@@ -8,7 +8,10 @@ use glint_core::playback::{self, Resolved};
 use glint_core::sources::{self, Scope};
 use serde::Serialize;
 use std::collections::HashMap;
+use http_body_util::StreamBody;
+use hyper::body::{Bytes, Frame};
 use std::time::Duration;
+use tokio_stream::wrappers::ReceiverStream;
 use vercel_runtime::{run, service_fn, Error, Request, Response, ResponseBody};
 
 /// Largest slice of audio sent back per request. Browsers just ask for the next range.
@@ -114,6 +117,38 @@ fn audio(status: u16, mime: &str, content_range: Option<String>, body: Vec<u8>) 
     Ok(res.body(ResponseBody::from(body))?)
 }
 
+fn stream_body(mut res: reqwest::Response, status: u16, mime: &str, content_range: Option<String>, length: Option<String>) -> Result<Response<ResponseBody>, Error> {
+    let (tx, rx) = tokio::sync::mpsc::channel::<Result<Frame<Bytes>, Error>>(8);
+    tokio::spawn(async move {
+        loop {
+            match res.chunk().await {
+                Ok(Some(bytes)) => {
+                    if tx.send(Ok(Frame::data(bytes))).await.is_err() {
+                        break;
+                    }
+                }
+                Ok(None) => break,
+                Err(e) => {
+                    let _ = tx.send(Err(e.into())).await;
+                    break;
+                }
+            }
+        }
+    });
+    let mut out = Response::builder()
+        .status(status)
+        .header("content-type", mime)
+        .header("accept-ranges", "bytes")
+        .header("cache-control", "private, max-age=0, no-store");
+    if let Some(range) = content_range {
+        out = out.header("content-range", range);
+    }
+    if let Some(length) = length {
+        out = out.header("content-length", length);
+    }
+    Ok(out.body(ResponseBody::from(StreamBody::new(ReceiverStream::new(rx))))?)
+}
+
 async fn stream(id: &str, range: Option<&str>) -> Result<Response<ResponseBody>, Error> {
     if !playback::is_playable_id(id) {
         return fail(404, "Not found");
@@ -162,16 +197,20 @@ async fn stream(id: &str, range: Option<&str>) -> Result<Response<ResponseBody>,
                     return fail(502, &format!("The music service refused the stream (HTTP {status})"));
                 }
                 let content_range = res.headers().get("content-range").and_then(|v| v.to_str().ok()).map(str::to_owned);
+                let length = res.headers().get("content-length").and_then(|v| v.to_str().ok()).map(str::to_owned);
+
+                // Normal case: the music service honoured the range, so pass its bytes on as they
+                // arrive. Playback starts after the first packet instead of after the whole slice.
+                if status == 206 || (status == 200 && range.is_none()) {
+                    return stream_body(res, if range.is_some() { status } else { 200 }, &mime, content_range, length);
+                }
+
+                // It ignored the range and sent the whole file: slice it ourselves.
                 let body = res.bytes().await.map(|b| b.to_vec()).unwrap_or_default();
-                // Upstream may ignore the range and send the whole file: trim it ourselves.
-                let (status, content_range, body) = if status == 200 && body.len() as u64 > CHUNK {
-                    let size = body.len() as u64;
-                    let (start, end) = parse_range(range, size).unwrap_or((0, CHUNK - 1));
-                    (206, Some(format!("bytes {start}-{end}/{size}")), body[start as usize..=end as usize].to_vec())
-                } else {
-                    (if range.is_some() { status } else { 200 }, content_range, body)
-                };
-                return audio(status, &mime, content_range, body);
+                let size = body.len() as u64;
+                let (start, end) = parse_range(range, size).unwrap_or((0, CHUNK.min(size).saturating_sub(1)));
+                let slice = body.get(start as usize..=end as usize).unwrap_or_default().to_vec();
+                return audio(206, &mime, Some(format!("bytes {start}-{end}/{size}")), slice);
             }
         }
     }

@@ -125,3 +125,11 @@ html.phone .snow { display: none; }
 html.phone.lite :is(.backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl, .backdrop-blur-2xl, .backdrop-blur-3xl) { backdrop-filter: none; -webkit-backdrop-filter: none; }
 html.phone.lite :is(.blur-3xl, .blur-2xl, [class*="blur-[1"], [class*="blur-[8"], [class*="blur-[6"]) { display: none; }
 html.phone.lite .animate-pulse, html.phone.lite .animate-ping, html.phone.lite .animate-bounce { animation: none; }
+
+/* The website adds .lite to <html>: browsers repaint big blurs far slower than the desktop webview does. */
+.lite .snow { display: none; }
+.lite [class*="blur-[80px]"], .lite [class*="blur-[90px]"], .lite [class*="blur-[100px]"], .lite [class*="blur-[120px]"] {
+  filter: blur(36px) saturate(1.3) !important;
+}
+.lite [class*="blur-2xl"], .lite [class*="blur-3xl"] { filter: blur(24px) !important; }
+.lite [class*="backdrop-blur"] { backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }

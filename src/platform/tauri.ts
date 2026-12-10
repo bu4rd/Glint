@@ -173,7 +173,10 @@ function acceptDrops() {
 
 export async function installBridge() {
   if (!inTauri()) {
-    if (IN_WEB) window.glint = createWebBridge();
+    if (IN_WEB) {
+      document.documentElement.classList.add("lite");
+      window.glint = createWebBridge();
+    }
     return;
   }
   const bridge = createBridge();

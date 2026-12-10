@@ -99,7 +99,7 @@ pub fn run() {
                 let _ = std::fs::create_dir_all(&dir);
                 std::env::set_var("XDG_CONFIG_HOME", &dir);
             }
-            #[cfg(not(debug_assertions))]
+            #[cfg(all(desktop, not(debug_assertions)))]
             if !paths::PREVIEW {
                 let _ = app.deep_link().register_all();
             }

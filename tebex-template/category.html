@@ -1,0 +1,40 @@
+{% extends 'layout.html' %}
+{% block content %}
+<main class="container layout" style="padding-top:34px">
+  <aside class="sidebar">
+    <div class="panel"><h3>Categories</h3>
+      <ul class="cat-list">
+        {% for c in categories %}
+          <li><a href="{{ c.url }}" class="{% if c.id == category.id %}active{% endif %}">{{ c.name }}<span class="n">{{ c.packages|length }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% if goal %}
+    <div class="panel"><h3>Monthly goal</h3><div class="body">
+      <div class="goal-meta"><b>{{ goal.current }}</b><span>of {{ goal.target }}</span></div>
+      <div class="goal-bar"><i style="width:{{ goal.percent }}%"></i></div>
+    </div></div>
+    {% endif %}
+  </aside>
+
+  <section>
+    <div class="section-head"><div><h2>{{ category.name }}</h2><p>{{ category.description|raw }}</p></div></div>
+    <div class="grid">
+      {% for package in category.packages %}
+      <article class="card">
+        {% if package.sale %}<span class="ribbon">Sale</span>{% endif %}
+        <div class="art">{% if package.image %}<img src="{{ package.image }}" alt="{{ package.name }}">{% else %}🎁{% endif %}</div>
+        <div class="info">
+          <h4><a href="{{ package.url }}">{{ package.name }}</a></h4>
+          <p class="desc">{{ package.short_description|default('') }}</p>
+          <div class="price-row">
+            <span class="price">{{ package.price }}{% if package.sale %}<s>{{ package.original_price }}</s>{% endif %}</span>
+            <a class="btn primary" href="{{ package.add_url|default(package.url) }}">Add</a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+{% endblock %}

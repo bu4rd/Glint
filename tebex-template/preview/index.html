@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMP Store – Tebex template preview</title>
+<meta name="claude:search" content="Interactive preview of a dark Minecraft server webstore template in the style of a Tebex store. It has a header with a copyable server IP and cart, a hero banner, a category sidebar with a monthly goal and recent payments, product cards for ranks, crate keys and cosmetics, and a slide-out cart. Also called a Tebex theme or donation store mockup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container">
+    <a class="brand" href="#home"><span class="logo">S</span> SMP Store</a>
+    <nav class="nav" id="nav"></nav>
+    <div class="spacer"></div>
+    <button class="ip-chip" id="ip" title="Click to copy"><span class="lbl">IP</span> <b>play.yourserver.net</b> ⧉</button>
+    <button class="btn cart-btn" id="cartBtn">🛒 Cart <span class="count" id="count">0</span></button>
+  </div>
+</header>
+
+<section class="hero container" id="hero">
+  <div class="hero-card">
+    <span class="badge">Winter Sale · 25% off ranks</span>
+    <h1>Support the server.<br>Unlock the perks.</h1>
+    <p>Every purchase keeps the lights on and funds new seasons, events and builds. Grab a rank, a crate key or a cosmetic below.</p>
+    <div class="actions">
+      <a class="btn primary" href="#ranks">Browse ranks</a>
+      <a class="btn" href="#keys">Crate keys</a>
+    </div>
+  </div>
+</section>
+
+<main class="container layout">
+  <aside class="sidebar">
+    <div class="panel"><h3>Categories</h3><ul class="cat-list" id="cats"></ul></div>
+    <div class="panel"><h3>Monthly goal</h3><div class="body">
+      <div class="goal-meta"><b>$642</b><span>of $800</span></div>
+      <div class="goal-bar"><i style="width:80%"></i></div>
+      <div class="goal-meta"><span>80% funded</span><span>9 days left</span></div>
+    </div></div>
+    <div class="panel"><h3>Top donator</h3><div class="body top-donator">
+      <div class="avatar" style="display:grid;place-items:center;font-size:1.4rem">👑</div>
+      <div><b>BlockBaron</b><div style="color:var(--muted);font-size:.85rem">$120 this month</div></div>
+    </div></div>
+    <div class="panel"><h3>Recent payments</h3><div class="body"><ul class="pay-list" id="recent"></ul></div></div>
+  </aside>
+
+  <section>
+    <div class="section-head"><div><h2 id="title"></h2><p id="sub"></p></div></div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+
+<footer class="footer"><div class="container">
+  <span>© 2026 SMP Store. Not affiliated with Mojang or Microsoft.</span>
+  <span>Terms · Refunds · Support</span>
+</div></footer>
+
+<div class="drawer-bg" id="bg"></div>
+<aside class="drawer" id="drawer">
+  <header><h3>Your cart</h3><button class="x" id="close">✕</button></header>
+  <div class="items" id="items"></div>
+  <footer>
+    <input type="text" id="ign" placeholder="Minecraft username">
+    <div class="total"><span>Total</span><span id="total">$0.00</span></div>
+    <button class="btn green block" id="checkout">Checkout</button>
+  </footer>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const CATS = [
+  { id: 'ranks', icon: '👑', name: 'Ranks', sub: 'Permanent ranks with perks, kits and cosmetics.' },
+  { id: 'keys', icon: '🗝️', name: 'Crate Keys', sub: 'Open crates for rare loot and cosmetics.' },
+  { id: 'cosmetics', icon: '✨', name: 'Cosmetics', sub: 'Particles, tags and pets. No gameplay advantage.' },
+  { id: 'unban', icon: '🔓', name: 'Unban', sub: 'Appeal-approved players only.' },
+];
+const ITEMS = [
+  { id: 1, cat: 'ranks', name: 'Vip', price: 9.99, was: 12.99, icon: '🛡️', tier: '#4ea1ff', desc: 'Colored chat, /hat and the Vip kit.', tag: 'Sale' },
+  { id: 2, cat: 'ranks', name: 'Vip+', price: 19.99, was: 24.99, icon: '⚔️', tier: '#22d3a6', desc: 'Everything in Vip plus 3 homes and /fly in spawn.', tag: 'Popular', hot: 1 },
+  { id: 3, cat: 'ranks', name: 'Mvp', price: 34.99, was: 44.99, icon: '💎', tier: '#7c5cff', desc: 'All perks, 10 homes, priority queue and monthly keys.', tag: 'Sale' },
+  { id: 4, cat: 'ranks', name: 'Legend', price: 59.99, icon: '🔥', tier: '#ffb547', desc: 'The top rank. Every perk, custom tag and early access.' },
+  { id: 5, cat: 'keys', name: 'Common Key x5', price: 4.99, icon: '🗝️', tier: '#8d96b3', desc: 'Five keys for the Common crate.' },
+  { id: 6, cat: 'keys', name: 'Rare Key x3', price: 7.99, icon: '🔑', tier: '#4ea1ff', desc: 'Three keys for the Rare crate.' },
+  { id: 7, cat: 'keys', name: 'Epic Key x2', price: 9.99, icon: '🏺', tier: '#7c5cff', desc: 'Two keys for the Epic crate.', tag: 'Hot', hot: 1 },
+  { id: 8, cat: 'cosmetics', name: 'Flame Trail', price: 5.99, icon: '🔥', tier: '#ff7a45', desc: 'A blazing particle trail behind you.' },
+  { id: 9, cat: 'cosmetics', name: 'Custom Chat Tag', price: 3.99, icon: '🏷️', tier: '#22d3a6', desc: 'Pick your own tag, staff approved.' },
+  { id: 10, cat: 'cosmetics', name: 'Pet Fox', price: 6.49, icon: '🦊', tier: '#ffb547', desc: 'A cosmetic fox that follows you around.' },
+  { id: 11, cat: 'unban', name: 'Ban Appeal', price: 14.99, icon: '🔓', tier: '#8d96b3', desc: 'Only for eligible bans. Staff review applies.' },
+];
+const RECENT = [['Notch_Fan', 'Mvp', '2m ago'], ['AlexBuilds', 'Epic Key x2', '14m ago'], ['SkyWalker', 'Vip+', '1h ago'], ['Creeper99', 'Pet Fox', '3h ago']];
+
+const $ = id => document.getElementById(id);
+let cart = [], cat = 'ranks';
+try { cart = JSON.parse(sessionStorage.getItem('cart') || '[]'); } catch (e) {}
+const money = n => '$' + n.toFixed(2);
+const save = () => { try { sessionStorage.setItem('cart', JSON.stringify(cart)); } catch (e) {} };
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800); }
+
+function renderNav() {
+  $('nav').innerHTML = CATS.slice(0, 3).map(c => `<a href="#${c.id}" class="${c.id === cat ? 'active' : ''}">${c.name}</a>`).join('');
+  $('cats').innerHTML = CATS.map(c => {
+    const n = ITEMS.filter(i => i.cat === c.id).length;
+    return `<li><button class="${c.id === cat ? 'active' : ''}" data-cat="${c.id}"><span class="ico">${c.icon}</span>${c.name}<span class="n">${n}</span></button></li>`;
+  }).join('');
+}
+function renderGrid() {
+  const c = CATS.find(x => x.id === cat);
+  $('title').textContent = c.name; $('sub').textContent = c.sub;
+  $('grid').innerHTML = ITEMS.filter(i => i.cat === cat).map(i => `
+    <article class="card" style="--tier:${i.tier}">
+      ${i.tag ? `<span class="ribbon ${i.hot ? 'hot' : ''}">${i.tag}</span>` : ''}
+      <div class="art">${i.icon}</div>
+      <div class="info">
+        <h4>${i.name}</h4><p class="desc">${i.desc}</p>
+        <div class="price-row"><span class="price">${money(i.price)}${i.was ? `<s>${money(i.was)}</s>` : ''}</span>
+        <button class="btn primary" data-add="${i.id}">Add</button></div>
+      </div>
+    </article>`).join('');
+}
+function renderCart() {
+  $('count').textContent = cart.length;
+  $('items').innerHTML = cart.length ? cart.map((id, idx) => {
+    const i = ITEMS.find(x => x.id === id);
+    return `<div class="line"><div class="ico">${i.icon}</div><div class="nm">${i.name}<small>${money(i.price)}</small></div><button class="x" data-rm="${idx}">✕</button></div>`;
+  }).join('') : '<div class="empty">Your cart is empty.</div>';
+  $('total').textContent = money(cart.reduce((s, id) => s + ITEMS.find(x => x.id === id).price, 0));
+}
+function route() {
+  const h = location.hash.slice(1);
+  if (CATS.some(c => c.id === h)) cat = h;
+  renderNav(); renderGrid();
+}
+function openCart(o) { $('drawer').classList.toggle('open', o); $('bg').classList.toggle('open', o); }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-cat],[data-add],[data-rm]'); if (!t) return;
+  if (t.dataset.cat) { cat = t.dataset.cat; history.replaceState(null, '', '#' + cat); renderNav(); renderGrid(); }
+  if (t.dataset.add) { cart.push(+t.dataset.add); save(); renderCart(); toast('Added to cart'); }
+  if (t.dataset.rm) { cart.splice(+t.dataset.rm, 1); save(); renderCart(); }
+});
+$('cartBtn').onclick = () => openCart(true);
+$('close').onclick = $('bg').onclick = () => openCart(false);
+$('checkout').onclick = () => toast(cart.length ? 'Preview only – checkout is handled by Tebex' : 'Cart is empty');
+$('ip').onclick = () => { try { navigator.clipboard.writeText('play.yourserver.net').then(() => toast('IP copied'), () => toast('play.yourserver.net')); } catch (e) { toast('play.yourserver.net'); } };
+$('recent').innerHTML = RECENT.map(r => `<li><div class="avatar" style="display:grid;place-items:center">⛏️</div><div><b>${r[0]}</b><small>${r[1]} · ${r[2]}</small></div></li>`).join('');
+addEventListener('hashchange', route);
+route(); renderCart();
+</script>
+</body>
+</html>

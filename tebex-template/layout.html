@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ webstore.name }}{% if title %} – {{ title }}{% endif %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  {# NOTE: adjust the asset helper to match the Tebex theme editor (upload style.css as an asset). #}
+  <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+  {{ head|raw }}
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <a class="brand" href="{{ webstore.url }}"><span class="logo">{{ webstore.name|first|upper }}</span> {{ webstore.name }}</a>
+      <nav class="nav">
+        {% for category in categories %}
+          <a href="{{ category.url }}" {% if category.active %}class="active"{% endif %}>{{ category.name }}</a>
+        {% endfor %}
+      </nav>
+      <div class="spacer"></div>
+      <button class="ip-chip" onclick="navigator.clipboard.writeText('play.yourserver.net')"><span class="lbl">IP</span> <b>play.yourserver.net</b> ⧉</button>
+      <a class="btn cart-btn" href="{{ basket_url }}">🛒 Cart <span class="count">{{ basket.quantity|default(0) }}</span></a>
+    </div>
+  </header>
+
+  {% block content %}{% endblock %}
+
+  <footer class="footer"><div class="container">
+    <span>© {{ "now"|date("Y") }} {{ webstore.name }}. Not affiliated with Mojang or Microsoft.</span>
+    <span>{{ footer|raw }}</span>
+  </div></footer>
+  {{ footer_scripts|raw }}
+</body>
+</html>

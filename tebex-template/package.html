@@ -1,0 +1,16 @@
+{% extends 'layout.html' %}
+{% block content %}
+<main class="container" style="padding:34px 0 70px">
+  <div class="pkg">
+    <div class="panel content">
+      <h1>{{ package.name }}</h1>
+      <div>{{ package.description|raw }}</div>
+    </div>
+    <aside class="panel"><h3>Purchase</h3><div class="body" style="display:grid;gap:12px">
+      <div class="price" style="font-size:1.8rem">{{ package.price }}</div>
+      <a class="btn green block" href="{{ package.add_url|default('#') }}">Add to cart</a>
+      <a class="btn block" href="{{ category.url|default(webstore.url) }}">← Back</a>
+    </div></aside>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ webstore.name }}{% if title %} – {{ title }}{% endif %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+  {# Adjust the asset helper to your Tebex theme editor setup. #}
+  <link rel="stylesheet" href="{{ asset('css/style.css') }}">
+  {{ head|raw }}
+</head>
+<body>
+<header class="banner"><div class="wrap">
+  <div class="banner-top">
+    <a class="chip" href="#" onclick="navigator.clipboard.writeText('play.yourserver.net');return false"><span class="ico">⧉</span><span><b>play.yourserver.net</b><small><i class="dot"></i> Click to copy IP</small></span></a>
+    <a class="logo-slot" href="{{ webstore.url }}"><div class="logo-text">{{ webstore.name }}</div></a>
+    <a class="chip right" href="https://discord.gg/yourinvite"><span class="ico">💬</span><span><b>Discord Server</b><small>Join the community</small></span></a>
+  </div>
+</div></header>
+
+<div class="wrap">
+  <div class="basket-bar">
+    <div class="basket"><span class="bag">🛍️</span><div><b>Basket</b><small>{% if basket.quantity %}{{ basket.quantity }} items · {{ basket.total }}{% else %}Empty{% endif %}</small></div></div>
+    <div class="secure">✔ Secure checkout <span class="by">by Tebex</span></div>
+    <div class="bar-right">
+      <a class="btn glass" href="{{ basket_url }}">View basket</a>
+      <a class="login" href="{{ login_url|default('#') }}"><b>Login</b><small>to start shopping</small></a>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">{% block content %}{% endblock %}</main>
+
+<footer class="footer"><div class="wrap">
+  <div class="fgrid">
+    <div><div class="logo-text" style="font-size:1.6rem;filter:none">{{ webstore.name }}</div><p>Not an official Minecraft service. Not approved by or associated with Mojang or Microsoft.</p></div>
+    <div><h6>Links</h6><a href="#">Terms</a><a href="#">Privacy</a></div>
+    <div><h6>Contact</h6><p>Questions? Write to us on Discord.</p></div>
+  </div>
+  <div class="fine"><span>© {{ "now"|date("Y") }} {{ webstore.name }}</span><span>{{ footer|raw }}</span></div>
+</div></footer>
+{{ footer_scripts|raw }}
+</body>
+</html>

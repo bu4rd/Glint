@@ -1,0 +1,16 @@
+{% extends 'layout.html' %}
+{% block content %}
+<div class="crumbs"><a class="btn pill" href="{{ webstore.url }}">← Homepage</a></div>
+<p class="note">All prices incl. VAT. Delivered in-game.</p>
+<div class="products">
+  {% for package in category.packages %}
+  <article class="product">
+    <div class="art">{% if package.image %}<img src="{{ package.image }}" alt="{{ package.name }}">{% else %}🎁{% endif %}</div>
+    <h5><a href="{{ package.url }}">{{ package.name }}</a></h5>
+    <div class="price">{{ package.price }}</div>
+    <div class="buy"><a class="btn yellow" href="{{ package.add_url|default(package.url) }}">Add to basket</a></div>
+  </article>
+  {% endfor %}
+</div>
+<section class="play"><h3>Play {{ webstore.name }}</h3><p>Minecraft › Multiplayer › Add Server</p><div class="ip-box">play.yourserver.net</div><div class="ghost">PLAY</div></section>
+{% endblock %}

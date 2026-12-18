@@ -1,0 +1,21 @@
+{% extends 'layout.html' %}
+{% block content %}
+{% set cls = ['ranks', 'keys', 'gens', 'soon'] %}
+<div class="tiles">
+  {% for c in categories %}
+  <a class="tile {{ cls[loop.index0 % 4] }}" href="{{ c.url }}">
+    <h3>{{ c.name }}</h3><p>{{ c.description|striptags|slice(0, 40) }}</p>
+    <span class="btn yellow">View {{ c.name|lower }}</span>
+    <div class="ghost">{{ c.name }}</div>
+  </a>
+  {% endfor %}
+</div>
+<div class="info-row">
+  <div class="card"><h4>Server Costs</h4><p class="sub">Every purchase helps pay for the server</p>
+    {% if goal %}<div class="goal-top"><span class="coin">€</span>{{ goal.current }} <small>/ {{ goal.target }}</small></div>
+    <div class="bar"><i style="width:{{ goal.percent }}%"></i></div>{% endif %}
+  </div>
+  <div class="card"><h4>Support &amp; questions</h4><p class="sub">Bought something and it did not arrive after 20 minutes? Open a ticket on our Discord.</p><a class="btn blurple" href="https://discord.gg/yourinvite">Open a ticket</a></div>
+</div>
+<section class="play"><h3>Play {{ webstore.name }}</h3><p>Minecraft › Multiplayer › Add Server</p><div class="ip-box">play.yourserver.net</div><div class="ghost">PLAY</div></section>
+{% endblock %}

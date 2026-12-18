@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Store – Tebex template preview</title>
+<meta name="claude:search" content="Interactive preview of a dark navy and magenta Minecraft server webstore template. It has a banner header with server IP and Discord chips, a pink basket and checkout bar, colourful gradient category tiles for ranks, keys and gens, a server costs goal bar, a support card, a play-now call to action and a footer. A second page shows product cards with an add to basket button. Also called a Tebex theme mockup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+
+<header class="banner"><div class="wrap">
+  <div class="banner-top">
+    <button class="chip" id="ipChip" style="background:none;border:0;text-align:left"><span class="ico">⧉</span><span><b>play.yourserver.net</b><small><i class="dot"></i> 42 players online</small></span></button>
+    <a class="logo-slot" href="#home"><div class="logo-text">Your<br>Server</div></a>
+    <a class="chip right" href="#home"><span class="ico">💬</span><span><b>Discord Server</b><small><i class="dot"></i> 1,280 members online</small></span></a>
+  </div>
+</div></header>
+
+<div class="wrap">
+  <div class="basket-bar">
+    <div class="basket"><span class="bag">🛍️</span><div><b>Basket</b><small id="basketText">Empty</small></div></div>
+    <div class="secure">✔ Secure checkout <span class="by">by Tebex</span><small>Preview of a store template</small></div>
+    <div class="bar-right">
+      <div class="sel"><select aria-label="Currency"><option>EUR</option><option>USD</option><option>GBP</option></select><select aria-label="Country"><option>ES</option><option>US</option><option>GB</option></select></div>
+      <div class="login"><b>Login</b><small>to start shopping</small></div>
+    </div>
+  </div>
+</div>
+
+<main class="wrap" id="app"></main>
+
+<footer class="footer"><div class="wrap">
+  <div class="fgrid">
+    <div><div class="logo-text" style="font-size:1.6rem;filter:none">Your Server</div><p>A survival PvP server. Not an official Minecraft service. Not approved by or associated with Mojang or Microsoft.</p></div>
+    <div><h6>Links</h6><a href="#home">Terms</a><a href="#home">Privacy</a><a href="#home">Legal notice</a></div>
+    <div><h6>Contact</h6><p>Questions? Write to us on Discord.</p><span class="btn blurple">💬 Join our Discord</span></div>
+  </div>
+  <div class="fine"><span>© 2026 Your Server</span><span>Payments by Tebex Limited</span></div>
+</div></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const CATS = {
+  ranks: { name: 'Ranks', sub: 'Stand out in chat', cls: 'ranks', art: '👑',
+    items: [['Vip', 4.99, '🛡️', 'rgba(42,109,244,.4)'], ['Mvp', 9.99, '💎', 'rgba(169,75,255,.4)'], ['Legend', 19.99, '🔥', 'rgba(255,154,31,.4)']] },
+  keys: { name: 'Crate Keys', sub: 'Open crates all spawn', cls: 'keys', art: '🗝️',
+    items: [['Normal Key', 1.99, '🗝️', 'rgba(53,224,138,.35)'], ['Gold Key', 3.99, '🔑', 'rgba(255,201,40,.4)'], ['Special Key', 5.99, '🏺', 'rgba(124,58,237,.45)']] },
+  gens: { name: 'Gens', sub: 'Items that earn for you', cls: 'gens', art: '⚙️',
+    items: [['Basic Gen', 2.99, '⛏️', 'rgba(255,154,31,.4)'], ['Super Gen', 6.99, '⚙️', 'rgba(236,47,152,.4)'], ['Mega Gen', 11.99, '🧰', 'rgba(42,109,244,.4)']] },
+};
+const $ = id => document.getElementById(id);
+let basket = [];
+try { basket = JSON.parse(sessionStorage.getItem('b') || '[]'); } catch (e) {}
+const eur = n => '€' + n.toFixed(2);
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1700); };
+function renderBasket() {
+  const n = basket.reduce((s, b) => s + b.q, 0), tot = basket.reduce((s, b) => s + b.q * b.p, 0);
+  $('basketText').textContent = n ? `${n} item${n > 1 ? 's' : ''} · ${eur(tot)}` : 'Empty';
+}
+const playCta = `<section class="play"><h3>Play YourServer</h3><p>Minecraft › Multiplayer › Add Server</p>
+  <div class="ip-box">play.yourserver.net <button class="btn yellow" data-copy>Copy IP</button></div>
+  <div class="ghost">PLAY</div><div class="art">⛏️</div></section>`;
+function home() {
+  const t = Object.entries(CATS).map(([k, c]) => `<a class="tile ${c.cls}" href="#${k}"><h3>${c.name}</h3><p>${c.sub}</p><span class="btn yellow">View ${c.name.toLowerCase()}</span><div class="ghost">${k}</div><div class="art">${c.art}</div></a>`).join('');
+  return `<div class="tiles">${t}
+    <div class="tile soon"><h3>Soon</h3><p>Something new is coming</p><span class="btn glass">Coming soon</span><div class="ghost">SOON</div><div class="art">🚧</div></div></div>
+  <div class="info-row">
+    <div class="card"><h4>Server Costs</h4><p class="sub">Every purchase helps pay for the server</p>
+      <div class="goal-top"><span class="coin">€</span>€412 <small>/ €600 goal</small></div>
+      <div class="bar"><i style="width:69%"></i></div><div class="goal-meta"><span>Monthly goal</span><span>69%</span></div></div>
+    <div class="card"><h4>Support &amp; questions</h4><p class="sub">Bought something and it did not arrive after 20 minutes? Open a ticket on our Discord and we will help you.</p><span class="btn blurple">💬 Open a ticket</span></div>
+  </div>${playCta}`;
+}
+function category(k) {
+  const c = CATS[k];
+  const cards = c.items.map(([n, p, a, g], i) => `<article class="product" style="--glow:${g}"><div class="art">${a}</div><h5>${n}</h5><div class="price">${eur(p)}</div>
+    <div class="buy"><input class="qty" type="number" min="1" value="1" id="q-${k}-${i}"><button class="btn yellow" data-add="${k}|${i}">Add to basket</button></div></article>`).join('');
+  return `<div class="crumbs"><a class="btn pill" href="#home">← Homepage</a></div><p class="note">All prices in EUR incl. VAT. Delivered in-game.</p>
+  <div class="products">${cards}</div>${playCta}`;
+}
+function route() { const h = location.hash.slice(1); $('app').innerHTML = CATS[h] ? category(h) : home(); window.scrollTo(0, 0); }
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-add]'), c = e.target.closest('[data-copy]');
+  if (a) { const [k, i] = a.dataset.add.split('|'), it = CATS[k].items[+i], q = Math.max(1, +$(`q-${k}-${i}`).value || 1);
+    const ex = basket.find(b => b.n === it[0]); ex ? ex.q += q : basket.push({ n: it[0], p: it[1], q });
+    try { sessionStorage.setItem('b', JSON.stringify(basket)); } catch (_) {} renderBasket(); toast(it[0] + ' added to basket'); }
+  if (c) copyIp();
+});
+function copyIp() { try { navigator.clipboard.writeText('play.yourserver.net').then(() => toast('IP copied'), () => toast('play.yourserver.net')); } catch (e) { toast('play.yourserver.net'); } }
+$('ipChip').onclick = copyIp;
+addEventListener('hashchange', route); route(); renderBasket();
+</script>
+</body>
+</html>

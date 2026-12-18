@@ -1,0 +1,10 @@
+{% extends 'layout.html' %}
+{% block content %}
+<div class="crumbs"><a class="btn pill" href="{{ category.url|default(webstore.url) }}">← Back</a></div>
+<div class="card">
+  <h4 style="font-size:1.4rem">{{ package.name }}</h4>
+  <div class="sub">{{ package.price }}</div>
+  <div>{{ package.description|raw }}</div>
+  <p><a class="btn yellow" href="{{ package.add_url|default('#') }}">Add to basket</a></p>
+</div>
+{% endblock %}

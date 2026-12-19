@@ -1,0 +1,16 @@
+[package]
+name = "bedrock-limbo"
+version = "0.1.0"
+edition = "2021"
+description = "A tiny Minecraft limbo server: one bedrock block, Velocity modern forwarding, no world."
+license = "MIT"
+
+# No dependencies on purpose: smaller binary, smaller RAM, nothing to audit.
+[dependencies]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

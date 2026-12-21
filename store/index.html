@@ -108,6 +108,16 @@ a{color:inherit;text-decoration:none}
 .tot{display:flex;justify-content:space-between;font-weight:700;font-size:18px;margin-bottom:14px}
 .foot .btn{width:100%;justify-content:center}
 .foot .note{color:#ff6578;font-size:13px;font-weight:600;margin-top:10px;text-align:center;min-height:18px}
+
+.goal{margin-top:18px;padding:34px 40px 38px;text-align:center}
+.goal h3{font-size:23px;font-weight:700;margin-bottom:6px}
+.goal .gt{font-size:34px;font-weight:800;margin:6px 0 24px}
+.goal .gt span{color:#ff6578}
+.gbar{position:relative;height:18px;border-radius:99px;background:#252525;border:1px solid #333;margin:0 14px}
+.gfill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,#e03450,#a3132c);box-shadow:0 0 14px rgba(230,57,80,.5);transition:width .8s ease;min-width:0}
+.gknob{position:absolute;top:50%;left:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:linear-gradient(180deg,#ff6a7e,#b8102b);border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.5);transition:left .8s ease}
+.gscale{display:flex;justify-content:space-between;margin:16px 14px 0;color:#9a9a9a;font-weight:700;font-size:15px}
+@media(max-width:900px){.goal{padding:26px 18px 30px}.goal .gt{font-size:28px}}
 </style>
 </head>
 <body>
@@ -154,6 +164,13 @@ a{color:inherit;text-decoration:none}
     <div class="card"><h3>Information</h3><p>We work hard to keep our server online and to implement new features. Purchasing in our store shows us your full support. You actively take part in our journey and support our team, to keep the server running in the next months and years.</p></div>
     <div class="card"><h3>Privacy</h3><p>The checkout process is operated by Tebex, our licenced reseller and one of the biggest gaming monitarisation providers. Your data is only processed by Tebex and not by us. This gives you full security. If you have any questions about this, feel free to contact us.</p></div>
   </div>
+  <div class="card goal">
+    <h3>Donation Goal</h3>
+    <div class="gt"><span id="gcur">0</span> out of <span id="gmax">50</span></div>
+    <div class="gbar" role="progressbar" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0" id="gbar"><div class="gfill" id="gfill"></div><div class="gknob" id="gknob"></div></div>
+    <div class="gscale"><span>0</span><span id="gend">50</span></div>
+  </div>
+
 </div>
 <script>
 let end=Date.now()+((6*24+22)*3600+50*60+40)*1000;
@@ -235,6 +252,12 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
 const SERVER_IP='';/* put your server IP here; the clipboard button copies it (falls back to the store name) */
 $('copyBtn').onclick=async()=>{const t=SERVER_IP||'Bloom Vanilla';try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}
 const tip=$('tip');tip.classList.add('on');setTimeout(()=>tip.classList.remove('on'),1200)};
+/* Donation goal: update DONATION_RAISED as donations come in */
+const DONATION_GOAL=50,DONATION_RAISED=0;
+(function(){const pct=Math.max(0,Math.min(1,DONATION_RAISED/DONATION_GOAL))*100;
+$('gcur').textContent=DONATION_RAISED;$('gmax').textContent=DONATION_GOAL;$('gend').textContent=DONATION_GOAL;
+$('gbar').setAttribute('aria-valuenow',DONATION_RAISED);$('gbar').setAttribute('aria-valuemax',DONATION_GOAL);
+requestAnimationFrame(()=>{$('gfill').style.width=pct+'%';$('gknob').style.left=pct+'%'})})();
 renderLoginBtn();renderCart();
 </script>
 </body>

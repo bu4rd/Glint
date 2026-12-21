@@ -116,7 +116,7 @@ a{color:inherit;text-decoration:none}
 .gbar{position:relative;height:12px;border-radius:99px;background:#252525;border:1px solid #333;margin:0 14px}
 .gfill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:99px;background:linear-gradient(90deg,#e03450,#a3132c);box-shadow:0 0 14px rgba(230,57,80,.5);transition:width .8s ease;min-width:0}
 .gknob{position:absolute;top:50%;left:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:linear-gradient(180deg,#ff6a7e,#b8102b);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5);transition:left .8s ease}
-.gnote{margin-top:14px;color:#cfcfcf;font-size:14px;font-weight:500}
+.gnote{margin:4px 0 8px;color:#cfcfcf;font-size:14px;font-weight:500}
 .gscale{display:flex;justify-content:space-between;margin:10px 14px 0;color:#9a9a9a;font-weight:700;font-size:13px}
 @media(max-width:900px){.goal{padding:16px 16px 18px}.goal .gt{font-size:21px}}
 </style>
@@ -163,10 +163,10 @@ a{color:inherit;text-decoration:none}
 
   <div class="card goal">
     <h3>Donation Goal</h3>
+    <p class="gnote">Every payment helps us pay for the server.</p>
     <div class="gt"><span id="gcur">£0</span> out of <span id="gmax">£50</span></div>
     <div class="gbar" role="progressbar" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0" id="gbar"><div class="gfill" id="gfill"></div><div class="gknob" id="gknob"></div></div>
     <div class="gscale"><span>£0</span><span id="gend">£50</span></div>
-    <p class="gnote">Every payment helps us pay for the server.</p>
   </div>
 
   <div class="info">

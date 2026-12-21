@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MossPVP Store</title>
+<meta name="claude:search" content="A dark-themed Minecraft server web store front page with a green accent. It shows a store header with login and cart buttons, a 50% server launch sale banner with a live countdown, big Ranks and Coins category tiles, and Information and Privacy cards. Resembles a Tebex store page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#111;color:#fff;font-family:'Poppins',sans-serif;min-height:100vh}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1314px;margin:0 auto;padding:0 12px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;height:90px;font-size:16px;color:#d0d0d0}
+.top .l{display:flex;align-items:center;gap:10px}
+.top .r{display:flex;align-items:center;gap:28px}
+.top svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card{background:#171717;border:3px solid #272727;border-radius:14px}
+.head{height:112px;display:flex;align-items:center;justify-content:space-between;padding:0 34px}
+.brand{display:flex;align-items:center;gap:15px}
+.brand .ic{width:60px;height:60px;border-radius:50%;background:#2c4018;display:flex;align-items:center;justify-content:center}
+.brand .ic svg{width:22px;height:22px}
+.brand h1{font-size:24px;font-weight:700;line-height:1.2}
+.brand p{color:#6fd02c;font-weight:600;font-size:16px}
+.btns{display:flex;gap:14px}
+.btn{height:51px;padding:0 26px;border-radius:7px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;cursor:pointer;border:0;font-family:inherit}
+.btn.login{background:#1a1a1a;border:1px solid #3a3a3a;color:#eee;padding:0 26px}
+.btn.cart{background:#6fd02c;color:#fff}
+.btn svg{width:19px;height:19px}
+.sale{margin-top:24px;height:170px;position:relative;display:flex;align-items:center;padding:0 32px}
+.sale .tag{width:250px;height:88px;background:#4cd964;color:#1c4a12;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800}
+.sale .title{position:absolute;left:424px;font-size:30px;font-weight:800;letter-spacing:-.2px}
+.sale .time{margin-left:auto;background:#252525;border-radius:9px;height:96px;width:344px;display:flex;justify-content:space-around;align-items:center}
+.time div{text-align:center}
+.time b{display:block;font-size:30px;font-weight:700;line-height:1.1}
+.time span{font-size:11px;font-weight:700;color:#6a6a6a;letter-spacing:1.5px}
+.sale:after{content:"";position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);width:93px;height:7px;background:#4cc92f;border-radius:4px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:30px}
+.tile{height:258px;border:3px solid #7ed321;border-radius:14px;background:#3d5c14;position:relative;overflow:hidden;display:block}
+.tile:before{content:"";position:absolute;left:0;top:0;bottom:0;width:324px;background:#5f8c20;border-radius:0 50px 50px 0/0 50% 50% 0}
+.tile .tx{position:relative;padding:86px 0 0 45px}
+.tile h2{font-size:38px;font-weight:800;letter-spacing:.3px}
+.tile p{font-size:23px;font-weight:600;margin-top:20px}
+.tile svg{position:absolute;right:50px;top:50%;transform:translateY(-50%)}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:36px}
+.info .card{padding:38px 40px;text-align:center;min-height:200px}
+.info h3{font-size:23px;font-weight:700;margin-bottom:22px}
+.info p{color:#cfcfcf;font-size:16px;line-height:30px;padding:0 6px}
+@media(max-width:800px){.tiles,.info{grid-template-columns:1fr}.sale{flex-wrap:wrap;height:auto;padding:20px;gap:16px}.sale .title{position:static}.sale .time{margin:0;width:100%}.head{padding:0 16px}.top .r{gap:14px;font-size:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="l" href="#"><svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Homepage</a>
+    <div class="r"><a href="#">News</a><a href="#">Forums</a><a href="#" style="display:flex;gap:8px;align-items:center">More <svg viewBox="0 0 24 24" style="width:13px"><path d="M6 9l6 6 6-6"/></svg></a><a href="#" style="display:flex;gap:4px;align-items:center">₹ INR <svg viewBox="0 0 24 24" style="width:13px"><path d="M6 9l6 6 6-6"/></svg></a></div>
+  </div>
+
+  <div class="card head">
+    <div class="brand">
+      <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="14" rx="3" fill="#7bd13a" opacity=".65"/><rect x="8" y="3" width="13" height="14" rx="3" fill="#8be046"/></svg></div>
+      <div><h1>MossPVP</h1><p>Welcome to our store!</p></div>
+    </div>
+    <div class="btns">
+      <a class="btn login" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Login</a>
+      <a class="btn cart" href="#"><svg viewBox="0 0 24 24" fill="#fff"><path d="M2 3h3l.6 2H22l-2.4 9H7.8l.4 2H20v2H6.5L3.4 5H2z"/><circle cx="9" cy="21" r="1.6"/><circle cx="18" cy="21" r="1.6"/></svg>Cart</a>
+    </div>
+  </div>
+
+  <div class="card sale">
+    <div class="tag">50% SALE</div>
+    <div class="title">SERVER LAUNCH SALE</div>
+    <div class="time">
+      <div><b id="d">06</b><span>DAYS</span></div>
+      <div><b id="h">22</b><span>HRS</span></div>
+      <div><b id="m">50</b><span>MIN</span></div>
+      <div><b id="s">40</b><span>SEC</span></div>
+    </div>
+  </div>
+
+  <div class="tiles">
+    <a class="tile" href="#"><div class="tx"><h2>RANKS</h2><p>Click to view</p></div>
+      <svg width="110" height="150" viewBox="0 0 22 30" shape-rendering="crispEdges">
+        <rect x="8" y="1" width="6" height="1" fill="#f5b800"/><rect x="7" y="2" width="8" height="2" fill="#ffd23a"/><rect x="9" y="0" width="1" height="1" fill="#ffd23a"/><rect x="12" y="0" width="1" height="1" fill="#ffd23a"/>
+        <rect x="2" y="5" width="4" height="19" fill="#27a9e8"/><rect x="3" y="5" width="1" height="19" fill="#7fd6ff"/><rect x="16" y="5" width="4" height="19" fill="#27a9e8"/><rect x="18" y="5" width="1" height="19" fill="#7fd6ff"/>
+        <rect x="6" y="4" width="10" height="24" fill="#3b1a85"/><rect x="7" y="5" width="8" height="21" fill="#4a21a6"/>
+        <rect x="8" y="14" width="6" height="3" fill="#f5b800"/><rect x="8" y="12" width="1" height="2" fill="#ffd23a"/><rect x="10" y="11" width="2" height="3" fill="#ffd23a"/><rect x="13" y="12" width="1" height="2" fill="#ffd23a"/>
+        <rect x="8" y="26" width="3" height="3" fill="#2a1060"/><rect x="12" y="26" width="3" height="3" fill="#2a1060"/>
+      </svg></a>
+    <a class="tile" href="#"><div class="tx"><h2>COINS</h2><p>Click to view</p></div>
+      <svg width="130" height="110" viewBox="0 0 26 22" shape-rendering="crispEdges">
+        <rect x="8" y="9" width="12" height="11" fill="#8a5a28"/><rect x="5" y="12" width="4" height="8" fill="#7a4d20"/><rect x="18" y="13" width="4" height="7" fill="#6e451c"/><rect x="9" y="10" width="3" height="6" fill="#a8742f"/>
+        <rect x="10" y="4" width="9" height="6" fill="#f2b21a"/><rect x="8" y="6" width="3" height="4" fill="#ffd23a"/><rect x="13" y="2" width="5" height="4" fill="#ffd23a"/><rect x="16" y="5" width="4" height="3" fill="#d99a10"/><rect x="11" y="5" width="2" height="2" fill="#fff0a0"/>
+        <rect x="2" y="17" width="4" height="3" fill="#f2b21a"/><rect x="3" y="17" width="2" height="1" fill="#ffd23a"/><rect x="20" y="17" width="5" height="3" fill="#f2b21a"/><rect x="21" y="17" width="3" height="1" fill="#ffd23a"/>
+      </svg></a>
+  </div>
+
+  <div class="info">
+    <div class="card"><h3>Information</h3><p>We work hard to keep our server online and to implement new features. Purchasing in our store shows us your full support. You actively take part in our journey and support our team, to keep the server running in the next months and years.</p></div>
+    <div class="card"><h3>Privacy</h3><p>The checkout process is operated by Tebex, our licenced reseller and one of the biggest gaming monitarisation providers. Your data is only processed by Tebex and not by us. This gives you full security. If you have any questions about this, feel free to contact us.</p></div>
+  </div>
+</div>
+<script>
+let end=Date.now()+((6*24+22)*3600+50*60+40)*1000;
+const p=n=>String(n).padStart(2,'0');
+function tick(){let t=Math.max(0,Math.floor((end-Date.now())/1000));
+d.textContent=p(Math.floor(t/86400));h.textContent=p(Math.floor(t%86400/3600));m.textContent=p(Math.floor(t%3600/60));s.textContent=p(t%60)}
+tick();setInterval(tick,1000);
+</script>
+</body>
+</html>

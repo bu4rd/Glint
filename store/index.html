@@ -122,17 +122,17 @@ a{color:inherit;text-decoration:none}
 .gscale{display:flex;justify-content:space-between;margin:10px 14px 0;color:#9a9a9a;font-weight:700;font-size:13px}
 @media(max-width:900px){.goal{padding:16px 16px 18px}.goal .gt{font-size:21px}}
 
-.foot3{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:44px;padding:40px 12px 10px;border-top:1px solid #272727}
+.foot3{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin:10px 0 18px;padding:36px 0 14px}
 .foot3 h4{font-size:24px;font-weight:700;margin-bottom:14px}
 .foot3 p{color:#bdbdbd;font-size:15px;line-height:24px;margin-bottom:18px;max-width:380px}
-.fbtn{display:inline-flex;align-items:center;gap:12px;height:50px;padding:0 28px;border-radius:12px;font-weight:700;font-size:16px;color:#fff;cursor:pointer;border:0;font-family:inherit;background:linear-gradient(180deg,#ff6a7e 0%,#e63950 48%,#b8102b 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.18),0 6px 16px rgba(230,57,80,.3);text-shadow:0 1px 2px rgba(0,0,0,.25);transition:filter .15s,transform .15s;position:relative}
-.fbtn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.fbtn{display:inline-flex;align-items:center;gap:12px;height:50px;padding:0 28px;border-radius:12px;font-weight:700;font-size:16px;color:#fff;cursor:pointer;border:0;font-family:inherit;background:#e63950;box-shadow:none;text-shadow:none;transition:background .15s;position:relative}
+.fbtn:hover{background:#f0475e}
 .fbtn svg{width:22px;height:22px;fill:#fff;flex:none}
 .soc{display:flex;gap:14px;flex-wrap:wrap}
 .soc .fbtn{width:58px;height:58px;padding:0;justify-content:center}
 .soc .fbtn svg{width:28px;height:28px}
 .fbtn .tip{top:-34px}
-@media(max-width:900px){.foot3{grid-template-columns:1fr;gap:30px;text-align:center;margin-top:30px;padding-top:30px}.foot3 p{margin-left:auto;margin-right:auto}.soc{justify-content:center}}
+@media(max-width:900px){.foot3{grid-template-columns:1fr;gap:30px;text-align:center;margin:6px 0 10px;padding-top:26px}.foot3 p{margin-left:auto;margin-right:auto}.soc{justify-content:center}}
 </style>
 </head>
 <body>
@@ -177,12 +177,6 @@ a{color:inherit;text-decoration:none}
     <div class="gscale"><span>£0</span><span id="gend">£50</span></div>
   </div>
 
-  <div class="info">
-    <div class="card"><h3>Information</h3><p>We work hard to keep our server online and to implement new features. Purchasing in our store shows us your full support. You actively take part in our journey and support our team, to keep the server running in the next months and years.</p></div>
-    <div class="card"><h3>Privacy</h3><p>The checkout process is operated by Tebex, our licenced reseller and one of the biggest gaming monitarisation providers. Your data is only processed by Tebex and not by us. This gives you full security. If you have any questions about this, feel free to contact us.</p></div>
-  </div>
-
-
   <div class="foot3">
     <div>
       <h4>Play Now</h4>
@@ -203,6 +197,12 @@ a{color:inherit;text-decoration:none}
       </div>
     </div>
   </div>
+  <div class="info">
+    <div class="card"><h3>Information</h3><p>We work hard to keep our server online and to implement new features. Purchasing in our store shows us your full support. You actively take part in our journey and support our team, to keep the server running in the next months and years.</p></div>
+    <div class="card"><h3>Privacy</h3><p>The checkout process is operated by Tebex, our licenced reseller and one of the biggest gaming monitarisation providers. Your data is only processed by Tebex and not by us. This gives you full security. If you have any questions about this, feel free to contact us.</p></div>
+  </div>
+
+
 </div>
 <script>
 let end=Date.now()+((6*24+22)*3600+50*60+40)*1000;
